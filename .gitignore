@@ -1,0 +1,16 @@
+# Gradle & Android Studio
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local scratch / video assets not part of Android source
+demo1/
+*.mp4
