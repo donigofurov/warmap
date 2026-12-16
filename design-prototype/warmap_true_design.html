@@ -1,8 +1,26 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>warmap. — Interactive Mobile App Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: #0A0A0D;
+      color: #F5F5F7;
+      min-height: 100vh;
+    }
+    @media (max-width: 430px) {
+      body { padding: 0 !important; background: var(--bg); }
+      .phone-locked {
+        width: 100vw !important;
+        height: 100dvh !important;
+        border-radius: 0 !important;
+        border: none !important;
+      }
+    }
     .th-light {
       --bg: #FFFFFF;
       --paper: #FAF9F5;
@@ -335,8 +353,8 @@
     }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
-  <div class="max-w-md mx-auto flex justify-center">
+<body class="antialiased m-0 p-4 sm:p-6 flex items-center justify-center">
+  <div class="w-full max-w-md mx-auto flex justify-center">
 
     <div id="phone-root" class="th-dark phone-locked rounded-[44px] p-5 gap-3 shadow-xl">
 

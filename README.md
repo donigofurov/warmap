@@ -1,5 +1,8 @@
 # warmap. — Android App (Kotlin + Jetpack Compose)
 
+> ### [▶ Click Here to Try the Live Interactive Mobile Prototype](https://donigofurov.github.io/warmap/)
+> *(Works directly in any desktop or mobile browser — swipe edges, hold-and-swipe Dashboard days to color, double-tap into Daily 30m increments, drag Month tasks onto time slots, and explore Weekly/Monthly/Yearly Statistics.)*
+
 Mobile-first **War Map** execution & annual planning app built in **Kotlin** and **Jetpack Compose**, inspired by the Sam Ovens & Charlie Morgan War Map + 30-minute daily increment workflow.
 
 ## Open & Preview the UI in Google Android Studio
