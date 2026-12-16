@@ -3,6 +3,11 @@
 > ### [▶ Click Here to Try the Live Interactive Mobile Prototype](https://donigofurov.github.io/warmap/)
 > *(Works directly in any desktop or mobile browser — swipe edges, hold-and-swipe Dashboard days to color, double-tap into Daily 30m increments, drag Month tasks onto time slots, and explore Weekly/Monthly/Yearly Statistics.)*
 
+### Design History (Frozen Versions)
+| Version | Status | Live Interactive Link | Source File |
+| :--- | :--- | :--- | :--- |
+| **Design v1** | Frozen (Original) | https://donigofurov.github.io/warmap/v1/ | [`design-prototype/warmap_design_v1.html`](design-prototype/warmap_design_v1.html) |
+
 Mobile-first **War Map** execution & annual planning app built in **Kotlin** and **Jetpack Compose**, inspired by the Sam Ovens & Charlie Morgan War Map + 30-minute daily increment workflow.
 
 ## Open & Preview the UI in Google Android Studio
