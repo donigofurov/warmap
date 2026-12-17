@@ -18,3 +18,6 @@
 - https://youtu.be/ApZf0BaaTmo?si=H3HEKIhaKJ0VzKrv
 - https://youtu.be/8VPPQAcac6U?si=DBquvqGDfQMF5IpO
 - https://youtu.be/y9llZDVLqtk?si=InB2O06HFML-WfAI
+
+## 5. Next Intro & App Interface Guidelines (Mixed-Media Documentary Collage)
+- Saved in [instructions.md](instructions.md) for **Design v3+**.
