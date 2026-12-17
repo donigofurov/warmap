@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>warmap. — Battle Theater Intro (v3)</title>
+  <title>warmap. — Vox War Theater Intro (v3)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
@@ -20,11 +20,11 @@
       height: 844px;
       position: relative;
       overflow: hidden;
-      background-color: #EAE3D2;
-      border: 1px solid rgba(30, 29, 26, 0.45);
+      background-color: #1E1D1A;
+      border: 1px solid rgba(30, 29, 26, 0.55);
     }
     @media (max-width: 430px) {
-      body { padding: 0 !important; background: #EAE3D2; }
+      body { padding: 0 !important; background: #1E1D1A; }
       .phone-locked {
         width: 100vw !important;
         height: 100dvh !important;
@@ -35,280 +35,221 @@
     .doc-serif { font-family: "Playfair Display", Georgia, serif; }
     .doc-type  { font-family: "Courier Prime", "Courier New", monospace; }
 
+    /* Ken Burns Documentary Camera Zoom on Roman Battle Backdrop */
+    @keyframes voxBgZoom {
+      0%   { transform: scale(1.16) translate3d(-1.5%, 2%, 0); filter: sepia(0.32) contrast(1.14) brightness(0.86); }
+      100% { transform: scale(1.02) translate3d(0%, 0%, 0); filter: sepia(0.24) contrast(1.1) brightness(0.92); }
+    }
+    .vox-bg-img {
+      animation: voxBgZoom 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: transform, filter;
+    }
+
+    /* Paper Grain, Halftone & Dark-Sepia Vignette */
     .doc-grain-overlay {
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.22'/%3E%3C/svg%3E");
-      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.24'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+    .doc-halftone {
+      background-image: radial-gradient(rgba(30, 29, 26, 0.22) 1px, transparent 1px);
+      background-size: 4px 4px;
       pointer-events: none;
     }
     .doc-vignette {
-      background: radial-gradient(circle at 50% 48%, transparent 32%, rgba(30, 29, 26, 0.40) 100%);
+      background: radial-gradient(circle at 50% 45%, rgba(30, 29, 26, 0.08) 25%, rgba(20, 18, 15, 0.72) 100%);
       pointer-events: none;
     }
-    .doc-highlight-swipe {
-      position: relative;
-      display: inline-block;
-      z-index: 1;
+
+    /* Torn Paper Masks (Vox Cutout Style) */
+    .torn-black-strip {
+      background: #1E1D1A;
+      color: #F4EFE2;
+      clip-path: polygon(0% 8%, 7% 0%, 15% 6%, 24% 1%, 33% 7%, 45% 0%, 56% 5%, 68% 1%, 79% 6%, 91% 0%, 100% 7%, 99% 92%, 90% 100%, 78% 93%, 65% 99%, 52% 93%, 40% 100%, 27% 94%, 14% 99%, 3% 93%, 0% 98%);
     }
-    .doc-highlight-swipe::before {
-      content: "";
-      position: absolute;
-      left: -4px;
-      right: -4px;
-      top: 12%;
-      bottom: 8%;
-      background: rgba(244, 208, 63, 0.72);
-      mix-blend-mode: multiply;
-      transform: scaleX(0) rotate(-0.8deg);
-      transform-origin: left center;
-      z-index: -1;
-      border-radius: 2px;
-      animation: docHighlighterSwipe 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--hl-delay, 0.35s) forwards;
-    }
-    @keyframes docHighlighterSwipe {
-      0%   { transform: scaleX(0) rotate(-0.8deg); }
-      100% { transform: scaleX(1) rotate(-0.8deg); }
+    .torn-paper-banner {
+      background: #F4EFE2;
+      color: #1E1D1A;
+      clip-path: polygon(0% 10%, 6% 2%, 14% 8%, 22% 1%, 31% 7%, 42% 0%, 53% 6%, 64% 1%, 76% 8%, 87% 2%, 95% 7%, 100% 2%, 100% 93%, 93% 100%, 82% 94%, 71% 99%, 59% 93%, 47% 100%, 35% 94%, 23% 99%, 11% 93%, 2% 99%, 0% 92%);
     }
 
-    /* === VOX DOCUMENTARY WAR-MAP CHOREOGRAPHY === */
-    @keyframes voxCameraPan {
-      0%   { transform: scale(1.06) translateY(10px); }
-      100% { transform: scale(1.0) translateY(0px); }
+    /* Diagonal Tactical Hazard Stripes */
+    .hazard-stripes {
+      background: repeating-linear-gradient(-45deg, #A8322D, #A8322D 7px, #F4EFE2 7px, #F4EFE2 14px);
     }
-    @keyframes strokeReveal {
-      0%   { stroke-dashoffset: 320; }
+
+    /* Vox Highlighter Yellow Word Blocks */
+    @keyframes voxBlockPop {
+      0%   { opacity: 0; transform: scaleX(0.15) rotate(-1.5deg); }
+      70%  { opacity: 1; transform: scaleX(1.04) rotate(-0.8deg); }
+      100% { opacity: 1; transform: scaleX(1) rotate(-0.8deg); }
+    }
+    @keyframes voxTapeSweep {
+      0%   { opacity: 0; transform: translateX(-110%) rotate(-3.5deg); }
+      100% { opacity: 1; transform: translateX(0%) rotate(-3.5deg); }
+    }
+    @keyframes voxTornSlam {
+      0%   { opacity: 0; transform: translateY(18px) scale(1.08) rotate(1.2deg); }
+      75%  { opacity: 1; transform: translateY(-2px) scale(0.99) rotate(-0.6deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(-0.6deg); }
+    }
+    @keyframes voxBannerRise {
+      0%   { opacity: 0; transform: translateY(24px) rotate(0.6deg); }
+      100% { opacity: 1; transform: translateY(0) rotate(-0.5deg); }
+    }
+    @keyframes voxStrokeDraw {
+      0%   { stroke-dashoffset: 260; }
       100% { stroke-dashoffset: 0; }
     }
-    @keyframes arrowHeadPop {
-      0%, 75% { opacity: 0; transform: scale(0.4); }
-      100%    { opacity: 1; transform: scale(1); }
-    }
-    /* Roman Center Cohort Advance */
-    @keyframes cohortCenterPush {
-      0%   { transform: translate(0px, 76px); opacity: 0; }
-      18%  { transform: translate(0px, 68px); opacity: 1; }
-      65%  { transform: translate(0px, 0px); opacity: 1; }
-      78%  { transform: translate(0px, -6px); }
-      100% { transform: translate(0px, -12px); opacity: 1; }
-    }
-    /* Left & Right Flanking Wings (Cannae / Pincer) */
-    @keyframes cohortLeftFlank {
-      0%   { transform: translate(-18px, 78px) rotate(0deg); opacity: 0; }
-      20%  { transform: translate(-22px, 64px) rotate(-6deg); opacity: 1; }
-      68%  { transform: translate(-26px, -4px) rotate(22deg); opacity: 1; }
-      100% { transform: translate(-12px, -36px) rotate(36deg); opacity: 1; }
-    }
-    @keyframes cohortRightFlank {
-      0%   { transform: translate(18px, 78px) rotate(0deg); opacity: 0; }
-      20%  { transform: translate(22px, 64px) rotate(6deg); opacity: 1; }
-      68%  { transform: translate(26px, -4px) rotate(-22deg); opacity: 1; }
-      100% { transform: translate(12px, -36px) rotate(-36deg); opacity: 1; }
-    }
-    /* Enemy Red Phalanx Shake & Rout */
-    @keyframes enemyHoldAndRout {
-      0%   { opacity: 0; transform: translateY(-16px); }
-      15%  { opacity: 1; transform: translateY(0px); }
-      58%  { opacity: 1; transform: translate(0px, 0px); }
-      64%  { transform: translate(-3px, -2px); }
-      70%  { transform: translate(3px, 1px); }
-      76%  { transform: translate(-2px, -4px); }
-      100% { opacity: 0.34; transform: translateY(-18px) scale(0.94); }
-    }
-    @keyframes clashFlash {
-      0%, 54% { opacity: 0; transform: scale(0.3); }
-      62%     { opacity: 1; transform: scale(1.18); }
-      78%     { opacity: 0.85; transform: scale(1); }
-      100%    { opacity: 0; transform: scale(1.25); }
-    }
-    @keyframes stampReveal {
-      0%   { opacity: 0; transform: scale(1.35) rotate(-6deg); }
-      75%  { opacity: 1; transform: scale(0.97) rotate(-2deg); }
-      100% { opacity: 1; transform: scale(1) rotate(-2deg); }
-    }
-    @keyframes titleRise {
-      0%   { opacity: 0; transform: translateY(10px); }
-      100% { opacity: 1; transform: translateY(0); }
+    @keyframes voxStampPop {
+      0%   { opacity: 0; transform: scale(1.45) rotate(-10deg); }
+      75%  { opacity: 1; transform: scale(0.96) rotate(-5deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-5deg); }
     }
     @keyframes docFadeExit {
       0%   { opacity: 1; transform: scale(1); }
       100% { opacity: 0; transform: scale(1.02); }
     }
 
-    .vox-camera { animation: voxCameraPan 3.0s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .vox-arrow-center {
-      stroke-dasharray: 220;
-      stroke-dashoffset: 220;
-      animation: strokeReveal 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+    .vox-hl-1 { opacity: 0; transform-origin: left center; animation: voxBlockPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards; }
+    .vox-hl-2 { opacity: 0; transform-origin: left center; animation: voxBlockPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.48s forwards; }
+    .vox-hl-3 { opacity: 0; transform-origin: left center; animation: voxBlockPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.72s forwards; }
+    .vox-black-in { opacity: 0; animation: voxTornSlam 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.96s forwards; }
+    .vox-tape-in  { opacity: 0; animation: voxTapeSweep 0.52s cubic-bezier(0.22, 1, 0.36, 1) 1.22s forwards; }
+    .vox-banner-in { opacity: 0; animation: voxBannerRise 0.52s cubic-bezier(0.22, 1, 0.36, 1) 1.55s forwards; }
+    .vox-stamp-in  { opacity: 0; animation: voxStampPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) 1.85s forwards; }
+    .vox-cta-in    { opacity: 0; animation: voxBannerRise 0.42s ease 2.05s forwards; }
+
+    .vox-vector-line {
+      stroke-dasharray: 260;
+      stroke-dashoffset: 260;
+      animation: voxStrokeDraw 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
     }
-    .vox-arrow-flank {
-      stroke-dasharray: 300;
-      stroke-dashoffset: 300;
-      animation: strokeReveal 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+    .vox-x-draw {
+      stroke-dasharray: 60;
+      stroke-dashoffset: 60;
+      animation: voxStrokeDraw 0.35s ease 0.85s forwards;
     }
-    .vox-x-mark {
-      stroke-dasharray: 70;
-      stroke-dashoffset: 70;
-      animation: strokeReveal 0.4s ease 1.95s forwards;
-    }
-    .vox-zone-capture {
-      stroke-dasharray: 320;
-      stroke-dashoffset: 320;
-      animation: strokeReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) 2.15s forwards;
-    }
-    .vox-cohort-center { animation: cohortCenterPush 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .vox-cohort-left   { animation: cohortLeftFlank 2.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .vox-cohort-right  { animation: cohortRightFlank 2.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .vox-enemy-unit    { animation: enemyHoldAndRout 2.5s ease forwards; }
-    .vox-clash         { animation: clashFlash 2.3s ease forwards; transform-origin: center; }
-    .vox-head-pop      { opacity: 0; animation: arrowHeadPop 1.65s ease forwards; transform-origin: center; }
-    .vox-stamp         { opacity: 0; animation: stampReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) 2.1s forwards; }
-    .vox-title-in      { opacity: 0; animation: titleRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards; }
-    .vox-cta-in        { opacity: 0; animation: titleRise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 2.2s forwards; }
-    .intro-exiting     { animation: docFadeExit 0.3s ease forwards; }
+    .intro-exiting { animation: docFadeExit 0.3s ease forwards; }
   </style>
 </head>
 <body class="antialiased m-0 p-4 sm:p-6 flex items-center justify-center">
   <div class="w-full max-w-md mx-auto flex justify-center">
     <main id="intro-stage" onclick="enterApp()"
-          class="phone-locked rounded-[44px] shadow-2xl flex flex-col items-center justify-between p-6 pt-8 pb-7 cursor-pointer select-none">
+          class="phone-locked rounded-[44px] shadow-2xl flex flex-col items-center justify-between p-5 pt-8 pb-7 cursor-pointer select-none">
 
-      <!-- VOX-STYLE ROMAN–GREEK DOCUMENTARY BATTLE MAP (Full-Stage Animated Choreography) -->
-      <svg class="vox-camera absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
-        <!-- Slate Aegean / Mediterranean Water -->
-        <path d="M-20 635 C65 602, 130 668, 210 640 C285 614, 340 662, 415 636 L415 865 L-20 865 Z"
-              fill="#5A6E7A" opacity="0.26" />
-        <path d="M-20 635 C65 602, 130 668, 210 640 C285 614, 340 662, 415 636"
-              fill="none" stroke="#1E1D1A" stroke-width="1.4" stroke-opacity="0.38" />
-        <path d="M-20 135 C70 112, 130 158, 215 130 C305 102, 345 142, 415 122 L415 -15 L-20 -15 Z"
-              fill="#5A6E7A" opacity="0.16" />
+      <!-- LAYER 1: Roman War Backdrop with Documentary Ken Burns Zoom -->
+      <img src="./assets/roman-war-bg.jpg" alt="Roman Battle Theater"
+           class="vox-bg-img absolute inset-0 w-full h-full object-cover object-center pointer-events-none" />
 
-        <!-- Topographic Ridge Contour Lines (Battlefield High Ground) -->
-        <g fill="none" stroke="#6B5E4C" stroke-width="0.9" stroke-opacity="0.32">
-          <ellipse cx="195" cy="318" rx="135" ry="72" />
-          <ellipse cx="195" cy="318" rx="96" ry="48" />
-          <ellipse cx="195" cy="318" rx="58" ry="26" stroke-dasharray="4 3" />
-        </g>
+      <!-- Halftone, Paper Grain & Dark-Sepia Vignette -->
+      <div class="absolute inset-0 doc-halftone"></div>
+      <div class="absolute inset-0 doc-grain-overlay"></div>
+      <div class="absolute inset-0 doc-vignette"></div>
 
-        <!-- Lat/Long War-Room Grid -->
-        <g stroke="#6B5E4C" stroke-width="0.7" stroke-opacity="0.22" stroke-dasharray="3 4">
-          <line x1="0" y1="220" x2="390" y2="220" />
-          <line x1="0" y1="420" x2="390" y2="420" />
-          <line x1="0" y1="560" x2="390" y2="560" />
+      <!-- LAYER 2: Vox-Style Tactical Grid, Red X Marks, Vector Routes & Hazard Stripes -->
+      <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+        <!-- Crisp White-Ink War-Room Grid -->
+        <g stroke="#F4EFE2" stroke-width="0.7" stroke-opacity="0.28">
+          <line x1="0" y1="150" x2="390" y2="150" />
+          <line x1="0" y1="310" x2="390" y2="310" />
+          <line x1="0" y1="470" x2="390" y2="470" />
+          <line x1="0" y1="630" x2="390" y2="630" />
           <line x1="95" y1="0" x2="95" y2="844" />
           <line x1="195" y1="0" x2="195" y2="844" />
           <line x1="295" y1="0" x2="295" y2="844" />
         </g>
 
-        <!-- Terrain Labels -->
-        <text x="26" y="212" font-family="Courier Prime, monospace" font-size="9" fill="#6B5E4C" letter-spacing="1.5">SECTOR IV · HIGH GROUND</text>
-        <text x="255" y="675" font-family="Courier Prime, monospace" font-size="9" fill="#1E1D1A" opacity="0.55" letter-spacing="1.2">MARE NOSTRUM</text>
+        <!-- Hand-Drawn Tactical Red Flanking Vectors -->
+        <path class="vox-vector-line" d="M52 540 L124 388 L266 362 L326 244"
+              fill="none" stroke="#A8322D" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round" />
+        <path class="vox-vector-line" d="M326 244 L236 226 L168 308"
+              fill="none" stroke="#F4D03F" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" />
 
-        <!-- Highlighter Yellow Territory Capture Ring (appears as enemy breaks) -->
-        <ellipse class="vox-zone-capture" cx="195" cy="312" rx="112" ry="52"
-                 fill="none" stroke="#F4D03F" stroke-width="9" stroke-opacity="0.58" stroke-linecap="round" />
-
-        <!-- Tactical Thrust & Pincer Arrows (Vox-style dashed ink paths) -->
-        <path class="vox-arrow-center" d="M195 495 L195 348"
-              fill="none" stroke="#1E1D1A" stroke-width="2.4" stroke-dasharray="6 4" stroke-linecap="round" />
-        <path class="vox-arrow-flank" d="M112 490 C78 442, 76 355, 138 308"
-              fill="none" stroke="#1E1D1A" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round" />
-        <path class="vox-arrow-flank" d="M278 490 C312 442, 314 355, 252 308"
-              fill="none" stroke="#1E1D1A" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round" />
-
-        <!-- Arrowheads -->
-        <polygon class="vox-head-pop" points="195,338 189,351 201,351" fill="#1E1D1A" />
-        <polygon class="vox-head-pop" points="145,302 132,305 140,315" fill="#1E1D1A" />
-        <polygon class="vox-head-pop" points="245,302 258,305 250,315" fill="#1E1D1A" />
-
-        <!-- ENEMY FORCE: Tactical Red Phalanx Blocks (Historia Civilis / Vox style) -->
-        <g class="vox-enemy-unit">
-          <!-- Left Enemy Phalanx -->
-          <rect x="108" y="290" width="44" height="18" fill="#A8322D" stroke="#1E1D1A" stroke-width="1.6" />
-          <line x1="108" y1="290" x2="152" y2="308" stroke="#F4EFE2" stroke-width="1.2" opacity="0.7" />
-          <!-- Center Enemy Phalanx -->
-          <rect x="166" y="284" width="58" height="22" fill="#A8322D" stroke="#1E1D1A" stroke-width="1.8" />
-          <line x1="166" y1="284" x2="224" y2="306" stroke="#F4EFE2" stroke-width="1.2" opacity="0.7" />
-          <line x1="224" y1="284" x2="166" y2="306" stroke="#F4EFE2" stroke-width="1.2" opacity="0.7" />
-          <!-- Right Enemy Phalanx -->
-          <rect x="238" y="290" width="44" height="18" fill="#A8322D" stroke="#1E1D1A" stroke-width="1.6" />
-          <line x1="238" y1="290" x2="282" y2="308" stroke="#F4EFE2" stroke-width="1.2" opacity="0.7" />
+        <!-- Tactical Red X Target Marks (echoing 00:06 in Vox inspo video) -->
+        <g stroke="#A8322D" stroke-width="2.8" stroke-linecap="round">
+          <path class="vox-x-draw" d="M116 380 L132 396 M132 380 L116 396" />
+          <path class="vox-x-draw" d="M258 354 L274 370 M274 354 L258 370" />
+          <path class="vox-x-draw" d="M318 236 L334 252 M334 236 L318 252" />
         </g>
 
-        <!-- Hand-Drawn Red X Marks Over Routed Enemy Blocks -->
-        <g stroke="#A8322D" stroke-width="3" stroke-linecap="round">
-          <path class="vox-x-mark" d="M120 272 L140 292 M140 272 L120 292" />
-          <path class="vox-x-mark" d="M183 266 L207 290 M207 266 L183 290" />
-          <path class="vox-x-mark" d="M250 272 L270 292 M270 272 L250 292" />
-        </g>
-
-        <!-- YOUR ROMAN COHORT BLOCKS (Ink Charcoal + Gold-Leaf Standard) -->
-        <!-- Left Pincer Wing -->
-        <g class="vox-cohort-left" style="transform-origin: 112px 410px;">
-          <rect x="92" y="402" width="40" height="18" fill="#1E1D1A" stroke="#F4EFE2" stroke-width="1.2" />
-          <rect x="98" y="406" width="28" height="4" fill="#F4D03F" />
-        </g>
-        <!-- Center Heavy Cohort -->
-        <g class="vox-cohort-center" style="transform-origin: 195px 380px;">
-          <rect x="165" y="366" width="60" height="22" fill="#1E1D1A" stroke="#F4EFE2" stroke-width="1.4" />
-          <rect x="172" y="371" width="46" height="5" fill="#F4D03F" />
-        </g>
-        <!-- Right Pincer Wing -->
-        <g class="vox-cohort-right" style="transform-origin: 278px 410px;">
-          <rect x="258" y="402" width="40" height="18" fill="#1E1D1A" stroke="#F4EFE2" stroke-width="1.2" />
-          <rect x="264" y="406" width="28" height="4" fill="#F4D03F" />
-        </g>
-
-        <!-- Clash Spark / Crossed Gladius Burst on Frontline Impact -->
-        <g class="vox-clash" transform="translate(195, 326)">
-          <line x1="-14" y1="-14" x2="14" y2="14" stroke="#F4D03F" stroke-width="3.2" stroke-linecap="round" />
-          <line x1="14" y1="-14" x2="-14" y2="14" stroke="#F4D03F" stroke-width="3.2" stroke-linecap="round" />
-          <circle cx="0" cy="0" r="18" fill="none" stroke="#A8322D" stroke-width="2" stroke-dasharray="4 4" />
+        <!-- Circular Archival Postmark Stamp -->
+        <g transform="translate(314, 138) rotate(-14)" opacity="0.82">
+          <circle cx="0" cy="0" r="32" fill="none" stroke="#F4EFE2" stroke-width="1.3" stroke-dasharray="3 2" />
+          <circle cx="0" cy="0" r="24" fill="none" stroke="#A8322D" stroke-width="1.2" />
+          <text x="0" y="-4" text-anchor="middle" font-family="Courier Prime, monospace" font-size="7" font-weight="700" fill="#F4EFE2" letter-spacing="1">LEGIO</text>
+          <text x="0" y="7" text-anchor="middle" font-family="Courier Prime, monospace" font-size="7" font-weight="700" fill="#F4D03F" letter-spacing="1">MMXXVI</text>
         </g>
       </svg>
 
-      <!-- Global Paper Grain & Dark-Sepia Vignette -->
-      <div class="absolute inset-0 doc-grain-overlay"></div>
-      <div class="absolute inset-0 doc-vignette"></div>
-
-      <!-- Top Typewriter Coordinate Strip -->
-      <div class="relative z-10 w-full flex items-center justify-between doc-type text-[11px] tracking-wider" style="color:#6B5E4C;">
-        <span><span id="intro-year-mark" class="doc-highlight-swipe font-bold px-1" style="--hl-delay:0.35s; color:#1E1D1A;">2026</span> · <span id="intro-mon-short">DEC</span></span>
-        <span>41.3°N 69.2°E · BELLUM</span>
+      <!-- Top Coordinate Strip & Giant Faded Editorial Year -->
+      <div class="relative z-10 w-full flex items-start justify-between">
+        <div class="doc-type text-[11px] tracking-wider px-2 py-0.5"
+             style="background:rgba(30,29,26,0.72); color:#F4EFE2; border:1px solid rgba(244,239,226,0.35);">
+          <span id="intro-year-mark" class="font-bold" style="color:#F4D03F;">2026</span> · <span id="intro-mon-short">DEC</span> · 41.3°N
+        </div>
+        <div class="hazard-stripes w-12 h-5 border border-[#1E1D1A] opacity-90"></div>
       </div>
 
-      <!-- Minimal Stamped Title Overlay (No Mantras — Pure War Map Theater) -->
-      <div class="relative z-10 w-full flex flex-col items-center text-center mt-auto mb-6 pointer-events-none">
-        <div class="vox-stamp inline-block doc-type text-[10px] font-bold tracking-widest px-2.5 py-0.5 mb-2"
-             style="background:#F4EFE2; color:#A8322D; border:1.5px solid #A8322D; box-shadow:2px 2px 0px rgba(30,29,26,0.22);">
-          FRONT SECURED · DAY <span id="intro-doy">351</span>
+      <!-- LAYER 3: Vox Staggered Highlighter Words + Torn Black Paper + Caution Tape -->
+      <div class="relative z-10 w-full flex flex-col items-start px-2 my-auto space-y-2.5 pointer-events-none">
+        <!-- Highlighter Yellow Blocks (echoing 00:00 "LOOK AT THIS") -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="vox-hl-1 doc-serif font-extrabold text-xl px-2.5 py-0.5 uppercase tracking-wide"
+                style="background:#F4D03F; color:#1E1D1A; box-shadow:2px 3px 0px #1E1D1A;">
+            ENTER
+          </span>
+          <span class="vox-hl-2 doc-serif font-extrabold text-xl px-2.5 py-0.5 uppercase tracking-wide"
+                style="background:#F4D03F; color:#1E1D1A; box-shadow:2px 3px 0px #1E1D1A;">
+            THE
+          </span>
+          <span class="vox-hl-3 doc-serif font-extrabold text-xl px-2.5 py-0.5 uppercase tracking-wide"
+                style="background:#A8322D; color:#F4EFE2; box-shadow:2px 3px 0px #1E1D1A;">
+            WAR
+          </span>
         </div>
-        <div class="vox-title-in px-5 py-2.5"
-             style="background:rgba(244,239,226,0.92); border:1.5px solid #1E1D1A; box-shadow:3px 4px 0px rgba(30,29,26,0.28);">
-          <h1 class="doc-serif text-3xl font-extrabold tracking-tight leading-none" style="color:#1E1D1A;">
+
+        <!-- Torn Black Paper Strip (echoing 00:02 "IT FEELS CINEMATIC") -->
+        <div class="vox-black-in torn-black-strip px-4 py-2 doc-type text-xs font-bold tracking-widest uppercase shadow-lg">
+          ROMAN THEATER · DAY <span id="intro-doy">351</span>
+        </div>
+
+        <!-- Sweeping Yellow Dossier Tape (echoing 00:01 bottom yellow tape) -->
+        <div class="vox-tape-in -mx-8 w-[118%] py-1 px-6 doc-type text-[10px] font-bold tracking-[0.22em] uppercase"
+             style="background:rgba(244,208,63,0.92); color:#1E1D1A; border-top:1.5px solid #1E1D1A; border-bottom:1.5px solid #1E1D1A; box-shadow:0 3px 8px rgba(0,0,0,0.35);">
+          BELLUM INTERNUM // FRONT ACTIVE // COMMAND READY // BELLUM INTERNUM
+        </div>
+      </div>
+
+      <!-- LAYER 4: Torn White Paper Title Cutout (echoing 00:35 "CHARLES DICKENS") + Controls -->
+      <div class="relative z-10 w-full space-y-3">
+        <div class="vox-banner-in relative torn-paper-banner px-5 py-3.5 text-center shadow-xl">
+          <div class="vox-stamp-in absolute -top-3 right-3 doc-type text-[9px] font-bold tracking-widest px-2 py-0.5"
+               style="background:#F4EFE2; color:#A8322D; border:1.5px solid #A8322D;">
+            ACTIVE
+          </div>
+          <h1 class="doc-serif text-4xl font-extrabold tracking-tight leading-none" style="color:#1E1D1A;">
             warmap<span style="color:#A8322D;">.</span>
           </h1>
-          <div class="doc-type text-[10px] tracking-widest uppercase mt-1" style="color:#6B5E4C;">
-            THEATER OF OPERATIONS
-          </div>
         </div>
-      </div>
 
-      <!-- Bottom Rectangular Command Stamp + Replay Button -->
-      <div class="relative z-10 w-full flex items-center justify-between gap-2 vox-cta-in">
-        <button type="button" onclick="event.stopPropagation(); replayBattle();"
-                class="doc-type text-[10px] font-bold tracking-wider px-3 py-1.5"
-                style="background:#F4EFE2; color:#6B5E4C; border:1.5px solid #1E1D1A; box-shadow:2px 2px 0px rgba(30,29,26,0.22);">
-          ↻ REPLAY
-        </button>
-        <span class="doc-type text-[11px] font-bold tracking-widest px-4 py-1.5"
-              style="background:#F4EFE2; color:#1E1D1A; border:1.5px solid #1E1D1A; box-shadow:2px 3px 0px rgba(30,29,26,0.28);">
-          [ ENTER THEATER → ]
-        </span>
+        <div class="vox-cta-in flex items-center justify-between gap-2">
+          <button type="button" onclick="event.stopPropagation(); replayBattle();"
+                  class="doc-type text-[10px] font-bold tracking-wider px-3 py-1.5"
+                  style="background:#F4EFE2; color:#6B5E4C; border:1.5px solid #1E1D1A; box-shadow:2px 2px 0px #1E1D1A;">
+            ↻ REPLAY
+          </button>
+          <span class="doc-type text-[11px] font-bold tracking-widest px-4 py-1.5"
+                style="background:#F4EFE2; color:#1E1D1A; border:1.5px solid #1E1D1A; box-shadow:2px 3px 0px #1E1D1A;">
+            [ ENTER THEATER → ]
+          </span>
+        </div>
       </div>
     </main>
   </div>
 
   <script>
-    (function initVoxBattleIntro() {
+    (function initVoxWarIntro() {
       const now = new Date();
       const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
       const y = now.getFullYear();
