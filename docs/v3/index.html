@@ -872,7 +872,7 @@
         <button onclick="snapAccountDrawer(true)" class="flex items-center gap-2 text-left transition active:scale-95 min-w-0" title="Open Panel">
           <span id="top-avatar-btn" class="w-7 h-7 rounded-full roman-serif text-xs font-extrabold flex items-center justify-center shrink-0 text-white"
                 style="background: #C85A32; border: 1.8px solid var(--fg);">AG</span>
-          <span id="top-greet-lbl" class="roman-serif text-sm font-extrabold tracking-tight truncate max-w-[160px]">Good afternoon, Aziz</span>
+          <span id="top-greet-lbl" class="roman-serif text-sm font-extrabold tracking-tight truncate max-w-[190px]">Be intentional.</span>
         </button>
         <div class="flex items-center gap-2.5 shrink-0">
           <span class="roman-helmet-slot w-9 h-9" title="warmap.">
@@ -1333,15 +1333,36 @@
       syncGreetingTexts();
     }
 
+    const MOMENTUM_MANTRAS = [
+      'Be intentional.',
+      'Progress, not perfection.',
+      'One thing at a time.',
+      'Deep work over busy work.',
+      'Eliminate distractions; embrace focus.',
+      'Embrace the challenge.',
+      'Consistency is key.',
+      'Make it happen.',
+      'Turn obstacles into opportunities.',
+      'Show up for yourself today.',
+      "Breathe. You've got this.",
+      'Keep going.',
+      'Command your day.',
+      'Conquer the old self.',
+      'Win the morning.',
+      'Focus beats everything.'
+    ];
+
     function syncGreetingTexts() {
       const fName = firstNameOf(userName);
       const g = `${currentGreetingWord()}, ${fName}`;
       const mono = initialsOf(userName);
+      const doyNow = dayOfYear(REAL_TODAY_M, REAL_TODAY_D);
+      const mantra = MOMENTUM_MANTRAS[doyNow % MOMENTUM_MANTRAS.length];
       const topLbl = document.getElementById('top-greet-lbl');
       const curLbl = document.getElementById('curtain-greet-txt');
       const av1 = document.getElementById('top-avatar-btn');
       const av2 = document.getElementById('drawer-avatar');
-      if (topLbl) topLbl.textContent = g;
+      if (topLbl) topLbl.textContent = mantra;
       if (curLbl) curLbl.textContent = g + '.';
       if (av1) av1.textContent = mono;
       if (av2) av2.textContent = mono;
