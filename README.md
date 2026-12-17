@@ -6,6 +6,7 @@
 ### Design History (Frozen Versions)
 | Version | Status | Live Interactive Link | Source File |
 | :--- | :--- | :--- | :--- |
+| **Design v2** | Latest (Roman/Greek Parchment + Intro) | https://donigofurov.github.io/warmap/v2/ | [`design-prototype/warmap_design_v2.html`](design-prototype/warmap_design_v2.html) |
 | **Design v1** | Frozen (Original) | https://donigofurov.github.io/warmap/v1/ | [`design-prototype/warmap_design_v1.html`](design-prototype/warmap_design_v1.html) |
 
 Mobile-first **War Map** execution & annual planning app built in **Kotlin** and **Jetpack Compose**, inspired by the Sam Ovens & Charlie Morgan War Map + 30-minute daily increment workflow.

@@ -22,30 +22,38 @@
       }
     }
     .th-light {
-      --bg: #FFFFFF;
-      --paper: #FAF9F5;
-      --surface: #F4F4F7;
-      --fg: #121215;
-      --muted: #82828C;
-      --bd: #E4E4EC;
-      --strong-bd: #141416;
-      --cta-bg: #141416;
-      --cta-fg: #FFFFFF;
+      --bg: #F3EAD3;
+      --paper: #FAF4E4;
+      --surface: #EAE0C8;
+      --fg: #1F1914;
+      --muted: #706454;
+      --bd: #C8B99B;
+      --strong-bd: #1F1914;
+      --cta-bg: #1F1914;
+      --cta-fg: #FAF4E4;
+      --roman-gold: #C48A28;
+      --roman-clay: #C85A32;
     }
     .th-dark {
-      --bg: #111115;
-      --paper: #16161C;
-      --surface: #1D1D25;
-      --fg: #F5F5F7;
-      --muted: #80808C;
-      --bd: #282833;
-      --strong-bd: #F5F5F7;
-      --cta-bg: #FFFFFF;
-      --cta-fg: #111115;
+      --bg: #12100E;
+      --paper: #191613;
+      --surface: #221E1A;
+      --fg: #F2E9D8;
+      --muted: #988C7A;
+      --bd: #352E26;
+      --strong-bd: #F2E9D8;
+      --cta-bg: #F2E9D8;
+      --cta-fg: #12100E;
+      --roman-gold: #D4AF37;
+      --roman-clay: #D96B43;
     }
 
     .phone-locked {
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(196, 138, 40, 0.10), transparent 46%),
+        radial-gradient(circle at 85% 88%, rgba(200, 90, 50, 0.08), transparent 48%),
+        repeating-linear-gradient(0deg, rgba(120, 98, 66, 0.03) 0px, rgba(120, 98, 66, 0.03) 1px, transparent 1px, transparent 22px);
       color: var(--fg);
       border: 3px solid var(--bd);
       width: 400px;
@@ -55,6 +63,24 @@
       justify-content: space-between;
       position: relative;
       overflow: hidden;
+    }
+    .roman-serif {
+      font-family: Georgia, "Times New Roman", serif;
+      letter-spacing: -0.02em;
+    }
+    .roman-meander {
+      height: 8px;
+      width: 148px;
+      opacity: 0.55;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 7h6V1h12v4h-6V3h2v1h2V2H8v5h16' fill='none' stroke='%23C48A28' stroke-width='1.5'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+    }
+    @keyframes crestFloat {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50%      { transform: translateY(-5px) rotate(1deg); }
+    }
+    .crest-cartoon-anim {
+      animation: crestFloat 3.2s ease-in-out infinite;
     }
     /* iPhone Left & Right Screen-Edge Swipe Zones */
     .screen-edge-zone {
@@ -417,15 +443,52 @@
         <span>✓</span><span id="live-sheet-push-txt">Synced to War Map 2026</span>
       </div>
 
-      <!-- Warm Personal Launch Curtain — Hidden by default; ONLY shown on the 1st open of each calendar day! -->
+      <!-- Roman / Ancient Greek Cartoonish Illustrated Launch Intro (1st open of each day) -->
       <div id="launch-welcome-curtain" onclick="dismissLaunchWelcome()"
            class="hidden absolute inset-0 z-[85] flex flex-col items-center justify-center text-center p-7 cursor-pointer"
-           style="background: radial-gradient(circle at 50% 36%, rgba(56,189,248,0.14), transparent 68%), var(--bg);">
-        <div class="space-y-2">
-          <div class="text-xs font-mono tracking-widest uppercase" style="color:var(--muted);">warmap<span style="color:#EF4444;">.</span></div>
-          <div id="curtain-greet-txt" class="text-2xl font-extrabold tracking-tight">Good afternoon, Aziz.</div>
-          <div id="curtain-sub-txt" class="text-xs max-w-[250px] mx-auto leading-relaxed" style="color:var(--muted);">
-            Tuesday, Dec 15 · Today's focus is Appt Booking.
+           style="background-color: var(--bg); background-image: radial-gradient(circle at 50% 34%, rgba(212, 175, 55, 0.16), transparent 65%), repeating-linear-gradient(0deg, rgba(120, 98, 66, 0.04) 0px, rgba(120, 98, 66, 0.04) 1px, transparent 1px, transparent 22px);">
+        <div class="flex flex-col items-center space-y-3.5 max-w-[290px]">
+          <!-- Hand-Drawn Cartoonish Roman/Greek Ink Crest (Laurel Wreath + Corinthian Helmet + Ship Proa) -->
+          <div class="crest-cartoon-anim relative w-32 h-32 flex items-center justify-center rounded-full"
+               style="background: var(--paper); border: 2.5px solid var(--fg); box-shadow: 4px 5px 0px var(--fg);">
+            <svg viewBox="0 0 120 120" class="w-24 h-24" fill="none">
+              <!-- Outer Cartoon Laurel Wreath -->
+              <path d="M28 84 C16 66, 18 42, 34 28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              <path d="M92 84 C104 66, 102 42, 86 28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="22" cy="56" rx="6" ry="3.5" transform="rotate(-25 22 56)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="25" cy="40" rx="6" ry="3.5" transform="rotate(-45 25 40)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="27" cy="72" rx="6" ry="3.5" transform="rotate(10 27 72)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="98" cy="56" rx="6" ry="3.5" transform="rotate(25 98 56)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="95" cy="40" rx="6" ry="3.5" transform="rotate(45 95 40)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="93" cy="72" rx="6" ry="3.5" transform="rotate(-10 93 72)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+
+              <!-- Stylized Cartoon Centurion / Spartan Plume & Helmet -->
+              <path d="M44 26 C52 12, 74 14, 78 30 L70 36 C65 26, 52 25, 44 33 Z" fill="#C85A32" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M42 52 C42 36, 78 36, 78 52 L80 74 L67 74 L64 60 L60 68 L56 60 L53 74 L40 74 Z" fill="#D4AF37" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
+              <!-- Bold Comic Eye Slits -->
+              <path d="M48 52 L56 54 L54 58 L47 56 Z" fill="currentColor"/>
+              <path d="M72 52 L64 54 L66 58 L73 56 Z" fill="currentColor"/>
+
+              <!-- Stylized Wave & Scroll Base -->
+              <path d="M26 89 Q42 82 58 89 T92 89" stroke="#C85A32" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="roman-meander"></div>
+
+          <div class="space-y-1">
+            <div class="text-xs font-mono tracking-widest uppercase font-bold" style="color:var(--roman-clay);">
+              warmap<span style="color:#EF4444;">.</span> · ANNO MMXXVI
+            </div>
+            <div id="curtain-greet-txt" class="roman-serif text-2xl font-extrabold tracking-tight">Good afternoon, Aziz.</div>
+            <div id="curtain-sub-txt" class="text-xs leading-relaxed" style="color:var(--muted);">
+              Thursday, Dec 17 · Today's focus is Sales Calls.
+            </div>
+          </div>
+
+          <div class="px-3.5 py-1 rounded-full font-mono text-[11px] font-bold"
+               style="background: var(--paper); border: 1.5px solid var(--fg); box-shadow: 2px 2px 0px var(--fg);">
+            Tap scroll to enter →
           </div>
         </div>
       </div>
@@ -1398,16 +1461,16 @@
       const now = new Date();
       const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
       let lastSeen = null;
-      try { lastSeen = localStorage.getItem('warmap_welcome_day_v1'); } catch (_) {}
+      try { lastSeen = localStorage.getItem('warmap_welcome_day_v2'); } catch (_) {}
       if (lastSeen === todayKey) {
         // Already opened earlier today -> skip welcome screen completely (0ms instant entry!)
         return;
       }
-      try { localStorage.setItem('warmap_welcome_day_v1', todayKey); } catch (_) {}
+      try { localStorage.setItem('warmap_welcome_day_v2', todayKey); } catch (_) {}
       const c = document.getElementById('launch-welcome-curtain');
       if (c) {
         c.classList.remove('hidden', 'curtain-hide');
-        setTimeout(dismissLaunchWelcome, 1450);
+        setTimeout(dismissLaunchWelcome, 2100);
       }
     }
     setTimeout(maybeShowFirstOpenOfDayWelcome, 20);

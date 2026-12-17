@@ -1,0 +1,3242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>warmap. — Interactive Mobile App Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: #0A0A0D;
+      color: #F5F5F7;
+      min-height: 100vh;
+    }
+    @media (max-width: 430px) {
+      body { padding: 0 !important; background: var(--bg); }
+      .phone-locked {
+        width: 100vw !important;
+        height: 100dvh !important;
+        border-radius: 0 !important;
+        border: none !important;
+      }
+    }
+    .th-light {
+      --bg: #F3EAD3;
+      --paper: #FAF4E4;
+      --surface: #EAE0C8;
+      --fg: #1F1914;
+      --muted: #706454;
+      --bd: #C8B99B;
+      --strong-bd: #1F1914;
+      --cta-bg: #1F1914;
+      --cta-fg: #FAF4E4;
+      --roman-gold: #C48A28;
+      --roman-clay: #C85A32;
+    }
+    .th-dark {
+      --bg: #12100E;
+      --paper: #191613;
+      --surface: #221E1A;
+      --fg: #F2E9D8;
+      --muted: #988C7A;
+      --bd: #352E26;
+      --strong-bd: #F2E9D8;
+      --cta-bg: #F2E9D8;
+      --cta-fg: #12100E;
+      --roman-gold: #D4AF37;
+      --roman-clay: #D96B43;
+    }
+
+    .phone-locked {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(196, 138, 40, 0.10), transparent 46%),
+        radial-gradient(circle at 85% 88%, rgba(200, 90, 50, 0.08), transparent 48%),
+        repeating-linear-gradient(0deg, rgba(120, 98, 66, 0.03) 0px, rgba(120, 98, 66, 0.03) 1px, transparent 1px, transparent 22px);
+      color: var(--fg);
+      border: 3px solid var(--bd);
+      width: 400px;
+      height: 790px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .roman-serif {
+      font-family: Georgia, "Times New Roman", serif;
+      letter-spacing: -0.02em;
+    }
+    .roman-meander {
+      height: 8px;
+      width: 148px;
+      opacity: 0.55;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 7h6V1h12v4h-6V3h2v1h2V2H8v5h16' fill='none' stroke='%23C48A28' stroke-width='1.5'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+    }
+    @keyframes crestFloat {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50%      { transform: translateY(-5px) rotate(1deg); }
+    }
+    .crest-cartoon-anim {
+      animation: crestFloat 3.2s ease-in-out infinite;
+    }
+    /* iPhone Left & Right Screen-Edge Swipe Zones */
+    .screen-edge-zone {
+      position: absolute;
+      top: 56px;
+      bottom: 74px;
+      width: 24px;
+      z-index: 60;
+      touch-action: none;
+      user-select: none;
+      cursor: ew-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .screen-edge-zone:hover .edge-pill-bar { opacity: 0.65; }
+    .edge-pill-bar {
+      width: 4px;
+      height: 48px;
+      border-radius: 99px;
+      background: var(--muted);
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    /* Hold & Swipe Scrubbable Bottom Dock */
+    .bottom-scrub-dock {
+      position: relative;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    .bottom-scrub-dock:active { cursor: grabbing; }
+    #nav-sliding-pill {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 6px;
+      width: calc((100% - 12px) / 3);
+      border-radius: 999px;
+      background: var(--cta-bg);
+      will-change: transform;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+      z-index: 1;
+    }
+    .nav-pill-lifted {
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+    .nav-dock-lbl {
+      position: relative;
+      z-index: 2;
+      transition: color 0.15s ease;
+    }
+    .s-card {
+      background: var(--surface);
+      border: 1px solid var(--bd);
+    }
+    .paper-sheet {
+      background: var(--paper);
+      border: 1.5px solid var(--bd);
+    }
+    .cta {
+      background: var(--cta-bg);
+      color: var(--cta-fg);
+    }
+
+    .pager-viewport {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+    .pager-track {
+      display: flex;
+      width: 300%;
+      height: 100%;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pager-screen {
+      width: 33.3333%;
+      height: 100%;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+
+    .clean-scroll::-webkit-scrollbar { width: 4px; }
+    .clean-scroll::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 99px; }
+
+    /* Single High-Priority Key Colors */
+    .c-none     { background: var(--bg); border: 1px solid var(--bd); color: var(--muted); }
+    .c-delivery { background: #FACC15; border: 1px solid #CA8A04; color: #141414; }
+    .c-training { background: #22C55E; border: 1px solid #15803D; color: #141414; }
+    .c-booking  { background: #3B82F6; border: 1px solid #1D4ED8; color: #FFFFFF; }
+    .c-sourcing { background: #D946EF; border: 1px solid #A21CAF; color: #FFFFFF; }
+    .c-aos      { background: #06B6D4; border: 1px solid #0E7490; color: #141414; }
+    .c-sales    { background: #EF4444; border: 1px solid #B91C1C; color: #FFFFFF; }
+    .c-college  { background: #D97757; border: 1px solid #9A3412; color: #FFFFFF; }
+
+    .today-outline {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--strong-bd);
+      z-index: 5;
+      font-weight: 900;
+    }
+    /* Sam Ovens Month-Only Yellow Current Day Highlight (Solid Bright Highlighter Fill!) */
+    .month-sam-yellow {
+      background: #FEF08A !important;
+      color: #111115 !important;
+      border: 2.5px solid #CA8A04 !important;
+      box-shadow: 0 4px 14px rgba(234, 179, 8, 0.25);
+    }
+    .th-dark .month-sam-yellow {
+      background: #FACC15 !important;
+      color: #111115 !important;
+      border: 2.5px solid #FEF08A !important;
+      box-shadow: 0 4px 16px rgba(250, 204, 21, 0.32);
+    }
+    /* iPhone Photos Multi-Day Selection Ring */
+    .day-multi-sel {
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px #38BDF8 !important;
+      transform: scale(0.92);
+      z-index: 6;
+    }
+    .task-row-sel {
+      background: rgba(56, 189, 248, 0.16) !important;
+      border-color: #38BDF8 !important;
+      box-shadow: inset 0 0 0 1px #38BDF8;
+    }
+    .float-palette {
+      background: #181822;
+      color: #FFFFFF;
+      border: 1.5px solid #353545;
+      box-shadow: 0 -10px 28px rgba(0,0,0,0.45);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .palette-hidden {
+      transform: translateY(115%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .slot-line {
+      border-bottom: 1px dashed var(--bd);
+    }
+    .slot-active-yellow {
+      background: rgba(250, 204, 21, 0.20);
+      border-left: 3.5px solid #EAB308;
+    }
+    .slot-drop-hover {
+      background: rgba(250, 204, 21, 0.28) !important;
+      box-shadow: inset 0 0 0 2px #FACC15 !important;
+      border-radius: 10px;
+    }
+    @keyframes dropSnapPulse {
+      0%   { background: rgba(250, 204, 21, 0.45); }
+      100% { background: transparent; }
+    }
+    .slot-just-dropped {
+      animation: dropSnapPulse 0.65s ease-out;
+    }
+    .month-drag-box {
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      transition: transform 0.14s ease, opacity 0.14s ease, border-color 0.14s ease;
+    }
+    .month-drag-box:active { cursor: grabbing; }
+    .month-drag-box.is-lifting {
+      opacity: 0.4;
+      transform: scale(0.95);
+    }
+    #drag-month-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      background: #181822;
+      color: #FFFFFF;
+      border: 2px solid #FACC15;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      transform: translate(-50%, -125%) scale(1.04);
+      white-space: nowrap;
+      max-width: 280px;
+    }
+
+    /* SPOTIFY ROUNDED-EDGE SWIPE BAR */
+    .spotify-box {
+      border-radius: 18px;
+      overflow: hidden;
+      position: relative;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      transition: background 0.25s ease;
+    }
+    .spotify-box:active { cursor: grabbing; }
+    .sp-track {
+      display: flex;
+      width: 300%;
+      will-change: transform;
+    }
+    .sp-slide {
+      width: 33.3333%;
+      flex-shrink: 0;
+    }
+    .num-box {
+      background: var(--bg);
+      border: 1.5px solid var(--bd);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .num-box:focus-within {
+      border-color: #EAB308;
+      box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.25);
+    }
+    #month-cal-layer {
+      transform-origin: center top;
+      will-change: transform;
+    }
+    #month-dim-scrim {
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(2.5px);
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity;
+    }
+    #month-tasks-drawer {
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      height: 100%;
+      z-index: 35;
+      will-change: top, box-shadow;
+    }
+    .sheet-grab-bar {
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    .sheet-grab-bar:active { cursor: grabbing; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] { -moz-appearance: textfield; }
+    .no-sel { user-select: none; }
+
+    /* Spotify Mobile Left-Swipe Account & Settings Drawer */
+    #acct-scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(2px);
+      z-index: 75;
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity;
+    }
+    #acct-drawer {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 88%;
+      background: var(--bg);
+      border-right: 1px solid var(--bd);
+      z-index: 80;
+      transform: translateX(-102%);
+      will-change: transform;
+      touch-action: pan-y;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    .drawer-subpage {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      z-index: 84;
+      transform: translateX(102%);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer-subpage.subpage-open {
+      transform: translateX(0%);
+    }
+    #app-push-wrap {
+      will-change: transform;
+    }
+    @keyframes welcomeCurtainExit {
+      0%   { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-22px); pointer-events: none; }
+    }
+    .curtain-hide {
+      animation: welcomeCurtainExit 0.45s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+    }
+  </style>
+</head>
+<body class="antialiased m-0 p-4 sm:p-6 flex items-center justify-center">
+  <div class="w-full max-w-md mx-auto flex justify-center">
+
+    <div id="phone-root" class="th-dark phone-locked rounded-[44px] p-5 gap-3 shadow-xl">
+
+      <!-- iPhone Left & Right Screen-Edge Swipe Gesture Strips -->
+      <div id="left-screen-edge" class="screen-edge-zone left-0" title="On Dashboard: swipe right for Account & Settings">
+        <span id="left-edge-pill" class="edge-pill-bar"></span>
+      </div>
+      <div id="right-screen-edge" class="screen-edge-zone right-0" title="Swipe left from edge">
+        <span id="right-edge-pill" class="edge-pill-bar"></span>
+      </div>
+
+      <!-- First-Time New User Setup Screen (Connect Existing War Map Google Sheet OR Start Fresh — shown once on 1st install!) -->
+      <div id="first-install-setup"
+           class="hidden absolute inset-0 z-[88] p-6 flex flex-col justify-between text-xs"
+           style="background:var(--bg);">
+        <div class="space-y-1.5 pt-2">
+          <div class="font-mono uppercase tracking-widest" style="color:var(--muted);">First-Time Setup</div>
+          <div class="text-2xl font-extrabold tracking-tight">Welcome to warmap<span style="color:#EF4444;">.</span></div>
+          <div style="color:var(--muted);">Enter your name and connect your existing Google Sheets War Map for instant 2-way sync:</div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="s-card rounded-2xl p-3.5 space-y-1.5">
+            <label class="font-bold block" style="color:var(--muted);">Your Name</label>
+            <input id="setup-name-inp" type="text" value="Aziz Gofurov" maxlength="24"
+              oninput="updateProfileName(this.value)"
+              class="w-full px-3 py-2 rounded-xl text-sm font-extrabold focus:outline-none"
+              style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" />
+          </div>
+
+          <div class="s-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="font-extrabold text-sm">Have an existing War Map on Google Sheets?</div>
+            <button type="button" onclick="finishFirstSetupWithSheet('War Map 2026')"
+              class="w-full py-2.5 px-3.5 rounded-xl font-extrabold flex items-center justify-between cta transition active:scale-[0.99]">
+              <span class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded flex items-center justify-center font-mono text-xs" style="background:#22C55E; color:#111115;">⊞</span>
+                <span>Connect Google Sheet (2-Way Sync)</span>
+              </span>
+              <span>→</span>
+            </button>
+            <form onsubmit="finishFirstSetupWithUrl(event)" class="flex items-center gap-1.5">
+              <input id="setup-sheet-url" type="text" placeholder="Or paste docs.google.com/spreadsheets/..."
+                class="flex-1 px-2.5 py-2 rounded-xl font-mono text-xs focus:outline-none"
+                style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" />
+              <button type="submit" class="px-3 py-2 rounded-xl font-bold" style="background:var(--bg); border:1px solid var(--bd);">Sync</button>
+            </form>
+          </div>
+        </div>
+
+        <button type="button" onclick="finishFirstSetupFresh()"
+          class="w-full py-2.5 rounded-xl font-bold s-card text-center transition active:scale-[0.99]">
+          Start Fresh (Auto-create a new War Map Sheet later)
+        </button>
+      </div>
+
+      <!-- Subtle Non-Intrusive Top Sync Pulse Pill when an App Edit Pushes to Google Sheets -->
+      <div id="live-sheet-push-toast"
+           class="hidden absolute top-14 right-5 z-[72] px-2.5 py-1 rounded-full text-[11px] font-mono font-bold items-center gap-1.5 shadow-lg pointer-events-none"
+           style="background:#181822; color:#4ADE80; border:1px solid rgba(74,222,128,0.45);">
+        <span>✓</span><span id="live-sheet-push-txt">Synced to War Map 2026</span>
+      </div>
+
+      <!-- Roman / Ancient Greek Cartoonish Illustrated Launch Intro (1st open of each day) -->
+      <div id="launch-welcome-curtain" onclick="dismissLaunchWelcome()"
+           class="hidden absolute inset-0 z-[85] flex flex-col items-center justify-center text-center p-7 cursor-pointer"
+           style="background-color: var(--bg); background-image: radial-gradient(circle at 50% 34%, rgba(212, 175, 55, 0.16), transparent 65%), repeating-linear-gradient(0deg, rgba(120, 98, 66, 0.04) 0px, rgba(120, 98, 66, 0.04) 1px, transparent 1px, transparent 22px);">
+        <div class="flex flex-col items-center space-y-3.5 max-w-[290px]">
+          <!-- Hand-Drawn Cartoonish Roman/Greek Ink Crest (Laurel Wreath + Corinthian Helmet + Ship Proa) -->
+          <div class="crest-cartoon-anim relative w-32 h-32 flex items-center justify-center rounded-full"
+               style="background: var(--paper); border: 2.5px solid var(--fg); box-shadow: 4px 5px 0px var(--fg);">
+            <svg viewBox="0 0 120 120" class="w-24 h-24" fill="none">
+              <!-- Outer Cartoon Laurel Wreath -->
+              <path d="M28 84 C16 66, 18 42, 34 28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              <path d="M92 84 C104 66, 102 42, 86 28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="22" cy="56" rx="6" ry="3.5" transform="rotate(-25 22 56)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="25" cy="40" rx="6" ry="3.5" transform="rotate(-45 25 40)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="27" cy="72" rx="6" ry="3.5" transform="rotate(10 27 72)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="98" cy="56" rx="6" ry="3.5" transform="rotate(25 98 56)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="95" cy="40" rx="6" ry="3.5" transform="rotate(45 95 40)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="93" cy="72" rx="6" ry="3.5" transform="rotate(-10 93 72)" fill="#C48A28" stroke="currentColor" stroke-width="2"/>
+
+              <!-- Stylized Cartoon Centurion / Spartan Plume & Helmet -->
+              <path d="M44 26 C52 12, 74 14, 78 30 L70 36 C65 26, 52 25, 44 33 Z" fill="#C85A32" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M42 52 C42 36, 78 36, 78 52 L80 74 L67 74 L64 60 L60 68 L56 60 L53 74 L40 74 Z" fill="#D4AF37" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
+              <!-- Bold Comic Eye Slits -->
+              <path d="M48 52 L56 54 L54 58 L47 56 Z" fill="currentColor"/>
+              <path d="M72 52 L64 54 L66 58 L73 56 Z" fill="currentColor"/>
+
+              <!-- Stylized Wave & Scroll Base -->
+              <path d="M26 89 Q42 82 58 89 T92 89" stroke="#C85A32" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="roman-meander"></div>
+
+          <div class="space-y-1">
+            <div class="text-xs font-mono tracking-widest uppercase font-bold" style="color:var(--roman-clay);">
+              warmap<span style="color:#EF4444;">.</span> · ANNO MMXXVI
+            </div>
+            <div id="curtain-greet-txt" class="roman-serif text-2xl font-extrabold tracking-tight">Good afternoon, Aziz.</div>
+            <div id="curtain-sub-txt" class="text-xs leading-relaxed" style="color:var(--muted);">
+              Thursday, Dec 17 · Today's focus is Sales Calls.
+            </div>
+          </div>
+
+          <div class="px-3.5 py-1 rounded-full font-mono text-[11px] font-bold"
+               style="background: var(--paper); border: 1.5px solid var(--fg); box-shadow: 2px 2px 0px var(--fg);">
+            Tap scroll to enter →
+          </div>
+        </div>
+      </div>
+
+      <!-- Bespoke warmap. Left Slide-Over Panel (Inspired by clean hierarchy, 100% warmap. squircle & monospace identity!) -->
+      <div id="acct-scrim" onclick="closeAllAccountViews()"></div>
+      <aside id="acct-drawer" class="p-5 pt-6 text-xs justify-between">
+        <div class="space-y-5">
+          <!-- Brand Bar inside Panel -->
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-extrabold tracking-tight">warmap<span style="color:#EF4444;">.</span></span>
+            <span class="font-mono px-2 py-0.5 rounded-md s-card" style="color:var(--muted);">2026 · Q4</span>
+          </div>
+
+          <!-- Signature warmap. Identity Card (Squircle badge + editable name + Today's Priority + Year progress line) -->
+          <div class="paper-sheet rounded-2xl p-4 space-y-3">
+            <div class="flex items-center gap-3">
+              <div id="drawer-avatar"
+                   class="w-11 h-11 rounded-2xl cta font-mono font-extrabold text-base flex items-center justify-center shrink-0 relative">
+                AG
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="font-mono uppercase tracking-wider" style="color:var(--muted); font-size:10px;">Operator · Tap to edit</div>
+                <input id="profile-name-inp" type="text" value="Aziz Gofurov" maxlength="24"
+                  oninput="updateProfileName(this.value)"
+                  class="font-extrabold text-base tracking-tight bg-transparent focus:outline-none w-full truncate" />
+              </div>
+            </div>
+
+            <!-- Live Today Focus & Year Progress Strip -->
+            <div class="pt-2.5 border-t space-y-2" style="border-color:var(--bd);">
+              <div class="flex items-center justify-between">
+                <span id="drawer-today-focus" class="inline-flex items-center gap-1.5 font-bold">
+                  <i class="w-2 h-2 rounded-full inline-block" style="background:#3B82F6;"></i>
+                  <span>Today · Appt Booking</span>
+                </span>
+                <span id="drawer-doy-lbl" class="font-mono" style="color:var(--muted);">Day 349/365</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full overflow-hidden" style="background:var(--surface);">
+                <div id="drawer-doy-bar" class="h-full rounded-full cta" style="width:95.6%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clean 2-Item warmap. Navigation (Tactile Squircle Rows — Zero Clutter!) -->
+          <nav class="space-y-2.5">
+            <button onclick="openDrawerSubpage('stats')"
+              class="w-full s-card rounded-2xl p-3.5 flex items-center justify-between text-left transition active:scale-[0.99]">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                     style="background:rgba(250,204,21,0.16); color:#EAB308;">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19h16"></path>
+                    <path d="M6 15l4-5 4 3 4-6"></path>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-sm font-extrabold tracking-tight">Statistics</div>
+                  <div style="color:var(--muted);">Mean, Focus &amp; Output chart</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span id="drawer-live-mean" class="px-2 py-0.5 rounded-lg font-mono font-extrabold"
+                      style="background:rgba(250,204,21,0.16); color:#EAB308;">86.1%</span>
+                <span class="font-bold text-sm" style="color:var(--muted);">›</span>
+              </div>
+            </button>
+
+            <button onclick="openDrawerSubpage('settings')"
+              class="w-full s-card rounded-2xl p-3.5 flex items-center justify-between text-left transition active:scale-[0.99]">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                     style="background:var(--bg); border:1px solid var(--bd);">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="4" y1="7" x2="20" y2="7"></line>
+                    <circle cx="9" cy="7" r="2" fill="currentColor"></circle>
+                    <line x1="4" y1="17" x2="20" y2="17"></line>
+                    <circle cx="15" cy="17" r="2" fill="currentColor"></circle>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-sm font-extrabold tracking-tight">Settings</div>
+                  <div style="color:var(--muted);">Theme, priority keys &amp; sync</div>
+                </div>
+              </div>
+              <span class="font-bold text-sm" style="color:var(--muted);">›</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Subtle Bottom Swipe Hint -->
+        <div class="flex items-center justify-between pt-3 border-t" style="border-color:var(--bd); color:var(--muted);">
+          <span>Swipe left to close</span>
+          <span class="font-mono">warmap. v1</span>
+        </div>
+      </aside>
+
+      <!-- DEDICATED FULL-SCREEN SUBPAGE 1: STATISTICS (Weekly · Monthly · Yearly Mean, Focus & Output!) -->
+      <section id="subpage-stats" class="drawer-subpage p-5 gap-2.5 text-xs">
+        <div class="flex items-center justify-between shrink-0">
+          <button onclick="closeDrawerSubpage('stats')" class="s-card px-3 py-1.5 rounded-full font-bold flex items-center gap-1">
+            <span>‹</span><span>Back</span>
+          </button>
+          <span class="text-base font-extrabold tracking-tight">Statistics</span>
+          <span class="w-16"></span>
+        </div>
+
+        <!-- Clean Full-Width 3-Horizon Switcher: Weekly · Monthly · Yearly -->
+        <div class="s-card rounded-full p-1 grid grid-cols-3 text-center font-bold shrink-0">
+          <button id="st-rng-weekly" onclick="setStatsHorizon('weekly')" class="py-1.5 rounded-full cta">Weekly</button>
+          <button id="st-rng-monthly" onclick="setStatsHorizon('monthly')" class="py-1.5 rounded-full" style="color:var(--muted);">Monthly</button>
+          <button id="st-rng-yearly" onclick="setStatsHorizon('yearly')" class="py-1.5 rounded-full" style="color:var(--muted);">Yearly</button>
+        </div>
+
+        <!-- 3 Live Average Cards (Mean, Focus, Output) -->
+        <div class="grid grid-cols-3 gap-2 text-center shrink-0">
+          <div class="rounded-2xl py-2 px-2" style="background:rgba(250,204,21,0.16); border:1.5px solid #EAB308;">
+            <div class="font-bold" style="color:#FACC15;">MEAN AVG</div>
+            <div id="stats-avg-mean" class="font-mono text-lg font-extrabold mt-0.5">86.1%</div>
+          </div>
+          <div class="s-card rounded-2xl py-2 px-2">
+            <div class="font-bold" style="color:#38BDF8;">FOCUS AVG</div>
+            <div id="stats-avg-focus" class="font-mono text-lg font-extrabold mt-0.5">84.9%</div>
+          </div>
+          <div class="s-card rounded-2xl py-2 px-2">
+            <div class="font-bold" style="color:#22C55E;">OUTPUT AVG</div>
+            <div id="stats-avg-output" class="font-mono text-lg font-extrabold mt-0.5">87.3%</div>
+          </div>
+        </div>
+
+        <!-- Interactive SVG Chart of Previous Mean, Focus & Output -->
+        <div class="s-card rounded-2xl p-3.5 space-y-2 shrink-0">
+          <div class="flex items-center justify-between">
+            <div id="stats-inspect-lbl" class="font-extrabold">DEC 14 · Mean 85.0%</div>
+            <div class="flex items-center gap-2 font-semibold" style="font-size:11px;">
+              <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block" style="background:#FACC15;"></i>Mean</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block" style="background:#38BDF8;"></i>Focus</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block" style="background:#22C55E;"></i>Output</span>
+            </div>
+          </div>
+          <div id="stats-svg-wrap" class="w-full"></div>
+          <div id="stats-inspect-sub" class="flex items-center justify-between pt-1 border-t" style="border-color:var(--bd); color:var(--muted);"></div>
+        </div>
+
+        <!-- Breakdown History List (Days on Weekly/Monthly, Months on Yearly) -->
+        <div class="flex-1 min-h-0 flex flex-col gap-1.5">
+          <div id="stats-history-hdr" class="font-bold px-1" style="color:var(--muted);">Weekly Breakdown</div>
+          <div id="stats-history-list" class="flex-1 min-h-0 overflow-y-auto clean-scroll space-y-1.5 pr-0.5"></div>
+        </div>
+      </section>
+
+      <!-- DEDICATED FULL-SCREEN SUBPAGE 2: SETTINGS -->
+      <section id="subpage-settings" class="drawer-subpage p-5 gap-3 text-xs justify-between">
+        <div class="space-y-3 overflow-y-auto clean-scroll pr-0.5">
+          <div class="flex items-center justify-between">
+            <button onclick="closeDrawerSubpage('settings')" class="s-card px-3 py-1.5 rounded-full font-bold flex items-center gap-1">
+              <span>‹</span><span>Back</span>
+            </button>
+            <span class="text-base font-extrabold tracking-tight">Settings</span>
+            <span class="w-14"></span>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <div class="s-card rounded-2xl px-3.5 py-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold">◐ Appearance</span>
+                <div class="rounded-full p-0.5 flex items-center gap-0.5 font-bold" style="background:var(--bg); border:1px solid var(--bd);">
+                  <button type="button" id="th-opt-auto" onclick="setThemeMode('auto')" class="px-2.5 py-1 rounded-full transition">Auto</button>
+                  <button type="button" id="th-opt-light" onclick="setThemeMode('light')" class="px-2.5 py-1 rounded-full transition">Light</button>
+                  <button type="button" id="th-opt-dark" onclick="setThemeMode('dark')" class="px-2.5 py-1 rounded-full transition">Dark</button>
+                </div>
+              </div>
+              <div id="set-theme-sub" class="text-[11px] font-mono" style="color:var(--muted);">Auto: Sunrise 07:42 → Sunset 16:54</div>
+            </div>
+
+            <div class="s-card rounded-2xl px-3.5 py-3 space-y-2.5">
+              <div class="flex items-center justify-between font-semibold">
+                <div class="flex items-center gap-2">
+                  <span>🎨 Priority Keys</span>
+                  <span id="set-keys-cnt" class="font-mono text-xs" style="color:var(--muted);">7</span>
+                </div>
+                <button type="button" onclick="toggleSettingsKeysEdit()" id="set-edit-keys-btn"
+                  class="px-2.5 py-0.5 rounded-full font-bold text-xs transition active:scale-95"
+                  style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);">Edit</button>
+              </div>
+
+              <div id="drawer-keys-preview" class="flex flex-wrap gap-1.5"></div>
+
+              <!-- Inline Add / Rename / Recolor Form inside Settings (Matches Dashboard 1:1!) -->
+              <form id="set-key-form" onsubmit="saveSettingsKey(event)" class="hidden pt-2.5 border-t space-y-2 text-xs" style="border-color:var(--bd);">
+                <div class="flex items-center gap-1.5">
+                  <span id="set-key-dot" class="w-4 h-4 rounded-full shrink-0 border" style="background:#8B5CF6; border-color:var(--bd);"></span>
+                  <input id="set-key-name" type="text" maxlength="26" placeholder="Task / priority name..."
+                    class="flex-1 px-2.5 py-1.5 rounded-xl text-xs focus:outline-none"
+                    style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" />
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <div id="set-key-swatches" class="flex items-center gap-1.5 flex-wrap"></div>
+                  <label class="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer shrink-0 border"
+                         style="border-color:var(--bd); background:conic-gradient(#EF4444,#FACC15,#22C55E,#06B6D4,#3B82F6,#D946EF,#EF4444);"
+                         title="Custom color picker">
+                    <input id="set-key-picker" type="color" value="#8B5CF6" oninput="pickSettingsSwatch(this.value)" class="opacity-0 w-0 h-0 absolute" />
+                  </label>
+                </div>
+                <div class="flex items-center justify-end gap-1.5 pt-0.5">
+                  <button type="button" onclick="closeSettingsKeyForm()" class="px-2.5 py-1 rounded-full font-semibold" style="background:var(--bg); border:1px solid var(--bd);">Cancel</button>
+                  <button type="submit" id="set-key-submit" class="px-3 py-1 rounded-full font-extrabold cta">Add Task</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Connect Existing Google Sheets War Map (Picker / Link Paste + 2-Way Sync!) -->
+            <div class="s-card rounded-2xl px-3.5 py-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold">📊 Google Sheets Sync</span>
+                <span id="gs-status-pill" class="px-2.5 py-0.5 rounded-full font-mono font-bold"
+                      style="background:var(--bg); color:var(--muted);">Not connected</span>
+              </div>
+
+              <div id="gs-connect-box" class="space-y-2">
+                <button type="button" onclick="connectGoogleSheetMock('War Map 2026')"
+                  class="w-full py-2 px-3 rounded-xl font-extrabold flex items-center justify-between cta transition active:scale-[0.99]">
+                  <span class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded flex items-center justify-center font-mono text-[10px]" style="background:#22C55E; color:#111115;">⊞</span>
+                    <span>Pick Existing Sheet</span>
+                  </span>
+                  <span>Connect →</span>
+                </button>
+                <form onsubmit="connectSheetByUrl(event)" class="flex items-center gap-1.5">
+                  <input id="gs-url-inp" type="text" placeholder="Or paste Google Sheet link..."
+                    class="flex-1 px-2.5 py-1.5 rounded-xl font-mono text-xs focus:outline-none"
+                    style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" />
+                  <button type="submit" class="px-2.5 py-1.5 rounded-xl font-bold" style="background:var(--bg); border:1px solid var(--bd);">Link</button>
+                </form>
+              </div>
+
+              <div id="gs-connected-box" class="hidden pt-1 border-t space-y-2" style="border-color:var(--bd);">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div id="gs-sheet-title" class="font-extrabold">War Map 2026</div>
+                    <div id="gs-last-sync" style="color:var(--muted);">13 tabs (Dashboard + JAN–DEC) · 2-way active</div>
+                  </div>
+                  <button type="button" onclick="triggerManualSheetSync()" class="px-2.5 py-1 rounded-full font-bold cta">Sync ↻</button>
+                </div>
+                <div id="gs-push-log" class="rounded-xl p-2 font-mono text-[11px] space-y-1" style="background:var(--bg); border:1px solid var(--bd); color:var(--muted);"></div>
+                <div class="flex items-center justify-between">
+                  <button type="button" onclick="disconnectGoogleSheet()" class="underline font-semibold" style="color:var(--muted);">Disconnect sheet</button>
+                  <button type="button" onclick="openFirstInstallSetupPreview()" class="underline font-semibold" style="color:var(--muted);">Preview New-User Setup</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t flex items-center justify-between shrink-0" style="border-color:var(--bd); color:var(--muted);">
+          <span>warmap. Android (Kotlin)</span>
+          <span class="font-mono">v1.0</span>
+        </div>
+      </section>
+
+      <!-- WARMAP TOP BAR: Tactile Squircle Monogram + Personal Greeting on Left, Brand + Appearance Switch on Right -->
+      <div class="flex items-center justify-between px-1 shrink-0">
+        <button onclick="snapAccountDrawer(true)" class="flex items-center gap-2 text-left transition active:scale-95 min-w-0" title="Open Panel">
+          <span id="top-avatar-btn" class="w-7 h-7 rounded-lg s-card font-mono text-xs font-extrabold flex items-center justify-center shrink-0">AG</span>
+          <span id="top-greet-lbl" class="text-xs font-bold tracking-tight truncate max-w-[190px]">Good afternoon, Aziz</span>
+        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-sm font-extrabold tracking-tight">warmap<span style="color:#EF4444;">.</span></span>
+          <button id="top-theme-btn" onclick="cycleThemeMode()" class="s-card px-2.5 h-8 rounded-full text-xs font-mono font-bold flex items-center justify-center gap-1 transition active:scale-90" title="Cycle Auto / Light / Dark">◐ Auto</button>
+        </div>
+      </div>
+
+      <!-- LOCKED-HEIGHT HORIZONTAL PAGER -->
+      <div class="pager-viewport">
+        <div id="pager-track" class="pager-track" style="transform: translateX(0%);">
+
+          <!-- ==================== PAGE 0: DASHBOARD (iPhone Photos Hold-Press & Swipe Multi-Select!) ==================== -->
+          <div class="pager-screen gap-2.5 relative">
+            <div class="flex items-baseline justify-between shrink-0">
+              <div>
+                <h1 class="text-2xl font-extrabold tracking-tight">Dashboard</h1>
+                <p id="dash-sub-hint" class="text-xs" style="color:var(--muted);">Hold &amp; swipe to color · Double-click day → Daily</p>
+              </div>
+              <div class="flex gap-1 text-xs font-mono">
+                <button onclick="setQ(0)" id="q-0" class="px-2 py-0.5 rounded-full s-card">Q1</button>
+                <button onclick="setQ(1)" id="q-1" class="px-2 py-0.5 rounded-full s-card">Q2</button>
+                <button onclick="setQ(2)" id="q-2" class="px-2 py-0.5 rounded-full s-card">Q3</button>
+                <button onclick="setQ(3)" id="q-3" class="px-2 py-0.5 rounded-full cta font-bold">Q4</button>
+              </div>
+            </div>
+
+            <div id="dash-months-stack" class="flex-1 min-h-0 overflow-y-auto clean-scroll space-y-2.5 pr-0.5 no-sel"></div>
+
+            <!-- Contextual Floating Color Action Tray (Slides up ONLY when 1+ days are selected!) -->
+            <div id="dash-float-tray" class="float-palette palette-hidden absolute left-1 right-1 bottom-1 rounded-2xl p-3 space-y-2.5 z-20">
+              <div class="flex items-center justify-between text-xs">
+                <span id="dash-sel-count" class="font-extrabold text-sm" style="color:#38BDF8;">1 day selected</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="toggleEditKeysMode()" id="edit-keys-btn" class="px-2.5 py-1 rounded-full font-semibold" style="background:#2A2A38; color:#D4D4DE;" title="Edit or remove priority tasks">Edit</button>
+                  <button onclick="colorSelectedDays('none')" class="px-2.5 py-1 rounded-full font-semibold" style="background:#2A2A38; color:#D4D4DE;">Clear</button>
+                  <button onclick="cancelDaySelection()" class="px-2.5 py-1 rounded-full font-bold" style="background:#2A2A38; color:#FFFFFF;">✕</button>
+                </div>
+              </div>
+
+              <!-- Priority Task Pills + [+ Add Task] Button -->
+              <div id="dash-tray-colors" class="flex flex-wrap gap-1.5 text-xs"></div>
+
+              <!-- Inline Custom Task + Color Creator (Expands when you tap + Add Task or tap a pill in Edit mode!) -->
+              <form id="dash-new-key-form" onsubmit="saveCustomKey(event)" class="hidden pt-2 border-t space-y-2 text-xs" style="border-color:#323244;">
+                <div class="flex items-center gap-1.5">
+                  <span id="new-key-dot" class="w-4 h-4 rounded-full shrink-0 border border-white/30" style="background:#8B5CF6;"></span>
+                  <input id="new-key-name" type="text" maxlength="26" placeholder="Task name (e.g. Build Kotlin App)..."
+                    class="flex-1 px-2.5 py-1.5 rounded-xl text-xs text-white focus:outline-none"
+                    style="background:#252534; border:1px solid #3E3E54;" />
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <div id="new-key-swatches" class="flex items-center gap-1.5 flex-wrap"></div>
+                  <label class="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer shrink-0 border border-white/40 text-xs"
+                         style="background:conic-gradient(#EF4444,#FACC15,#22C55E,#06B6D4,#3B82F6,#D946EF,#EF4444);"
+                         title="Custom color picker">
+                    <input id="new-key-picker" type="color" value="#8B5CF6" oninput="pickCustomSwatch(this.value)" class="opacity-0 w-0 h-0 absolute" />
+                  </label>
+                </div>
+                <div class="flex items-center justify-end gap-1.5 pt-0.5">
+                  <button type="button" onclick="closeCustomKeyForm()" class="px-2.5 py-1 rounded-full font-semibold" style="background:#2A2A38; color:#D4D4DE;">Cancel</button>
+                  <button type="submit" id="new-key-submit-lbl" class="px-3 py-1 rounded-full font-extrabold" style="background:#38BDF8; color:#0B101B;">Add &amp; Color</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- ==================== PAGE 1: MONTH SHEET (Full-Height Tall Grid by Default!) ==================== -->
+          <div id="month-page-wrap" class="pager-screen gap-2 relative overflow-hidden">
+            <!-- Calendar Layer stretches 100% of screen height when drawer is hidden! -->
+            <div id="month-cal-layer" class="flex-1 min-h-0 flex flex-col gap-2">
+              <div class="flex items-center justify-between text-xs shrink-0">
+                <button onclick="goScr('dash')" class="s-card px-3 py-1.5 rounded-full font-bold flex items-center gap-1">
+                  <span>‹</span><span>Dashboard</span>
+                </button>
+                <button onclick="openMonthObjectivesPeek()" class="s-card px-3 py-1.5 rounded-full font-bold text-xs">
+                  Main Objectives
+                </button>
+              </div>
+
+              <!-- SPOTIFY-STYLE ROUNDED SWIPEABLE MONTH BOX + LEFT/RIGHT EDGE POINTERS -->
+              <div id="month-sp-box" class="spotify-box s-card shrink-0">
+                <button onpointerdown="event.stopPropagation()" onclick="stepMonthBtn(-1)"
+                  class="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full flex items-center justify-center text-base font-bold transition active:scale-90"
+                  style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" title="Previous Month">‹</button>
+                <button onpointerdown="event.stopPropagation()" onclick="stepMonthBtn(1)"
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full flex items-center justify-center text-base font-bold transition active:scale-90"
+                  style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" title="Next Month">›</button>
+
+                <div id="month-sp-track" class="sp-track" style="transform: translateX(-33.3333%);">
+                  <div id="m-slide-prev" class="sp-slide px-10 py-2 flex items-center justify-between"></div>
+                  <div id="m-slide-curr" class="sp-slide px-10 py-2 flex items-center justify-between"></div>
+                  <div id="m-slide-next" class="sp-slide px-10 py-2 flex items-center justify-between"></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-7 text-center text-xs font-semibold tracking-wider shrink-0" style="color:var(--muted);">
+                <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+              </div>
+
+              <!-- TALL FULL-HEIGHT CALENDAR GRID (Shows 3-4 task lines inside each day tile!) -->
+              <div id="month-sq-grid" class="flex-1 min-h-0 grid grid-cols-7 auto-rows-fr gap-1.5"></div>
+            </div>
+
+            <!-- Dim/Blur Scrim over Calendar when Sheet goes Full Screen -->
+            <div id="month-dim-scrim" class="absolute inset-0 z-20 rounded-2xl" onclick="snapMonthSheet(1)"></div>
+
+            <!-- 3-STATE MONTH TASKS & OBJECTIVES SHEET: 0 = Hidden (105%) | 1 = Peek (50%) | 2 = Full (0px) -->
+            <div id="month-tasks-drawer" class="s-card rounded-2xl px-2.5 pb-3 pt-1 flex flex-col justify-between text-xs" style="top: 700px;">
+              <!-- Top Edge Drag Handle + Header -->
+              <div id="month-sheet-grab" class="sheet-grab-bar shrink-0">
+                <div class="w-full flex justify-center py-1">
+                  <span class="w-10 h-1 rounded-full inline-block" style="background:var(--muted); opacity:0.55;"></span>
+                </div>
+
+                <div class="flex items-center justify-between pb-1.5 border-b" style="border-color:var(--bd);">
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="setMonthBottomTab('tasks')" id="mb-tasks" class="px-2.5 py-0.5 rounded-full font-bold cta">
+                      <span id="mb-day-lbl">OCT 1</span> Tasks
+                    </button>
+                    <button onclick="setMonthBottomTab('obj')" id="mb-obj" class="px-2.5 py-0.5 rounded-full font-semibold" style="color:var(--muted);">
+                      Objectives
+                    </button>
+                  </div>
+
+                  <!-- [⤢ Fullscreen] [x/x] [✕ Close back to tall calendar] -->
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="snapMonthSheet(monthSheetState === 2 ? 1 : 2)" id="mb-fs-btn"
+                      class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-sm transition active:scale-95"
+                      style="background:var(--bg); border:1px solid var(--bd);"
+                      title="Full Screen">⤢</button>
+                    <span id="mb-count-lbl" class="font-mono" style="color:var(--muted);">0/0</span>
+                    <button onclick="snapMonthSheet(0)"
+                      class="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs transition active:scale-95"
+                      style="background:var(--bg); border:1px solid var(--bd);"
+                      title="Hide Drawer">✕</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Selected Day's Monthly War Map Tasks (Add bar on TOP, checklist below!) -->
+              <div id="mb-pane-tasks" class="flex-1 min-h-0 flex flex-col pt-1.5 gap-1.5 relative">
+                <form onsubmit="addStandaloneMonthTask(event)" class="flex gap-1.5 shrink-0">
+                  <input id="month-task-input" type="text" placeholder="+ Add Month task..."
+                    class="flex-1 px-2.5 py-1.5 rounded-xl bg-transparent border text-xs focus:outline-none" style="border-color:var(--bd);" />
+                  <button type="submit" class="px-3 py-1.5 rounded-xl cta font-bold">Add</button>
+                </form>
+                <div id="month-day-checklist" class="flex-1 min-h-0 overflow-y-auto clean-scroll space-y-1 pr-0.5"></div>
+
+                <!-- Contextual Roll-to-Date Tray for Selected Month Tasks -->
+                <div id="month-roll-tray" class="float-palette palette-hidden absolute left-0 right-0 bottom-0 rounded-xl p-2.5 space-y-1.5 z-40 text-xs">
+                  <div class="flex items-center justify-between">
+                    <span id="m-roll-cnt" class="font-extrabold" style="color:#38BDF8;">1 task selected</span>
+                    <button onclick="clearMonthTaskSel()" class="px-2 py-0.5 rounded-full font-bold" style="background:#2A2A38;">✕</button>
+                  </div>
+                  <div id="m-roll-dates" class="flex flex-wrap items-center gap-1"></div>
+                </div>
+              </div>
+
+              <!-- Monthly Main Objectives -->
+              <div id="mb-pane-obj" class="hidden flex-1 min-h-0 overflow-y-auto clean-scroll pt-1.5 space-y-0.5" style="color:var(--muted);">
+                <div id="obj-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== PAGE 2: DAILY 30m PAPER + SPOTIFY ROUNDED DATE BOX ==================== -->
+          <div class="pager-screen gap-2.5">
+
+            <!-- TOP ROW: Clean Native Top-Left Return Button Only -->
+            <div class="flex items-center justify-between shrink-0 text-xs">
+              <button onclick="goScr('month')" class="s-card px-3 py-1.5 rounded-full font-bold flex items-center gap-1 hover:opacity-80">
+                <span>‹</span><span id="back-month-lbl">December</span>
+              </button>
+            </div>
+
+            <!-- SPOTIFY MINI-PLAYER ROUNDED-EDGE SWIPEABLE "OCT 1" BAR + LEFT/RIGHT EDGE POINTERS -->
+            <div id="day-sp-box" class="spotify-box shrink-0 shadow-md" style="background:#4A3D14; color:#FFFFFF;">
+              <button onpointerdown="event.stopPropagation()" onclick="stepDayBtn(-1)"
+                class="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full flex items-center justify-center text-base font-bold transition hover:bg-white/20 active:scale-90"
+                style="background:rgba(255,255,255,0.12); color:#FFFFFF;" title="Previous Day">‹</button>
+              <button onpointerdown="event.stopPropagation()" onclick="stepDayBtn(1)"
+                class="absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full flex items-center justify-center text-base font-bold transition hover:bg-white/20 active:scale-90"
+                style="background:rgba(255,255,255,0.12); color:#FFFFFF;" title="Next Day">›</button>
+
+              <div id="day-sp-track" class="sp-track" style="transform: translateX(-33.3333%);">
+                <div id="d-slide-prev" class="sp-slide px-10 py-3 flex items-center justify-between"></div>
+                <div id="d-slide-curr" class="sp-slide px-10 py-3 flex items-center justify-between"></div>
+                <div id="d-slide-next" class="sp-slide px-10 py-3 flex items-center justify-between"></div>
+              </div>
+              <!-- Thin Spotify-style bottom progress bar -->
+              <div class="h-[3px] w-full" style="background:rgba(255,255,255,0.18);">
+                <div id="day-sp-prog" class="h-full transition-all" style="width:60%; background:#FFFFFF;"></div>
+              </div>
+            </div>
+
+            <!-- Continuous Full-Day 30-Minute Schedule (With Month-Tasks Bridge at Top for Night-Before Increment Planning!) -->
+            <div class="paper-sheet rounded-2xl p-2.5 flex-1 min-h-0 flex flex-col gap-1.5 relative overflow-hidden">
+              <!-- Night-Before Bridge: Shows this date's Month Sheet Tasks so you can 1-tap drop them into 30m increments! -->
+              <div id="daily-month-bridge" class="rounded-xl px-2.5 py-1.5 text-xs shrink-0 space-y-1" style="background:rgba(250,204,21,0.14); border:1px solid rgba(250,204,21,0.45);"></div>
+
+              <div class="flex items-center justify-between px-1 text-xs shrink-0" style="color:var(--muted);">
+                <span class="font-semibold">30-Min Increments · Tap time to roll</span>
+                <span class="font-mono">Hrs: <strong id="paper-hours" style="color:var(--fg);">2.5h</strong></span>
+              </div>
+
+              <div id="paper-30m-rows" class="flex-1 min-h-0 overflow-y-auto clean-scroll rounded-xl border text-xs" style="border-color:var(--bd); background:var(--bg);"></div>
+
+              <!-- Contextual Roll-to-Date Tray for Selected Daily 30m Tasks -->
+              <div id="daily-roll-tray" class="float-palette palette-hidden absolute left-2 right-2 bottom-2 rounded-2xl p-2.5 space-y-1.5 z-30 text-xs">
+                <div class="flex items-center justify-between">
+                  <span id="d-roll-cnt" class="font-extrabold" style="color:#38BDF8;">1 task selected</span>
+                  <button onclick="clearDailyTaskSel()" class="px-2 py-0.5 rounded-full font-bold" style="background:#2A2A38;">✕</button>
+                </div>
+                <div id="d-roll-dates" class="flex flex-wrap items-center gap-1"></div>
+              </div>
+            </div>
+
+            <!-- Pinned End-of-Day Rating Scorecard (Slider-Free: Tap Number to Type!) -->
+            <div class="s-card rounded-2xl p-2.5 space-y-1.5 text-xs shrink-0">
+              <div class="flex items-center justify-between px-0.5">
+                <span class="font-extrabold">End-of-Day Rating</span>
+                <span style="color:var(--muted);">Tap % to type</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <label class="num-box rounded-xl py-2 px-1.5 cursor-text flex flex-col items-center justify-center">
+                  <span style="color:var(--muted);" class="font-semibold">FOCUS</span>
+                  <div class="inline-flex items-center justify-center font-mono font-extrabold text-base mt-0.5">
+                    <input id="df-input" type="number" inputmode="numeric" min="0" max="100" value="82"
+                      style="width: 2ch;"
+                      onfocus="this.select()" oninput="onDailyRateType()"
+                      class="p-0 m-0 text-center bg-transparent focus:outline-none font-mono font-extrabold text-base" />
+                    <span>%</span>
+                  </div>
+                </label>
+
+                <label class="num-box rounded-xl py-2 px-1.5 cursor-text flex flex-col items-center justify-center">
+                  <span style="color:var(--muted);" class="font-semibold">OUTPUT</span>
+                  <div class="inline-flex items-center justify-center font-mono font-extrabold text-base mt-0.5">
+                    <input id="do-input" type="number" inputmode="numeric" min="0" max="100" value="88"
+                      style="width: 2ch;"
+                      onfocus="this.select()" oninput="onDailyRateType()"
+                      class="p-0 m-0 text-center bg-transparent focus:outline-none font-mono font-extrabold text-base" />
+                    <span>%</span>
+                  </div>
+                </label>
+
+                <div class="rounded-xl py-2 px-1.5 flex flex-col items-center justify-center"
+                     style="background:rgba(250, 204, 21, 0.20); border:1.5px solid #EAB308;">
+                  <span class="font-bold" style="color:#FACC15;">MEAN</span>
+                  <strong id="dmean-val" class="font-mono text-base font-extrabold mt-0.5">85.0%</strong>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+      <!-- PINNED BOTTOM 3-SECTION DOCK (Tap OR Hold & Swipe Left/Right!) -->
+      <div id="bottom-nav-dock" class="bottom-scrub-dock p-1.5 rounded-full s-card grid grid-cols-3 shrink-0">
+        <div id="nav-sliding-pill" style="transform: translateX(0%);"></div>
+        <div id="nav-dash" class="nav-dock-lbl py-2.5 rounded-full font-bold text-sm text-center" style="color:var(--cta-fg);">Dashboard</div>
+        <div id="nav-month" class="nav-dock-lbl py-2.5 rounded-full font-bold text-sm text-center" style="color:var(--muted);">Month</div>
+        <div id="nav-daily" class="nav-dock-lbl py-2.5 rounded-full font-bold text-sm text-center" style="color:var(--muted);">Daily</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Floating Drag Ghost when Holding & Dragging a Month Task Box into a 30-Min Slot -->
+  <div id="drag-month-ghost" class="hidden rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-2">
+    <span id="ghost-time-pill" class="px-1.5 py-0.5 rounded-md font-mono font-extrabold" style="background:#FACC15; color:#111115;">Drag ↓</span>
+    <span id="ghost-task-txt" class="truncate"></span>
+  </div>
+
+  <script>
+    const mFull  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const mShort = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const mDays  = [31,28,31,30,31,30,31,31,30,31,30,31];
+    const mMonOffset = [3, 6, 6, 2, 4, 0, 2, 5, 1, 3, 6, 1];
+    const dows = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+    const SWATCH_PALETTE = ['#8B5CF6','#F97316','#14B8A6','#EC4899','#84CC16','#3B82F6','#EF4444','#FACC15','#22C55E','#06B6D4'];
+    let creatingKeyOpen = false;
+    let editingKeysMode = false;
+    let editingKeyId = null;
+    let draftKeyHex = '#8B5CF6';
+
+    function hexToRgb(hex) {
+      const clean = (hex || '#888892').replace('#', '');
+      const n = parseInt(clean.length === 3 ? clean.split('').map(c=>c+c).join('') : clean, 16) || 0;
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    }
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+    }
+    function buildKeyStyle(name, hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const fg = lum > 155 ? '#141416' : '#FFFFFF';
+      const bd = rgbToHex(r * 0.72, g * 0.72, b * 0.72);
+      const barBg = rgbToHex(18 + r * 0.24, 18 + g * 0.24, 24 + b * 0.24);
+      return { name, hex, fg, bd, barBg };
+    }
+    function pillInlineStyle(pk) {
+      if (!pk || pk === 'none' || !keyMeta[pk]) return '';
+      const m = keyMeta[pk];
+      return `background:${m.hex}; border:1px solid ${m.bd}; color:${m.fg};`;
+    }
+
+    let keyList = ['delivery','training','booking','sourcing','aos','sales','college'];
+    const keyMeta = {
+      delivery: buildKeyStyle('Project Delivery', '#FACC15'),
+      training: buildKeyStyle('Agency Training',  '#22C55E'),
+      booking:  buildKeyStyle('Appt Booking',     '#3B82F6'),
+      sourcing: buildKeyStyle('Lead Sourcing',    '#D946EF'),
+      aos:      buildKeyStyle('AOS',              '#06B6D4'),
+      sales:    buildKeyStyle('Sales Calls',      '#EF4444'),
+      college:  buildKeyStyle('College Duty',     '#D97757'),
+      none:     { name: 'Unassigned', cls: 'c-none', hex: '#888892', fg: '#FFFFFF', bd: '#555562', barBg: '#272730' }
+    };
+
+    function openCustomKeyForm(editId) {
+      creatingKeyOpen = true;
+      editingKeyId = editId || null;
+      const inp = document.getElementById('new-key-name');
+      const sub = document.getElementById('new-key-submit-lbl');
+      if (editingKeyId && keyMeta[editingKeyId]) {
+        inp.value = keyMeta[editingKeyId].name;
+        draftKeyHex = keyMeta[editingKeyId].hex;
+        sub.textContent = 'Save';
+      } else {
+        inp.value = '';
+        draftKeyHex = SWATCH_PALETTE[keyList.length % SWATCH_PALETTE.length];
+        sub.textContent = 'Add & Color';
+      }
+      document.getElementById('new-key-picker').value = draftKeyHex;
+      render();
+      setTimeout(() => inp.focus(), 20);
+    }
+
+    function closeCustomKeyForm() {
+      creatingKeyOpen = false;
+      editingKeyId = null;
+      render();
+    }
+
+    function pickCustomSwatch(hex) {
+      draftKeyHex = hex;
+      const dot = document.getElementById('new-key-dot');
+      if (dot) dot.style.background = hex;
+      renderSwatchesOnly();
+    }
+
+    function renderSwatchesOnly() {
+      const box = document.getElementById('new-key-swatches');
+      if (!box) return;
+      box.innerHTML = SWATCH_PALETTE.map(hx => {
+        const active = hx.toLowerCase() === draftKeyHex.toLowerCase();
+        return `<button type="button" onclick="pickCustomSwatch('${hx}')"
+          class="w-5 h-5 rounded-full transition active:scale-90"
+          style="background:${hx}; box-shadow:${active ? '0 0 0 2px #181822, 0 0 0 3.5px #FFFFFF' : 'none'};"></button>`;
+      }).join('');
+      const dot = document.getElementById('new-key-dot');
+      if (dot) dot.style.background = draftKeyHex;
+    }
+
+    function toggleEditKeysMode() {
+      editingKeysMode = !editingKeysMode;
+      if (!editingKeysMode) {
+        editingKeyId = null;
+        creatingKeyOpen = false;
+      }
+      render();
+    }
+
+    function deleteCustomKey(k, ev) {
+      if (ev) ev.stopPropagation();
+      keyList = keyList.filter(x => x !== k);
+      delete keyMeta[k];
+      Object.keys(prioMap).forEach(coord => {
+        if (prioMap[coord] === k) delete prioMap[coord];
+      });
+      if (editingKeyId === k) closeCustomKeyForm();
+      render();
+    }
+
+    function saveCustomKey(e) {
+      e.preventDefault();
+      const inp = document.getElementById('new-key-name');
+      const name = inp.value.trim();
+      if (!name) { inp.focus(); return; }
+      if (editingKeyId && keyMeta[editingKeyId]) {
+        keyMeta[editingKeyId] = buildKeyStyle(name, draftKeyHex);
+        creatingKeyOpen = false;
+        editingKeyId = null;
+        render();
+      } else {
+        const id = 'k_' + Date.now().toString(36);
+        keyMeta[id] = buildKeyStyle(name, draftKeyHex);
+        keyList.push(id);
+        creatingKeyOpen = false;
+        editingKeysMode = false;
+        colorSelectedDays(id);
+      }
+    }
+
+    let themeMode = 'auto'; // 'auto' (Day 06:00-18:00 = Light, Night = Dark) | 'light' | 'dark'
+    let dark = true;
+    let userName = 'Aziz Gofurov';
+    let acctDrawerOpen = false;
+    let activeSubpage = null; // null | 'stats' | 'settings'
+    let statsHorizon = 'weekly'; // 'weekly' | 'monthly' | 'yearly'
+    let selectedStatsIdx = null;
+    let screen = 'dash';
+
+    function firstNameOf(full) {
+      const first = (full || 'Aziz').trim().split(/\s+/)[0] || 'Aziz';
+      return first.charAt(0).toUpperCase() + first.slice(1);
+    }
+
+    function initialsOf(full) {
+      const parts = (full || 'Aziz').trim().split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return (parts[0] || 'A').slice(0, 2).toUpperCase();
+    }
+
+    function currentGreetingWord() {
+      const hr = new Date().getHours();
+      if (hr < 12) return 'Good morning';
+      if (hr < 18) return 'Good afternoon';
+      return 'Good evening';
+    }
+
+    function updateProfileName(val) {
+      userName = (val || '').trim() || 'Aziz Gofurov';
+      syncGreetingTexts();
+    }
+
+    function syncGreetingTexts() {
+      const fName = firstNameOf(userName);
+      const g = `${currentGreetingWord()}, ${fName}`;
+      const mono = initialsOf(userName);
+      const topLbl = document.getElementById('top-greet-lbl');
+      const curLbl = document.getElementById('curtain-greet-txt');
+      const av1 = document.getElementById('top-avatar-btn');
+      const av2 = document.getElementById('drawer-avatar');
+      if (topLbl) topLbl.textContent = g;
+      if (curLbl) curLbl.textContent = g + '.';
+      if (av1) av1.textContent = mono;
+      if (av2) av2.textContent = mono;
+
+      // Sync Today's live date, priority pill, year progress & 7D mean badge!
+      const rawTodayPk = prioMap[`${REAL_TODAY_M}-${REAL_TODAY_D}`] || 'none';
+      const tMeta = keyMeta[rawTodayPk] || keyMeta.none;
+      const tfEl = document.getElementById('drawer-today-focus');
+      if (tfEl) {
+        tfEl.innerHTML = `<i class="w-2 h-2 rounded-full inline-block" style="background:${tMeta.hex};"></i><span>Today · ${tMeta.name}</span>`;
+      }
+      const curSub = document.getElementById('curtain-sub-txt');
+      if (curSub) {
+        const dowToday = dows[(mMonOffset[REAL_TODAY_M] + REAL_TODAY_D - 1) % 7];
+        const mCap = mFull[REAL_TODAY_M].slice(0, 3);
+        curSub.textContent = `${dowToday}, ${mCap} ${REAL_TODAY_D} · Today's focus is ${tMeta.name}.`;
+      }
+      const doyToday = dayOfYear(REAL_TODAY_M, REAL_TODAY_D);
+      const doyLbl = document.getElementById('drawer-doy-lbl');
+      const doyBar = document.getElementById('drawer-doy-bar');
+      if (doyLbl) doyLbl.textContent = `Day ${doyToday}/365`;
+      if (doyBar) doyBar.style.width = ((doyToday / 365) * 100).toFixed(1) + '%';
+      let sumM = 0;
+      for (let off = -6; off <= 0; off++) {
+        const c = peekCoord(REAL_TODAY_M, REAL_TODAY_D, off);
+        const p = getPaper(c.m, c.d);
+        sumM += (p.focus + p.output) / 2;
+      }
+      const dmEl = document.getElementById('drawer-live-mean');
+      if (dmEl) dmEl.textContent = (sumM / 7).toFixed(1) + '%';
+    }
+
+    function openDrawerSubpage(which) {
+      activeSubpage = which;
+      document.getElementById('subpage-stats').classList.toggle('subpage-open', which === 'stats');
+      document.getElementById('subpage-settings').classList.toggle('subpage-open', which === 'settings');
+      if (which === 'stats') {
+        selectedStatsIdx = null;
+        renderStatisticsView();
+      }
+    }
+
+    function closeDrawerSubpage(which) {
+      activeSubpage = null;
+      const el = document.getElementById('subpage-' + which);
+      if (el) el.classList.remove('subpage-open');
+    }
+
+    function closeAllAccountViews() {
+      activeSubpage = null;
+      document.getElementById('subpage-stats').classList.remove('subpage-open');
+      document.getElementById('subpage-settings').classList.remove('subpage-open');
+      snapAccountDrawer(false);
+    }
+
+    function setStatsHorizon(h) {
+      statsHorizon = h;
+      selectedStatsIdx = null;
+      ['weekly', 'monthly', 'yearly'].forEach(k => {
+        const btn = document.getElementById('st-rng-' + k);
+        if (!btn) return;
+        btn.className = k === h ? 'py-1.5 rounded-full cta' : 'py-1.5 rounded-full';
+        btn.style.color = k === h ? '' : 'var(--muted)';
+      });
+      renderStatisticsView();
+    }
+
+    function selectStatsPoint(idx) {
+      selectedStatsIdx = idx;
+      renderStatisticsView();
+    }
+
+    function jumpFromStatsToDay(m, d) {
+      activeM = m;
+      activeD = d;
+      closeAllAccountViews();
+      goScr('daily');
+    }
+
+    function jumpFromStatsToMonth(m) {
+      activeM = m;
+      activeD = (m === REAL_TODAY_M) ? REAL_TODAY_D : 1;
+      closeAllAccountViews();
+      goScr('month');
+    }
+
+    function buildStatsSeries() {
+      if (statsHorizon === 'weekly') {
+        const out = [];
+        for (let off = -6; off <= 0; off++) {
+          const c = peekCoord(REAL_TODAY_M, REAL_TODAY_D, off);
+          const p = getPaper(c.m, c.d);
+          const dowCh = ['M','T','W','T','F','S','S'][(mMonOffset[c.m] + c.d - 1) % 7];
+          out.push({
+            kind: 'day', m: c.m, d: c.d,
+            xTick: `${dowCh} ${c.d}`,
+            label: `${mShort[c.m]} ${c.d}${c.m === REAL_TODAY_M && c.d === REAL_TODAY_D ? ' ★' : ''}`,
+            focus: p.focus, output: p.output, mean: (p.focus + p.output) / 2
+          });
+        }
+        return out;
+      }
+
+      if (statsHorizon === 'monthly') {
+        const out = [];
+        for (let off = -29; off <= 0; off++) {
+          const c = peekCoord(REAL_TODAY_M, REAL_TODAY_D, off);
+          const p = getPaper(c.m, c.d);
+          out.push({
+            kind: 'day', m: c.m, d: c.d,
+            xTick: (off % 6 === 0 || off === 0) ? `${mShort[c.m][0]}${c.d}` : '',
+            label: `${mShort[c.m]} ${c.d}${c.m === REAL_TODAY_M && c.d === REAL_TODAY_D ? ' ★' : ''}`,
+            focus: p.focus, output: p.output, mean: (p.focus + p.output) / 2
+          });
+        }
+        return out;
+      }
+
+      // 'yearly': All 12 Months of 2026 (JAN .. DEC) aggregated from daily ratings up to Today!
+      const out = [];
+      for (let m = 0; m < 12; m++) {
+        const maxD = (m === REAL_TODAY_M) ? REAL_TODAY_D : mDays[m];
+        let sf = 0, so = 0;
+        for (let d = 1; d <= maxD; d++) {
+          const p = getPaper(m, d);
+          sf += p.focus;
+          so += p.output;
+        }
+        const af = +(sf / maxD).toFixed(1);
+        const ao = +(so / maxD).toFixed(1);
+        out.push({
+          kind: 'month', m, d: 1,
+          xTick: mShort[m][0],
+          label: `${mShort[m]} 2026`,
+          focus: af, output: ao, mean: +((af + ao) / 2).toFixed(1)
+        });
+      }
+      return out;
+    }
+
+    function renderStatisticsView() {
+      const series = buildStatsSeries();
+      if (selectedStatsIdx === null || selectedStatsIdx >= series.length) {
+        selectedStatsIdx = series.length - 1;
+      }
+
+      const avgF = series.reduce((a, x) => a + x.focus, 0) / series.length;
+      const avgO = series.reduce((a, x) => a + x.output, 0) / series.length;
+      const avgM = (avgF + avgO) / 2;
+
+      document.getElementById('stats-avg-mean').textContent = avgM.toFixed(1) + '%';
+      document.getElementById('stats-avg-focus').textContent = avgF.toFixed(1) + '%';
+      document.getElementById('stats-avg-output').textContent = avgO.toFixed(1) + '%';
+
+      const hdrMap = {
+        weekly:  'Daily Breakdown (Last 7 Days)',
+        monthly: '30-Day Breakdown (Nov 15 – Dec 14)',
+        yearly:  'Monthly Averages (Jan – Dec 2026)'
+      };
+      const hEl = document.getElementById('stats-history-hdr');
+      if (hEl) hEl.textContent = hdrMap[statsHorizon];
+
+      const W = 316, H = 144, padL = 26, padR = 10, padT = 12, padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const minV = 55, maxV = 100;
+      const xOf = i => padL + (series.length <= 1 ? plotW / 2 : (i / (series.length - 1)) * plotW);
+      const yOf = v => padT + plotH - ((Math.max(minV, Math.min(maxV, v)) - minV) / (maxV - minV)) * plotH;
+
+      const pathFor = key => series.map((pt, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(pt[key]).toFixed(1)}`).join(' ');
+      const meanPath = pathFor('mean');
+      const areaPath = `${meanPath} L${xOf(series.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)} L${xOf(0).toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+      const selPt = series[selectedStatsIdx];
+      const selX = xOf(selectedStatsIdx);
+
+      const gridLines = [60, 75, 90, 100].map(gv => {
+        const gy = yOf(gv).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="var(--bd)" stroke-dasharray="3 3" stroke-width="1" />
+          <text x="0" y="${Number(gy) + 4}" fill="var(--muted)" font-size="10" font-family="monospace">${gv}</text>
+        `;
+      }).join('');
+
+      const xLabels = series.map((pt, i) => {
+        if (!pt.xTick) return '';
+        const isSel = i === selectedStatsIdx;
+        return `<text x="${xOf(i).toFixed(1)}" y="${H - 4}" text-anchor="middle" fill="${isSel ? '#FACC15' : 'var(--muted)'}" font-size="10" font-weight="${isSel ? '800' : '500'}" font-family="monospace">${pt.xTick}</text>`;
+      }).join('');
+
+      const hitCols = series.map((pt, i) => {
+        const cx = xOf(i).toFixed(1);
+        const colW = Math.max(8, plotW / series.length).toFixed(1);
+        const isSel = i === selectedStatsIdx;
+        const showDot = statsHorizon !== 'monthly' || isSel || i === series.length - 1 || i % 6 === 0;
+        return `
+          ${showDot ? `<circle cx="${cx}" cy="${yOf(pt.mean).toFixed(1)}" r="${isSel ? 4.8 : 2.6}" fill="#FACC15" stroke="var(--bg)" stroke-width="1.5" />` : ''}
+          <rect x="${(xOf(i) - Number(colW) / 2).toFixed(1)}" y="0" width="${colW}" height="${H}" fill="transparent" style="cursor:pointer;" onclick="selectStatsPoint(${i})" />
+        `;
+      }).join('');
+
+      document.getElementById('stats-svg-wrap').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto overflow-visible">
+          <defs>
+            <linearGradient id="meanAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FACC15" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#FACC15" stop-opacity="0.0" />
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          <line x1="${selX.toFixed(1)}" y1="${padT}" x2="${selX.toFixed(1)}" y2="${padT + plotH}" stroke="#FACC15" stroke-opacity="0.5" stroke-width="1.2" />
+          <path d="${areaPath}" fill="url(#meanAreaGrad)" />
+          <path d="${pathFor('focus')}" fill="none" stroke="#38BDF8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" />
+          <path d="${pathFor('output')}" fill="none" stroke="#22C55E" stroke-width="1.7" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" />
+          <path d="${meanPath}" fill="none" stroke="#FACC15" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          ${xLabels}
+          ${hitCols}
+        </svg>
+      `;
+
+      document.getElementById('stats-inspect-lbl').textContent = `${selPt.label} · Mean ${selPt.mean.toFixed(1)}%`;
+      const jumpHtml = selPt.kind === 'month'
+        ? `<button onclick="jumpFromStatsToMonth(${selPt.m})" class="font-bold underline" style="color:var(--fg);">Open ${mShort[selPt.m]} →</button>`
+        : `<button onclick="jumpFromStatsToDay(${selPt.m}, ${selPt.d})" class="font-bold underline" style="color:var(--fg);">Open ${mShort[selPt.m]} ${selPt.d} →</button>`;
+
+      document.getElementById('stats-inspect-sub').innerHTML = `
+        <span>Focus <strong style="color:#38BDF8;">${selPt.focus}%</strong> · Output <strong style="color:#22C55E;">${selPt.output}%</strong></span>
+        ${jumpHtml}
+      `;
+
+      document.getElementById('stats-history-list').innerHTML = [...series].reverse().map((pt, revI) => {
+        const origIdx = series.length - 1 - revI;
+        const active = origIdx === selectedStatsIdx;
+        return `<div onclick="selectStatsPoint(${origIdx})"
+          class="s-card rounded-xl px-3 py-2 flex items-center justify-between cursor-pointer transition"
+          style="${active ? 'border-color:#FACC15;' : ''}">
+          <span class="font-extrabold">${pt.label}</span>
+          <div class="flex items-center gap-3 font-mono">
+            <span style="color:#38BDF8;">F ${pt.focus}%</span>
+            <span style="color:#22C55E;">O ${pt.output}%</span>
+            <strong class="px-2 py-0.5 rounded-full" style="background:rgba(250,204,21,0.18); color:#FACC15;">${pt.mean.toFixed(1)}%</strong>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function dismissLaunchWelcome() {
+      const c = document.getElementById('launch-welcome-curtain');
+      if (c && !c.classList.contains('hidden')) {
+        c.classList.add('curtain-hide');
+        setTimeout(() => c.classList.add('hidden'), 460);
+      }
+    }
+
+    function maybeShowFirstOpenOfDayWelcome() {
+      syncGreetingTexts();
+      const now = new Date();
+      const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+      let lastSeen = null;
+      try { lastSeen = localStorage.getItem('warmap_welcome_day_v2'); } catch (_) {}
+      if (lastSeen === todayKey) {
+        // Already opened earlier today -> skip welcome screen completely (0ms instant entry!)
+        return;
+      }
+      try { localStorage.setItem('warmap_welcome_day_v2', todayKey); } catch (_) {}
+      const c = document.getElementById('launch-welcome-curtain');
+      if (c) {
+        c.classList.remove('hidden', 'curtain-hide');
+        setTimeout(dismissLaunchWelcome, 2100);
+      }
+    }
+    setTimeout(maybeShowFirstOpenOfDayWelcome, 20);
+
+    let settingsKeysEdit = false;
+    let settingsKeyFormOpen = false;
+    let settingsEditId = null;
+    let settingsDraftHex = '#8B5CF6';
+    let gsConnectedTitle = 'War Map 2026';
+    let gsSyncLabel = 'App ⇄ Google Sheet 2-way live';
+    let gsRecentPushes = [
+      '✓ Imported Key legend + 12 Month tabs (JAN–DEC)'
+    ];
+    let pushToastTimer = null;
+
+    function pushChangeToGoogleSheet(summaryMsg) {
+      if (!gsConnectedTitle) return;
+      const now = new Date();
+      const ts = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+      gsSyncLabel = `Last pushed to ${gsConnectedTitle} at ${ts}`;
+      gsRecentPushes.unshift(`✓ ${ts} · ${summaryMsg}`);
+      if (gsRecentPushes.length > 3) gsRecentPushes.pop();
+
+      const toast = document.getElementById('live-sheet-push-toast');
+      const txt = document.getElementById('live-sheet-push-txt');
+      if (toast && txt) {
+        txt.textContent = `Sheet synced · ${summaryMsg}`;
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        clearTimeout(pushToastTimer);
+        pushToastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        }, 1800);
+      }
+    }
+
+    function openFirstInstallSetupPreview() {
+      closeAllAccountViews();
+      const el = document.getElementById('first-install-setup');
+      if (el) el.classList.remove('hidden');
+    }
+
+    function finishFirstSetupWithSheet(title) {
+      try { localStorage.setItem('warmap_onboarded_v1', '1'); } catch (_) {}
+      document.getElementById('first-install-setup').classList.add('hidden');
+      connectGoogleSheetMock(title || 'War Map 2026');
+      pushChangeToGoogleSheet('Linked War Map 2026 (2-way)');
+    }
+
+    function finishFirstSetupWithUrl(e) {
+      e.preventDefault();
+      const inp = document.getElementById('setup-sheet-url');
+      const v = (inp.value || '').trim();
+      if (!v) { inp.focus(); return; }
+      inp.value = '';
+      finishFirstSetupWithSheet('War Map 2026');
+    }
+
+    function finishFirstSetupFresh() {
+      try { localStorage.setItem('warmap_onboarded_v1', '1'); } catch (_) {}
+      document.getElementById('first-install-setup').classList.add('hidden');
+      gsConnectedTitle = null;
+      render();
+    }
+
+    function connectGoogleSheetMock(title) {
+      gsConnectedTitle = title || 'War Map 2026';
+      gsSyncLabel = '13 tabs scanned · App ⇄ Sheet 2-way active';
+      render();
+    }
+
+    function connectSheetByUrl(e) {
+      e.preventDefault();
+      const inp = document.getElementById('gs-url-inp');
+      const v = (inp.value || '').trim();
+      if (!v) { inp.focus(); return; }
+      inp.value = '';
+      connectGoogleSheetMock('Linked War Map Sheet');
+    }
+
+    function triggerManualSheetSync() {
+      const now = new Date();
+      const t = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+      gsSyncLabel = `Synced 2-way at ${t} · All tabs up to date`;
+      render();
+    }
+
+    function disconnectGoogleSheet() {
+      gsConnectedTitle = null;
+      render();
+    }
+
+    function toggleSettingsKeysEdit() {
+      settingsKeysEdit = !settingsKeysEdit;
+      if (!settingsKeysEdit) {
+        settingsEditId = null;
+        settingsKeyFormOpen = false;
+      }
+      render();
+    }
+
+    function openSettingsKeyForm(editId) {
+      settingsKeyFormOpen = true;
+      settingsEditId = editId || null;
+      const inp = document.getElementById('set-key-name');
+      const sub = document.getElementById('set-key-submit');
+      if (settingsEditId && keyMeta[settingsEditId]) {
+        inp.value = keyMeta[settingsEditId].name;
+        settingsDraftHex = keyMeta[settingsEditId].hex;
+        sub.textContent = 'Save';
+      } else {
+        inp.value = '';
+        settingsDraftHex = SWATCH_PALETTE[keyList.length % SWATCH_PALETTE.length];
+        sub.textContent = 'Add Task';
+      }
+      const pk = document.getElementById('set-key-picker');
+      if (pk) pk.value = settingsDraftHex;
+      render();
+      setTimeout(() => { if (inp) inp.focus(); }, 20);
+    }
+
+    function closeSettingsKeyForm() {
+      settingsKeyFormOpen = false;
+      settingsEditId = null;
+      render();
+    }
+
+    function pickSettingsSwatch(hex) {
+      settingsDraftHex = hex;
+      renderSettingsSwatches();
+    }
+
+    function renderSettingsSwatches() {
+      const box = document.getElementById('set-key-swatches');
+      if (!box) return;
+      box.innerHTML = SWATCH_PALETTE.map(hx => {
+        const active = hx.toLowerCase() === settingsDraftHex.toLowerCase();
+        return `<button type="button" onclick="pickSettingsSwatch('${hx}')"
+          class="w-5 h-5 rounded-full transition active:scale-90"
+          style="background:${hx}; box-shadow:${active ? '0 0 0 2px var(--surface), 0 0 0 3.5px var(--fg)' : 'none'};"></button>`;
+      }).join('');
+      const dot = document.getElementById('set-key-dot');
+      if (dot) dot.style.background = settingsDraftHex;
+    }
+
+    function saveSettingsKey(e) {
+      e.preventDefault();
+      const inp = document.getElementById('set-key-name');
+      const name = (inp.value || '').trim();
+      if (!name) { inp.focus(); return; }
+      if (settingsEditId && keyMeta[settingsEditId]) {
+        keyMeta[settingsEditId] = buildKeyStyle(name, settingsDraftHex);
+      } else {
+        const id = 'k_' + Date.now().toString(36);
+        keyMeta[id] = buildKeyStyle(name, settingsDraftHex);
+        keyList.push(id);
+      }
+      settingsKeyFormOpen = false;
+      settingsEditId = null;
+      render();
+    }
+
+    function applyAccountDrawerProgress(prog, withTransition) {
+      const dr = document.getElementById('acct-drawer');
+      const sc = document.getElementById('acct-scrim');
+      const vp = document.querySelector('.pager-viewport');
+      if (!dr || !sc) return;
+      const p = Math.max(0, Math.min(1, prog));
+      const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+      dr.style.transition = withTransition ? `transform 0.32s ${ease}` : 'none';
+      sc.style.transition = withTransition ? 'opacity 0.28s ease' : 'none';
+      if (vp) vp.style.transition = withTransition ? `transform 0.32s ${ease}` : 'none';
+
+      dr.style.transform = `translateX(${(-102 + p * 102).toFixed(2)}%)`;
+      sc.style.opacity = (p * 0.95).toFixed(3);
+      sc.style.pointerEvents = p > 0.5 ? 'auto' : 'none';
+      if (vp) vp.style.transform = `translateX(${(p * 34).toFixed(1)}px)`;
+    }
+
+    function snapAccountDrawer(open) {
+      acctDrawerOpen = !!open;
+      applyAccountDrawerProgress(acctDrawerOpen ? 1 : 0, true);
+    }
+
+    // Swipe Left anywhere on open Account Drawer (or Scrim) to close it 1:1 like Spotify!
+    (function bindAccountDrawerCloseSwipe() {
+      let dragging = false, sx = 0, w = 310;
+      window.addEventListener('pointerdown', e => {
+        if (!acctDrawerOpen || activeSubpage) return;
+        const dr = document.getElementById('acct-drawer');
+        if (!dr) return;
+        if (e.target.closest('input')) return;
+        dragging = true;
+        sx = e.clientX;
+        w = dr.clientWidth || 330;
+      });
+      window.addEventListener('pointermove', e => {
+        if (!dragging || !acctDrawerOpen) return;
+        const dx = e.clientX - sx;
+        if (dx < -4) {
+          applyAccountDrawerProgress(1 + dx / w, false);
+        }
+      });
+      function finish(e) {
+        if (!dragging) return;
+        dragging = false;
+        if (!acctDrawerOpen) return;
+        const dx = e.clientX - sx;
+        if (dx < -55) snapAccountDrawer(false);
+        else if (dx < -4) snapAccountDrawer(true);
+      }
+      window.addEventListener('pointerup', finish);
+      window.addEventListener('pointercancel', finish);
+    })();
+    const _liveNow = new Date();
+    const REAL_TODAY_M = _liveNow.getMonth(); // Live real calendar month (Dec = 11)
+    const REAL_TODAY_D = _liveNow.getDate();  // Live real calendar day (Today = 15!)
+    let curQ = Math.floor(REAL_TODAY_M / 3);
+    let brush = 'delivery';
+    let painting = false;
+    let activeM = REAL_TODAY_M;
+    let activeD = REAL_TODAY_D;
+
+    function jumpToRealToday() {
+      activeM = REAL_TODAY_M;
+      activeD = REAL_TODAY_D;
+      selectedDailySlotIdx.clear();
+      render();
+    }
+
+    let lastDroppedSlotKey = null;
+
+    // Press-Hold & Drag Month Task Box -> Drop directly onto chosen 30-Min Increment Row!
+    (function bindMonthTaskHoldDrag() {
+      let holdTimer = null;
+      let dragging = false;
+      let pendingEl = null;
+      let dragText = '';
+      let startX = 0, startY = 0;
+      let lastX = 0, lastY = 0;
+      let hoveredSlotIdx = null;
+      let autoScrollRaf = null;
+
+      function clearHoverRow() {
+        document.querySelectorAll('#paper-30m-rows [data-slot-idx].slot-drop-hover').forEach(el => {
+          el.classList.remove('slot-drop-hover');
+        });
+      }
+
+      function updateTargetFromPoint(cx, cy) {
+        const ghost = document.getElementById('drag-month-ghost');
+        const pill = document.getElementById('ghost-time-pill');
+        ghost.style.left = cx + 'px';
+        ghost.style.top = cy + 'px';
+
+        clearHoverRow();
+        hoveredSlotIdx = null;
+
+        const hit = document.elementFromPoint(cx, cy);
+        const row = hit ? hit.closest('#paper-30m-rows [data-slot-idx]') : null;
+        if (row) {
+          row.classList.add('slot-drop-hover');
+          hoveredSlotIdx = parseInt(row.getAttribute('data-slot-idx'), 10);
+          const p = getPaper(activeM, activeD);
+          const slotTime = p.slots[hoveredSlotIdx] ? p.slots[hoveredSlotIdx].time : '';
+          pill.textContent = slotTime;
+          pill.style.background = '#FACC15';
+          pill.style.color = '#111115';
+        } else {
+          pill.textContent = 'Drop on time ↓';
+          pill.style.background = '#2A2A38';
+          pill.style.color = '#FACC15';
+        }
+      }
+
+      function autoScrollTick() {
+        if (!dragging) return;
+        const scroller = document.getElementById('paper-30m-rows');
+        if (scroller) {
+          const r = scroller.getBoundingClientRect();
+          const edge = 36;
+          if (lastY >= r.top && lastY <= r.top + edge) {
+            scroller.scrollTop -= 6;
+            updateTargetFromPoint(lastX, lastY);
+          } else if (lastY <= r.bottom && lastY >= r.bottom - edge) {
+            scroller.scrollTop += 6;
+            updateTargetFromPoint(lastX, lastY);
+          }
+        }
+        autoScrollRaf = requestAnimationFrame(autoScrollTick);
+      }
+
+      function startLifting(cx, cy) {
+        if (!pendingEl) return;
+        dragging = true;
+        pendingEl.classList.add('is-lifting');
+        const ghost = document.getElementById('drag-month-ghost');
+        document.getElementById('ghost-task-txt').textContent = dragText;
+        ghost.classList.remove('hidden');
+        updateTargetFromPoint(cx, cy);
+        cancelAnimationFrame(autoScrollRaf);
+        autoScrollRaf = requestAnimationFrame(autoScrollTick);
+      }
+
+      document.addEventListener('pointerdown', e => {
+        const box = e.target.closest('[data-drag-month-task]');
+        if (!box) return;
+        e.preventDefault();
+        pendingEl = box;
+        const mi = parseInt(box.getAttribute('data-drag-month-task'), 10);
+        const item = getMonthTasks(activeM, activeD)[mi];
+        if (!item) { pendingEl = null; return; }
+        dragText = item.text;
+        startX = lastX = e.clientX;
+        startY = lastY = e.clientY;
+        try { box.setPointerCapture(e.pointerId); } catch (_) {}
+
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          startLifting(lastX, lastY);
+        }, 125);
+      });
+
+      window.addEventListener('pointermove', e => {
+        if (!pendingEl) return;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (!dragging && Math.hypot(lastX - startX, lastY - startY) > 7) {
+          clearTimeout(holdTimer);
+          startLifting(lastX, lastY);
+        }
+        if (dragging) {
+          e.preventDefault();
+          updateTargetFromPoint(lastX, lastY);
+        }
+      }, { passive: false });
+
+      function endDrag() {
+        clearTimeout(holdTimer);
+        cancelAnimationFrame(autoScrollRaf);
+        if (pendingEl) pendingEl.classList.remove('is-lifting');
+        const ghost = document.getElementById('drag-month-ghost');
+        if (ghost) ghost.classList.add('hidden');
+        clearHoverRow();
+
+        if (dragging && hoveredSlotIdx !== null) {
+          const p = getPaper(activeM, activeD);
+          if (p.slots[hoveredSlotIdx]) {
+            p.slots[hoveredSlotIdx].text = dragText;
+            lastDroppedSlotKey = `${activeM}-${activeD}-${hoveredSlotIdx}`;
+            render();
+            setTimeout(() => { lastDroppedSlotKey = null; }, 700);
+          }
+        } else if (pendingEl && !dragging) {
+          const hint = document.getElementById('bridge-drag-hint');
+          if (hint) {
+            hint.textContent = 'Hold & drag box onto a 30m slot ↓';
+            hint.style.color = '#38BDF8';
+            setTimeout(() => {
+              if (document.getElementById('bridge-drag-hint')) {
+                document.getElementById('bridge-drag-hint').textContent = 'Hold & drag into 30m ↓';
+                document.getElementById('bridge-drag-hint').style.color = '';
+              }
+            }, 1300);
+          }
+        }
+
+        dragging = false;
+        pendingEl = null;
+        hoveredSlotIdx = null;
+      }
+
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+    })();
+    let monthBottomTab = 'tasks'; // 'tasks' | 'obj'
+    let monthSheetState = 0; // 0 = Hidden (default!) | 1 = Half Peek | 2 = Full Screen
+    let lastMonthTileTapD = null;
+    let lastMonthTileTapTs = 0;
+    const selectedMonthTaskIdx = new Set();
+    const selectedDailySlotIdx = new Set();
+
+    function toggleMonthTaskSel(idx) {
+      if (selectedMonthTaskIdx.has(idx)) selectedMonthTaskIdx.delete(idx);
+      else selectedMonthTaskIdx.add(idx);
+      render();
+    }
+    function clearMonthTaskSel() {
+      selectedMonthTaskIdx.clear();
+      render();
+    }
+    function rollMonthTasksToDate(targetM, targetD) {
+      if (!selectedMonthTaskIdx.size) return;
+      const src = getMonthTasks(activeM, activeD);
+      const dst = getMonthTasks(targetM, targetD);
+      Array.from(selectedMonthTaskIdx).sort((a,b)=>a-b).forEach(i => {
+        if (src[i]) dst.push({ text: src[i].text, done: false });
+      });
+      monthWarTasks[`${activeM}-${activeD}`] = src.filter((_, i) => !selectedMonthTaskIdx.has(i));
+      selectedMonthTaskIdx.clear();
+      activeM = targetM;
+      activeD = targetD;
+      render();
+    }
+
+    function toggleDailySlotSel(idx) {
+      const p = getPaper(activeM, activeD);
+      if (!p.slots[idx].text.trim()) return;
+      if (selectedDailySlotIdx.has(idx)) selectedDailySlotIdx.delete(idx);
+      else selectedDailySlotIdx.add(idx);
+      render();
+    }
+    function clearDailyTaskSel() {
+      selectedDailySlotIdx.clear();
+      render();
+    }
+    function rollDailySlotsToDate(targetM, targetD) {
+      if (!selectedDailySlotIdx.size) return;
+      const cur = getPaper(activeM, activeD);
+      const nxt = getPaper(targetM, targetD);
+      Array.from(selectedDailySlotIdx).sort((a,b)=>a-b).forEach(idx => {
+        const u = cur.slots[idx];
+        if (!u || !u.text.trim()) return;
+        const slot = nxt.slots.find(s => s.time === u.time && !s.text.trim()) || nxt.slots.find(s => !s.text.trim());
+        if (slot) slot.text = u.text;
+        u.text = '';
+        u.done = false;
+      });
+      selectedDailySlotIdx.clear();
+      activeM = targetM;
+      activeD = targetD;
+      render();
+    }
+
+    // SEPARATE STORE #1: Monthly War Map Tasks (Macro tasks written on Month cells, independent of 30m Daily increments!)
+    const monthWarTasks = {};
+    function getMonthTasks(m, d) {
+      const k = `${m}-${d}`;
+      if (!monthWarTasks[k]) monthWarTasks[k] = [];
+      return monthWarTasks[k];
+    }
+
+    const prioMap = {};
+    for (let d = 1; d <= 24; d++) prioMap[`0-${d}`] = 'college';
+    for (let d = 26; d <= 31; d++) prioMap[`0-${d}`] = 'delivery';
+    [1,2,3,9,10,11].forEach(d => prioMap[`1-${d}`] = 'delivery');
+    [4,5,6,7,8].forEach(d => prioMap[`1-${d}`] = 'booking');
+    [12,13,14,15,19,20,21,22].forEach(d => prioMap[`1-${d}`] = 'training');
+    [16,17,18].forEach(d => prioMap[`1-${d}`] = 'college');
+
+    for (let d = 1; d <= 31; d++) {
+      if (d <= 4) prioMap[`9-${d}`] = ['delivery','booking','training','sourcing'][d - 1];
+      else if (d <= 12) prioMap[`9-${d}`] = 'delivery';
+      else if (d <= 19) prioMap[`9-${d}`] = 'booking';
+      else if (d <= 26) prioMap[`9-${d}`] = 'training';
+    }
+    // Seed November (Q4) so Nov 6 is ready right out of the box!
+    for (let d = 1; d <= 10; d++) prioMap[`10-${d}`] = 'booking';
+    for (let d = 11; d <= 20; d++) prioMap[`10-${d}`] = 'sales';
+    for (let d = 21; d <= 30; d++) prioMap[`10-${d}`] = 'delivery';
+
+    // Seed Full December (Q4, m=11) around Today (Dec 14) on Dashboard!
+    for (let d = 1; d <= 6; d++)   prioMap[`11-${d}`] = 'delivery';
+    for (let d = 7; d <= 11; d++)  prioMap[`11-${d}`] = 'sourcing';
+    for (let d = 12; d <= 13; d++) prioMap[`11-${d}`] = 'training';
+    for (let d = 14; d <= 16; d++) prioMap[`11-${d}`] = 'booking';  // Dec 14 (Today) + Dec 15-16 = Appt Booking (Blue on Dashboard!)
+    for (let d = 17; d <= 20; d++) prioMap[`11-${d}`] = 'sales';
+    for (let d = 21; d <= 27; d++) prioMap[`11-${d}`] = 'delivery';
+    for (let d = 28; d <= 31; d++) prioMap[`11-${d}`] = 'aos';
+
+    const allTimes = [];
+    for (let h = 6; h <= 21; h++) {
+      allTimes.push(`${String(h).padStart(2,'0')}:00`);
+      allTimes.push(`${String(h).padStart(2,'0')}:30`);
+    }
+
+    const dailyPapers = {};
+    function getPaper(m, d) {
+      const k = `${m}-${d}`;
+      if (!dailyPapers[k]) {
+        dailyPapers[k] = {
+          slots: allTimes.map(t => ({ time: t, text: '', done: false, now: false })),
+          focus: 80,
+          output: 84
+        };
+      }
+      return dailyPapers[k];
+    }
+
+    const oct1 = getPaper(9, 1);
+    oct1.focus = 82; oct1.output = 88;
+    const seedOct1 = {
+      '07:00': { text: 'AOS 1.5 morning & Q4 review', done: true },
+      '07:30': { text: 'Workout & protein', done: true },
+      '08:00': { text: 'Cold outreach — first 20 DMs', done: true },
+      '08:30': { text: 'Cold outreach — follow-ups', done: true },
+      '09:00': { text: 'Test Spotify-swipe rounded date bar', done: false, now: true },
+      '09:30': { text: 'Wire top-left Return to Month button', done: false },
+      '11:00': { text: 'Client delivery milestone check', done: true },
+      '20:00': { text: '8PM Ritual: Plan Oct 2 in 30m blocks', done: false }
+    };
+    oct1.slots.forEach(s => { if (seedOct1[s.time]) Object.assign(s, seedOct1[s.time]); });
+
+    for (let d = 2; d <= 15; d++) {
+      const p = getPaper(9, d);
+      const pk = prioMap[`9-${d}`] || 'delivery';
+      p.slots[2].text = 'AOS 1.5 morning'; p.slots[2].done = d < 4;
+      p.slots[4].text = keyMeta[pk].name + ' deep work';
+    }
+
+    const nov6 = getPaper(10, 6);
+    nov6.focus = 86; nov6.output = 90;
+    const seedNov6 = {
+      '07:00': { text: 'AOS 1.5 morning & affirmations', done: true },
+      '08:00': { text: 'Appt Booking — outbound sprint 1', done: true },
+      '08:30': { text: 'Appt Booking — outbound sprint 2', done: true },
+      '09:00': { text: 'Follow-up sequence & calendar confirm', done: false, now: true },
+      '09:30': { text: 'Script objection review', done: false },
+      '14:00': { text: 'Client pipeline check-in', done: false },
+      '20:00': { text: '8PM Ritual: Plan Nov 7 in 30m blocks', done: false }
+    };
+    nov6.slots.forEach(s => { if (seedNov6[s.time]) Object.assign(s, seedNov6[s.time]); });
+
+    // Seed standalone Monthly War Map tasks (macro deliverables, NOT 30-min increments!)
+    monthWarTasks['9-1'] = [
+      { text: 'Finalize Q4 offer & pricing doc', done: true },
+      { text: 'AOS 1.5', done: true },
+      { text: 'Ship client onboarding checklist', done: false }
+    ];
+    monthWarTasks['9-2'] = [
+      { text: 'Appt booking script overhaul', done: false },
+      { text: 'AOS 1.5', done: false }
+    ];
+    monthWarTasks['9-3'] = [
+      { text: 'Complete Imperium module 4', done: false },
+      { text: 'Service delivery audit', done: false }
+    ];
+    monthWarTasks['10-6'] = [
+      { text: 'Outbound campaign launch', done: true },
+      { text: 'Book 3 discovery calls', done: false }
+    ];
+    monthWarTasks['1-16'] = [{ text: 'AOS', done: false }];
+    monthWarTasks['1-17'] = [{ text: 'AOS', done: true }, { text: 'Iteration platform', done: false }];
+    monthWarTasks['1-18'] = [{ text: 'AOS', done: false }, { text: 'Iteration platform', done: false }, { text: 'Rewatch trial by fire', done: false }];
+
+    // Seed December (m=11) Monthly War Map tasks: days before Dec 14, Today (Dec 14), and days after!
+    monthWarTasks['11-2']  = [{ text: 'Ship client V2 funnel', done: true }, { text: 'AOS 1.5', done: true }];
+    monthWarTasks['11-5']  = [{ text: 'Collect 2 video testimonials', done: true }, { text: 'Weekly Q4 audit', done: true }];
+    monthWarTasks['11-8']  = [{ text: 'Build 300-lead founder sheet', done: true }, { text: 'AOS 1.5', done: true }];
+    monthWarTasks['11-10'] = [{ text: 'Clean & verify Apollo export', done: true }, { text: 'AOS 1.5', done: true }];
+    monthWarTasks['11-11'] = [
+      { text: 'Scrape 150 SaaS/Agency leads', done: true },
+      { text: 'Verify founder emails', done: true },
+      { text: 'AOS 1.5', done: true }
+    ];
+    monthWarTasks['11-12'] = [
+      { text: 'Imperium DM objection module', done: true },
+      { text: 'Audit cold outreach scripts', done: true },
+      { text: 'AOS 1.5', done: true }
+    ];
+    monthWarTasks['11-13'] = [
+      { text: 'AOS 1.5', done: true },
+      { text: 'Prep Dec 14 Loom prospect list', done: true },
+      { text: 'Inbox warmup & deliverability check', done: true }
+    ];
+    monthWarTasks['11-14'] = [
+      { text: 'AOS 1.5', done: true },
+      { text: 'Send 40 personalized Looms', done: true },
+      { text: 'Follow up warm Q4 leads', done: true },
+      { text: 'Book 3 discovery calls', done: true }
+    ];
+    monthWarTasks['11-15'] = [
+      { text: 'AOS 1.5', done: true },
+      { text: '40 outbound DMs + Looms', done: true },
+      { text: 'Follow up Monday Loom viewers', done: false },
+      { text: 'Confirm Thu/Fri sales calendar', done: false }
+    ];
+    monthWarTasks['11-16'] = [
+      { text: 'AOS 1.5', done: false },
+      { text: 'Follow-up wave #2 (Loom views)', done: false },
+      { text: 'Prep discovery call dossiers', done: false }
+    ];
+    monthWarTasks['11-17'] = [
+      { text: 'Run 4 Q4 sales calls', done: false },
+      { text: 'Send proposals & Stripe links', done: false },
+      { text: 'AOS 1.5', done: false }
+    ];
+    monthWarTasks['11-18'] = [
+      { text: 'Follow up Thursday proposals', done: false },
+      { text: 'Close 2 Q4 retainers', done: false },
+      { text: 'AOS 1.5', done: false }
+    ];
+    monthWarTasks['11-19'] = [{ text: 'Close 2 Q4 retainers', done: false }, { text: 'Pipeline review', done: false }];
+    monthWarTasks['11-22'] = [{ text: 'Onboard new December clients', done: false }, { text: 'Kickoff call', done: false }];
+    monthWarTasks['11-28'] = [{ text: '2026 Annual War Map review', done: false }, { text: 'Map 2027 Q1 blocks', done: false }];
+
+    // Seed December Daily 30-Minute Increment Papers (Dec 11..17 — before, Today Dec 14, and after!)
+    function seedDailyPaper(m, d, focus, output, map) {
+      const p = getPaper(m, d);
+      p.focus = focus;
+      p.output = output;
+      p.slots.forEach(s => { if (map[s.time]) Object.assign(s, map[s.time]); });
+    }
+
+    // Seed realistic full-year (JAN..DEC 2026) Focus & Output history so Weekly, Monthly & Yearly Statistics curves feel real!
+    for (let m = 0; m < 12; m++) {
+      const baseF = 70 + m * 1.15;
+      const baseO = 72 + m * 1.18;
+      for (let d = 1; d <= mDays[m]; d++) {
+        const wave = Math.sin((m * 31 + d) * 0.45) * 3.8 + Math.cos(d * 0.8) * 1.8;
+        const p = getPaper(m, d);
+        p.focus = Math.round(Math.max(60, Math.min(96, baseF + wave)));
+        p.output = Math.round(Math.max(62, Math.min(97, baseO + wave * 0.9 + 1.5)));
+      }
+    }
+
+    // Fine-tune Dec 1..10 Focus & Output leading up to Today (Dec 14)
+    [
+      [1, 76, 78], [2, 78, 82], [3, 81, 80], [4, 79, 83], [5, 83, 85],
+      [6, 80, 82], [7, 82, 84], [8, 84, 86], [9, 81, 85], [10, 85, 87]
+    ].forEach(([d, f, o]) => {
+      const p = getPaper(11, d);
+      p.focus = f;
+      p.output = o;
+    });
+
+    seedDailyPaper(11, 11, 84, 86, {
+      '06:30': { text: 'AOS 1.5 morning & affirmations', done: true },
+      '07:00': { text: 'Gym & walk', done: true },
+      '08:30': { text: 'Scrape 150 founder leads (batch 1)', done: true },
+      '09:00': { text: 'Scrape 150 founder leads (batch 2)', done: true },
+      '10:00': { text: 'Verify emails & enrich LinkedIn URLs', done: true },
+      '14:00': { text: 'Tag top 40 accounts for custom Looms', done: true },
+      '20:30': { text: 'Night-before prep: Plan Dec 12 in 30m', done: true }
+    });
+
+    seedDailyPaper(11, 12, 85, 88, {
+      '06:30': { text: 'AOS 1.5 morning review', done: true },
+      '07:30': { text: 'Workout & breakfast', done: true },
+      '09:00': { text: 'Imperium DM objection module (part 1)', done: true },
+      '09:30': { text: 'Imperium DM objection module (part 2)', done: true },
+      '11:00': { text: 'Rewrite 3 cold outreach hooks', done: true },
+      '15:00': { text: 'Audit reply rates from last week', done: true },
+      '20:30': { text: 'Night-before prep: Plan Dec 13 in 30m', done: true }
+    });
+
+    seedDailyPaper(11, 13, 88, 90, {
+      '07:00': { text: 'AOS 1.5 Sunday reset', done: true },
+      '09:00': { text: 'Build Dec 14 priority 40-Loom list', done: true },
+      '09:30': { text: 'Pre-open tabs & prospect websites', done: true },
+      '11:00': { text: 'Inbox warmup & domain health check', done: true },
+      '16:00': { text: 'Weekly War Map Mean Rating review', done: true },
+      '20:30': { text: 'Night-before prep: Lock Dec 14 30m blocks', done: true }
+    });
+
+    seedDailyPaper(11, 14, 86, 88, {
+      '06:30': { text: 'AOS 1.5 morning & Q4 goal visualization', done: true },
+      '07:00': { text: 'Morning workout & cold shower', done: true },
+      '08:00': { text: 'Record & send Looms #1–10', done: true },
+      '08:30': { text: 'Record & send Looms #11–20', done: true },
+      '09:30': { text: 'Record & send Looms #21–30', done: true },
+      '10:00': { text: 'Record & send Looms #31–40', done: true },
+      '11:30': { text: 'Triage morning replies & positive leads', done: true },
+      '14:00': { text: 'Follow up warm Q4 leads (wave 1)', done: true },
+      '14:30': { text: 'Follow up warm Q4 leads (wave 2)', done: true },
+      '16:00': { text: 'DM Loom viewers → Book 3 discovery calls', done: true },
+      '16:30': { text: 'Lock calendar invites & send pre-call video', done: true },
+      '20:30': { text: 'Night-before prep: Break Dec 15 tasks into 30m', done: true }
+    });
+
+    seedDailyPaper(11, 15, 87, 85, {
+      '06:30': { text: 'AOS 1.5 morning review', done: true },
+      '07:00': { text: 'Training & breakfast', done: true },
+      '08:00': { text: '40 outbound DMs + Looms (block 1)', done: true },
+      '08:30': { text: '40 outbound DMs + Looms (block 2)', done: true },
+      '09:30': { text: '40 outbound DMs + Looms (block 3)', done: true },
+      '11:30': { text: 'Reply to warm inbox responses', done: true },
+      '14:00': { text: 'Follow up Monday Loom viewers (batch 1)', done: true },
+      '15:30': { text: 'Follow up Monday Loom viewers (batch 2)', done: false, now: true },
+      '16:30': { text: 'Confirm Thu/Fri sales calendar & reminders', done: false },
+      '20:30': { text: 'Night-before prep: Plan Dec 16 in 30m', done: false }
+    });
+
+    seedDailyPaper(11, 16, 80, 80, {
+      '06:30': { text: 'AOS 1.5 morning review', done: false },
+      '08:30': { text: 'Follow-up wave #2 (all Dec 14–15 Loom views)', done: false, now: true },
+      '09:00': { text: 'Voice-note follow-ups on Instagram/LinkedIn', done: false },
+      '14:00': { text: 'Prep discovery call dossiers for Thursday', done: false },
+      '14:30': { text: 'Audit prospect ad libraries & funnels', done: false },
+      '20:30': { text: 'Night-before prep: Plan Dec 17 sales day', done: false }
+    });
+
+    seedDailyPaper(11, 17, 80, 80, {
+      '06:30': { text: 'AOS 1.5 & sales script rehearsal', done: false },
+      '10:00': { text: 'Q4 Discovery Call #1', done: false, now: true },
+      '11:00': { text: 'Q4 Discovery Call #2', done: false },
+      '14:00': { text: 'Q4 Discovery Call #3', done: false },
+      '15:30': { text: 'Q4 Discovery Call #4', done: false },
+      '17:00': { text: 'Send proposals, case studies & Stripe links', done: false }
+    });
+
+    const monthObjectives = {
+      11: [
+        '• Close 3 new Q4 retainers before Dec 31',
+        '• Book 15+ qualified calls during Dec 14–20 sprint',
+        '• Keep daily Mean Focus/Output ≥ 85% & map 2027 Q1'
+      ],
+      9: [
+        '• Hit Q4 client delivery & referral targets',
+        '• Keep daily Mean Rating ≥ 85% across October'
+      ],
+      1: [
+        '• Service delivery for first client · Get 1+ referral clients',
+        '• Complete agency training (Imperium) · AOS 1.5 everyday'
+      ]
+    };
+
+    // Real Astronomical Sunrise & Sunset Calculator (Adapts across Winter vs Summer automatically!)
+    function fmtSolarMin(totalMin) {
+      const m = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+      const hh = String(Math.floor(m / 60)).padStart(2, '0');
+      const mm = String(m % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function getTodaySolarTimes(dt) {
+      const now = dt || new Date();
+      const start = new Date(now.getFullYear(), 0, 0);
+      const doy = Math.floor((now - start) / 86400000) || 349;
+      const rad = Math.PI / 180;
+      const lat = 41.3 * rad; // Mid-latitude default (synced to device location/UiModeManager on Android)
+      const decl = -23.44 * rad * Math.cos((2 * Math.PI / 365) * (doy + 10));
+      const cosH = (Math.sin(-0.833 * rad) - Math.sin(lat) * Math.sin(decl)) / (Math.cos(lat) * Math.cos(decl));
+      const clamped = Math.max(-1, Math.min(1, cosH));
+      const halfDayMin = ((Math.acos(clamped) / rad) / 15) * 60;
+      const b = (2 * Math.PI / 365) * (doy - 81);
+      const eotMin = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+      const solarNoonMin = 12 * 60 + 23 - eotMin;
+      return {
+        sunriseMin: Math.round(solarNoonMin - halfDayMin),
+        sunsetMin:  Math.round(solarNoonMin + halfDayMin)
+      };
+    }
+
+    function isAfterSunsetOrBeforeSunrise() {
+      const now = new Date();
+      const curMin = now.getHours() * 60 + now.getMinutes();
+      const { sunriseMin, sunsetMin } = getTodaySolarTimes(now);
+      return curMin < sunriseMin || curMin >= sunsetMin;
+    }
+
+    function applyThemeMode(skipRender) {
+      if (themeMode === 'auto') {
+        dark = isAfterSunsetOrBeforeSunrise();
+      } else {
+        dark = (themeMode === 'dark');
+      }
+      const r = document.getElementById('phone-root');
+      if (r) {
+        r.classList.toggle('th-light', !dark);
+        r.classList.toggle('th-dark', dark);
+      }
+      if (!skipRender) render();
+    }
+
+    function setThemeMode(mode) {
+      themeMode = mode;
+      applyThemeMode(false);
+    }
+
+    function cycleThemeMode() {
+      const order = ['auto', 'light', 'dark'];
+      themeMode = order[(order.indexOf(themeMode) + 1) % order.length];
+      applyThemeMode(false);
+    }
+
+    // Re-evaluate Auto Day/Night every 60s in case sunset/sunrise passes while open
+    setInterval(() => { if (themeMode === 'auto') applyThemeMode(false); }, 60000);
+
+    function syncDockLabels(activeIdx) {
+      const ids = ['nav-dash', 'nav-month', 'nav-daily'];
+      ids.forEach((id, i) => {
+        document.getElementById(id).style.color = i === activeIdx ? 'var(--cta-fg)' : 'var(--muted)';
+      });
+    }
+
+    function goScr(s) {
+      screen = s;
+      // Whenever switching into Month fresh, start with the drawer hidden (State 0) so the tall Google-Sheets calendar fills the screen!
+      if (s === 'month') {
+        snapMonthSheet(0, true);
+      }
+      const idxMap = { dash: 0, month: 1, daily: 2 };
+      const idx = idxMap[s];
+      const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+      const tr = document.getElementById('pager-track');
+      tr.style.transition = `transform 0.34s ${ease}`;
+      tr.style.transform = `translateX(-${idx * 33.3333}%)`;
+
+      const pill = document.getElementById('nav-sliding-pill');
+      if (pill) {
+        pill.style.transition = `transform 0.32s ${ease}, box-shadow 0.2s ease`;
+        pill.style.transform = `translateX(${idx * 100}%) scale(1)`;
+        pill.classList.remove('nav-pill-lifted');
+      }
+      syncDockLabels(idx);
+      render();
+    }
+
+    // Hold-Press & Swipe Left/Right on Bottom Buttons Dock -> 1:1 Pill + Page Scrubbing!
+    (function bindBottomDockScrub() {
+      const dock = document.getElementById('bottom-nav-dock');
+      const pill = document.getElementById('nav-sliding-pill');
+      const tr = document.getElementById('pager-track');
+      const order = ['dash', 'month', 'daily'];
+      let down = false, moved = false, sx = 0, startSlot = 0, curT = 0, btnW = 110;
+
+      dock.addEventListener('pointerdown', e => {
+        down = true;
+        moved = false;
+        dock.setPointerCapture(e.pointerId);
+        sx = e.clientX;
+        const rect = dock.getBoundingClientRect();
+        btnW = (rect.width - 12) / 3;
+        startSlot = Math.max(0, Math.min(2, Math.floor((e.clientX - rect.left) / (rect.width / 3))));
+        curT = order.indexOf(screen);
+        pill.classList.add('nav-pill-lifted');
+      });
+
+      dock.addEventListener('pointermove', e => {
+        if (!down) return;
+        const dx = e.clientX - sx;
+        if (!moved && Math.abs(dx) > 4) {
+          moved = true;
+          pill.style.transition = 'none';
+          tr.style.transition = 'none';
+          if (monthSheetState !== 0) snapMonthSheet(0, true);
+        }
+        if (moved) {
+          let rawT = startSlot + dx / btnW;
+          if (rawT < 0) rawT = rawT * 0.16;
+          if (rawT > 2) rawT = 2 + (rawT - 2) * 0.16;
+          curT = rawT;
+
+          pill.style.transform = `translateX(${rawT * 100}%) scale(1.03)`;
+          tr.style.transform = `translateX(-${rawT * 33.3333}%)`;
+          syncDockLabels(Math.round(Math.max(0, Math.min(2, rawT))));
+        }
+      });
+
+      function finish() {
+        if (!down) return;
+        down = false;
+        if (!moved) {
+          goScr(order[startSlot]);
+        } else {
+          const targetIdx = Math.round(Math.max(0, Math.min(2, curT)));
+          goScr(order[targetIdx]);
+        }
+      }
+
+      dock.addEventListener('pointerup', finish);
+      dock.addEventListener('pointercancel', finish);
+    })();
+
+    function setQ(q) {
+      curQ = q;
+      [0,1,2,3].forEach(i => {
+        document.getElementById('q-' + i).className = i === q
+          ? 'px-2 py-0.5 rounded-full cta font-bold'
+          : 'px-2 py-0.5 rounded-full s-card';
+      });
+      render();
+    }
+
+    // iPhone Photos Hold-Press & Swipe Multi-Day Selection State
+    function dayOfYear(m, d) {
+      let sum = 0;
+      for (let i = 0; i < m; i++) sum += mDays[i];
+      return sum + d;
+    }
+    function fromDayOfYear(doy) {
+      let rem = doy;
+      for (let m = 0; m < 12; m++) {
+        if (rem <= mDays[m]) return { m, d: rem };
+        rem -= mDays[m];
+      }
+      return { m: 11, d: 31 };
+    }
+
+    const dashSelected = new Set();
+    let dashDragRange = new Set();
+    let holdTimer = null;
+    let swipeSelecting = false;
+    let downDoy = null;
+    let downX = 0, downY = 0;
+    let movedDuringPress = false;
+    let lastTapDoy = null, lastTapTime = 0;
+
+    function allSelectedDoys() {
+      const out = new Set(dashSelected);
+      dashDragRange.forEach(x => out.add(x));
+      return out;
+    }
+
+    function cancelDaySelection() {
+      dashSelected.clear();
+      dashDragRange.clear();
+      creatingKeyOpen = false;
+      editingKeysMode = false;
+      editingKeyId = null;
+      render();
+    }
+
+    function colorSelectedDays(keyName) {
+      const sel = allSelectedDoys();
+      const count = sel.size;
+      sel.forEach(doy => {
+        const { m, d } = fromDayOfYear(doy);
+        if (keyName === 'none') delete prioMap[`${m}-${d}`];
+        else prioMap[`${m}-${d}`] = keyName;
+      });
+      if (count > 0) {
+        const lbl = keyName === 'none' ? 'Cleared' : (keyMeta[keyName] ? keyMeta[keyName].name : keyName);
+        pushChangeToGoogleSheet(`Dashboard: ${count}d → ${lbl}`);
+      }
+      cancelDaySelection();
+    }
+
+    (function bindIphonePhotoSelect() {
+      const stack = document.getElementById('dash-months-stack');
+
+      function doyAt(cx, cy) {
+        const el = document.elementFromPoint(cx, cy);
+        if (!el) return null;
+        const cell = el.closest('[data-doy]');
+        return cell ? parseInt(cell.getAttribute('data-doy'), 10) : null;
+      }
+
+      stack.addEventListener('pointerdown', e => {
+        const doy = doyAt(e.clientX, e.clientY);
+        if (!doy) return;
+        downDoy = doy;
+        downX = e.clientX;
+        downY = e.clientY;
+        movedDuringPress = false;
+
+        // Hold press (~170ms) locks in iPhone Photos swipe-range selection (so normal vertical scroll still works if you flick immediately!)
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          swipeSelecting = true;
+          stack.style.touchAction = 'none';
+          try { stack.setPointerCapture(e.pointerId); } catch (_) {}
+          dashDragRange = new Set([downDoy]);
+          render();
+        }, 160);
+      });
+
+      stack.addEventListener('pointermove', e => {
+        if (!downDoy) return;
+        const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+        // If user already has items selected, horizontal swipe immediately range-selects too!
+        if (!swipeSelecting && dist > 8) {
+          if (Math.abs(e.clientX - downX) >= Math.abs(e.clientY - downY)) {
+            clearTimeout(holdTimer);
+            swipeSelecting = true;
+            stack.style.touchAction = 'none';
+            try { stack.setPointerCapture(e.pointerId); } catch (_) {}
+          } else {
+            // Immediate vertical flick scrolls the quarter months normally
+            clearTimeout(holdTimer);
+            downDoy = null;
+            return;
+          }
+        }
+        if (swipeSelecting) {
+          e.preventDefault();
+          const cur = doyAt(e.clientX, e.clientY);
+          if (!cur) return;
+          if (cur !== downDoy) movedDuringPress = true;
+          const lo = Math.min(downDoy, cur);
+          const hi = Math.max(downDoy, cur);
+          dashDragRange = new Set();
+          for (let i = lo; i <= hi; i++) dashDragRange.add(i);
+          render();
+        }
+      });
+
+      function endPress() {
+        clearTimeout(holdTimer);
+        stack.style.touchAction = '';
+        if (swipeSelecting) {
+          dashDragRange.forEach(x => dashSelected.add(x));
+          dashDragRange.clear();
+          swipeSelecting = false;
+          downDoy = null;
+          render();
+        } else if (downDoy && !movedDuringPress) {
+          const now = performance.now();
+          // DOUBLE-CLICK / DOUBLE-TAP ON DASHBOARD DATE -> Smoothly glide straight to Daily 30m section!
+          if (downDoy === lastTapDoy && (now - lastTapTime) < 380) {
+            lastTapDoy = null;
+            lastTapTime = 0;
+            dashSelected.clear();
+            dashDragRange.clear();
+            const target = fromDayOfYear(downDoy);
+            activeM = target.m;
+            activeD = target.d;
+            downDoy = null;
+            goScr('daily');
+            return;
+          }
+          lastTapDoy = downDoy;
+          lastTapTime = now;
+          // Single quick tap toggles that day in/out of selection
+          if (dashSelected.has(downDoy)) dashSelected.delete(downDoy);
+          else dashSelected.add(downDoy);
+          downDoy = null;
+          render();
+        }
+      }
+
+      stack.addEventListener('pointerup', endPress);
+      stack.addEventListener('pointercancel', endPress);
+    })();
+
+    function getMonthWrapHeight() {
+      const wrap = document.getElementById('month-page-wrap');
+      return wrap && wrap.clientHeight > 200 ? wrap.clientHeight : 640;
+    }
+
+    function topForMonthState(st) {
+      const h = getMonthWrapHeight();
+      if (st === 2) return 0;
+      if (st === 1) return Math.round(h * 0.46);
+      return h + 24; // State 0: completely hidden below viewport!
+    }
+
+    function applyMonthDepthByTop(topPx) {
+      const h = getMonthWrapHeight();
+      const peekTop = Math.round(h * 0.46);
+      const fullProg = Math.max(0, Math.min(1, (peekTop - topPx) / peekTop));
+      const visProg  = Math.max(0, Math.min(1, (h - topPx) / (h - peekTop)));
+      const cal = document.getElementById('month-cal-layer');
+      const scrim = document.getElementById('month-dim-scrim');
+      const dr = document.getElementById('month-tasks-drawer');
+      if (!cal || !scrim || !dr) return;
+      cal.style.transform = `scale(${(1 - fullProg * 0.055).toFixed(4)})`;
+      scrim.style.opacity = (fullProg * 0.85).toFixed(3);
+      scrim.style.pointerEvents = fullProg > 0.8 ? 'auto' : 'none';
+      dr.style.boxShadow = visProg > 0.05 ? `0 -14px 36px rgba(0,0,0,0.45)` : 'none';
+      // When in Peek (State 1), set explicit height so bottom of drawer aligns with bottom of Month page!
+      dr.style.height = (h - Math.max(0, Math.round(topPx))) + 'px';
+    }
+
+    function snapMonthSheet(st, instant) {
+      monthSheetState = st;
+      const dr = document.getElementById('month-tasks-drawer');
+      const cal = document.getElementById('month-cal-layer');
+      const scrim = document.getElementById('month-dim-scrim');
+      const btn = document.getElementById('mb-fs-btn');
+      if (!dr || !cal || !scrim || !btn) return;
+
+      const target = topForMonthState(st);
+      if (instant) {
+        dr.style.transition = 'none';
+        cal.style.transition = 'none';
+        scrim.style.transition = 'none';
+      } else {
+        const spring = 'cubic-bezier(0.18, 0.92, 0.24, 1.02)';
+        dr.style.transition = `top 0.38s ${spring}, height 0.38s ${spring}, box-shadow 0.3s ease`;
+        cal.style.transition = `transform 0.38s ${spring}`;
+        scrim.style.transition = 'opacity 0.32s ease';
+      }
+
+      dr.style.top = target + 'px';
+      applyMonthDepthByTop(target);
+      btn.textContent = st === 2 ? '⤡' : '⤢';
+      btn.title = st === 2 ? 'Half View' : 'Full Screen';
+      render();
+    }
+
+    // 1:1 Hand Drag-Up / Drag-Down across all 3 states (Hidden <-> Half Peek <-> Full Screen)
+    (function bindMonthSheetSwipe() {
+      const grab = document.getElementById('month-sheet-grab');
+      const dr = document.getElementById('month-tasks-drawer');
+      const cal = document.getElementById('month-cal-layer');
+      const scrim = document.getElementById('month-dim-scrim');
+      let down = false, dragging = false, sy = 0, stTop = 0, ly = 0, vy = 0;
+
+      grab.addEventListener('pointerdown', e => {
+        down = true;
+        dragging = false;
+        sy = e.clientY;
+        ly = e.clientY;
+        vy = 0;
+        stTop = topForMonthState(monthSheetState);
+      });
+
+      window.addEventListener('pointermove', e => {
+        if (!down) return;
+        const dy = e.clientY - sy;
+        if (!dragging && Math.abs(dy) > 5) {
+          dragging = true;
+          dr.style.transition = 'none';
+          cal.style.transition = 'none';
+          scrim.style.transition = 'none';
+        }
+        if (dragging) {
+          e.preventDefault();
+          vy = e.clientY - ly;
+          ly = e.clientY;
+          let nt = stTop + dy;
+          if (nt < 0) nt = nt * 0.18;
+          dr.style.top = nt + 'px';
+          applyMonthDepthByTop(nt);
+        }
+      });
+
+      function finish() {
+        if (!down) return;
+        down = false;
+        if (!dragging) return;
+        dragging = false;
+        const curTop = parseFloat(dr.style.top);
+        const h = getMonthWrapHeight();
+        const peekTop = Math.round(h * 0.46);
+
+        if (vy < -5) {
+          snapMonthSheet(2);
+        } else if (vy > 5) {
+          snapMonthSheet(curTop > peekTop + 40 ? 0 : (monthSheetState === 2 ? 1 : 0));
+        } else {
+          const dists = [
+            { s: 2, d: Math.abs(curTop - 0) },
+            { s: 1, d: Math.abs(curTop - peekTop) },
+            { s: 0, d: Math.abs(curTop - (h + 24)) }
+          ].sort((a,b) => a.d - b.d);
+          snapMonthSheet(dists[0].s);
+        }
+      }
+
+      window.addEventListener('pointerup', finish);
+      window.addEventListener('pointercancel', finish);
+    })();
+
+    function selectMonthDay(d) {
+      const now = performance.now();
+      const isDbl = (d === lastMonthTileTapD) && (now - lastMonthTileTapTs < 380);
+      lastMonthTileTapD = d;
+      lastMonthTileTapTs = now;
+
+      activeD = d;
+      selectedMonthTaskIdx.clear();
+      setMonthBottomTab('tasks');
+      if (isDbl) {
+        snapMonthSheet(2); // Double-tap -> Full Screen!
+      } else if (monthSheetState === 0) {
+        snapMonthSheet(1); // 1-tap -> Half Peek!
+      }
+    }
+
+    function openMonthObjectivesPeek() {
+      setMonthBottomTab('obj');
+      if (monthSheetState === 0) snapMonthSheet(1);
+    }
+
+    function setMonthBottomTab(t) {
+      monthBottomTab = t;
+      document.getElementById('mb-pane-tasks').classList.toggle('hidden', t !== 'tasks');
+      document.getElementById('mb-pane-obj').classList.toggle('hidden', t !== 'obj');
+      document.getElementById('mb-tasks').className = t === 'tasks' ? 'px-2.5 py-0.5 rounded-full font-bold cta' : 'px-2.5 py-0.5 rounded-full font-semibold';
+      document.getElementById('mb-tasks').style.color = t === 'tasks' ? '' : 'var(--muted)';
+      document.getElementById('mb-obj').className = t === 'obj' ? 'px-2.5 py-0.5 rounded-full font-bold cta' : 'px-2.5 py-0.5 rounded-full font-semibold';
+      document.getElementById('mb-obj').style.color = t === 'obj' ? '' : 'var(--muted)';
+      render();
+    }
+
+    function toggleStandaloneMonthTask(idx) {
+      const list = getMonthTasks(activeM, activeD);
+      list[idx].done = !list[idx].done;
+      pushChangeToGoogleSheet(`${mShort[activeM]} ${activeD}: ${list[idx].done ? 'Strikethrough' : 'Unchecked'}`);
+      render();
+    }
+
+    function addStandaloneMonthTask(e) {
+      e.preventDefault();
+      const inp = document.getElementById('month-task-input');
+      const v = inp.value.trim();
+      if (!v) return;
+      getMonthTasks(activeM, activeD).push({ text: v, done: false });
+      inp.value = '';
+      pushChangeToGoogleSheet(`Added task on ${mShort[activeM]} ${activeD}`);
+      render();
+    }
+
+    function cycleDayPriority() {
+      const order = [...keyList, 'none'];
+      const cur = prioMap[`${activeM}-${activeD}`] || 'none';
+      const nxt = order[(order.indexOf(cur) + 1) % order.length];
+      if (nxt === 'none') delete prioMap[`${activeM}-${activeD}`];
+      else prioMap[`${activeM}-${activeD}`] = nxt;
+      render();
+    }
+
+    function togglePaperSlot(idx) {
+      const p = getPaper(activeM, activeD);
+      p.slots[idx].done = !p.slots[idx].done;
+      render();
+    }
+
+    function editPaperSlot(idx, val) {
+      const p = getPaper(activeM, activeD);
+      p.slots[idx].text = val;
+    }
+
+    function rollDailyUnfinished() {
+      if (activeD >= mDays[activeM]) return;
+      const cur = getPaper(activeM, activeD);
+      const nxt = getPaper(activeM, activeD + 1);
+      const unfinished = cur.slots.filter(s => s.text.trim() && !s.done);
+      if (!unfinished.length) return;
+      unfinished.forEach(u => {
+        const slot = nxt.slots.find(s => s.time === u.time && !s.text.trim()) || nxt.slots.find(s => !s.text.trim());
+        if (slot) slot.text = u.text + ' (↻)';
+        u.text = '';
+      });
+      activeD++;
+      render();
+    }
+
+    function onDailyRateType() {
+      const fEl = document.getElementById('df-input');
+      const oEl = document.getElementById('do-input');
+      if (Number(fEl.value) > 100) fEl.value = 100;
+      if (Number(oEl.value) > 100) oEl.value = 100;
+      if (Number(fEl.value) < 0) fEl.value = 0;
+      if (Number(oEl.value) < 0) oEl.value = 0;
+
+      fEl.style.width = Math.max(1, String(fEl.value).length) + 'ch';
+      oEl.style.width = Math.max(1, String(oEl.value).length) + 'ch';
+
+      const p = getPaper(activeM, activeD);
+      p.focus = fEl.value === '' ? 0 : Math.max(0, Math.min(100, Number(fEl.value)));
+      p.output = oEl.value === '' ? 0 : Math.max(0, Math.min(100, Number(oEl.value)));
+      document.getElementById('dmean-val').textContent = ((p.focus + p.output) / 2).toFixed(1) + '%';
+    }
+
+    // 1:1 iPhone Left-Edge & Right-Edge Screen-Transition Swipes
+    (function bindScreenEdgeSwipes() {
+      const order = ['dash', 'month', 'daily'];
+      const tr = document.getElementById('pager-track');
+      const ph = document.getElementById('phone-root');
+
+      function attach(zoneId, pillId) {
+        const zone = document.getElementById(zoneId);
+        const pill = document.getElementById(pillId);
+        let drag = false, sx = 0, lx = 0, vx = 0;
+
+        zone.addEventListener('pointerdown', e => {
+          drag = true;
+          zone.setPointerCapture(e.pointerId);
+          sx = e.clientX;
+          lx = e.clientX;
+          vx = 0;
+          tr.style.transition = 'none';
+          const navPill = document.getElementById('nav-sliding-pill');
+          if (navPill) navPill.style.transition = 'none';
+          pill.style.opacity = '0.9';
+          pill.style.transform = 'scaleY(1.35)';
+        });
+
+        zone.addEventListener('pointermove', e => {
+          if (!drag) return;
+          const dx = e.clientX - sx;
+          vx = e.clientX - lx;
+          lx = e.clientX;
+          const curIdx = order.indexOf(screen);
+          const w = ph.clientWidth || 380;
+
+          // SPOTIFY LEFT DRAWER: When on Dashboard (curIdx === 0) and swiping inward from the left (dx > 0), slide open Account & Settings!
+          if (zoneId === 'left-screen-edge' && curIdx === 0 && dx > 0) {
+            const drawerW = (w * 0.82) || 310;
+            applyAccountDrawerProgress(dx / drawerW, false);
+            return;
+          }
+
+          let deltaPct = (dx / w) * 33.3333;
+          if ((curIdx === 0 && dx > 0) || (curIdx === 2 && dx < 0)) {
+            deltaPct *= 0.22;
+          }
+          tr.style.transform = `translateX(${-curIdx * 33.3333 + deltaPct}%)`;
+          const navPill = document.getElementById('nav-sliding-pill');
+          if (navPill) {
+            const pillT = curIdx - (deltaPct / 33.3333);
+            navPill.style.transform = `translateX(${pillT * 100}%)`;
+            syncDockLabels(Math.round(Math.max(0, Math.min(2, pillT))));
+          }
+        });
+
+        function finish(e) {
+          if (!drag) return;
+          drag = false;
+          pill.style.opacity = '';
+          pill.style.transform = '';
+          const dx = e.clientX - sx;
+          const curIdx = order.indexOf(screen);
+
+          if (zoneId === 'left-screen-edge' && curIdx === 0 && dx > 0) {
+            if (dx > 60 || vx > 5) snapAccountDrawer(true);
+            else snapAccountDrawer(false);
+            return;
+          }
+
+          if ((dx > 55 || vx > 6) && curIdx > 0) {
+            goScr(order[curIdx - 1]);
+          } else if ((dx < -55 || vx < -6) && curIdx < 2) {
+            goScr(order[curIdx + 1]);
+          } else {
+            goScr(order[curIdx]);
+          }
+        }
+
+        zone.addEventListener('pointerup', finish);
+        zone.addEventListener('pointercancel', finish);
+      }
+
+      attach('left-screen-edge', 'left-edge-pill');
+      attach('right-screen-edge', 'right-edge-pill');
+    })();
+
+    function headlineTasksOf(m, d) {
+      // Tall full-screen Month cells can now visibly show up to 4 tasks right on the grid like Google Sheets!
+      return getMonthTasks(m, d).slice(0, 4);
+    }
+
+    // Reusable Spotify 1:1 Horizontal Carousel Binder
+    function bindSpotifyBar(boxId, trackId, onStep) {
+      const box = document.getElementById(boxId);
+      const track = document.getElementById(trackId);
+      let drag = false, sx = 0, dx = 0, busy = false;
+
+      box.addEventListener('pointerdown', e => {
+        if (busy) return;
+        drag = true;
+        box.setPointerCapture(e.pointerId);
+        sx = e.clientX;
+        dx = 0;
+        track.style.transition = 'none';
+      });
+      box.addEventListener('pointermove', e => {
+        if (!drag) return;
+        dx = e.clientX - sx;
+        const pct = (dx / box.clientWidth) * 33.3333;
+        track.style.transform = `translateX(${-33.3333 + pct}%)`;
+      });
+      function end() {
+        if (!drag) return;
+        drag = false;
+        track.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+        if (dx < -36) {
+          busy = true;
+          track.style.transform = 'translateX(-66.6666%)';
+          setTimeout(() => { track.style.transition = 'none'; onStep(1); track.style.transform = 'translateX(-33.3333%)'; busy = false; }, 240);
+        } else if (dx > 36) {
+          busy = true;
+          track.style.transform = 'translateX(0%)';
+          setTimeout(() => { track.style.transition = 'none'; onStep(-1); track.style.transform = 'translateX(-33.3333%)'; busy = false; }, 240);
+        } else {
+          track.style.transform = 'translateX(-33.3333%)';
+        }
+      }
+      box.addEventListener('pointerup', end);
+      box.addEventListener('pointercancel', end);
+
+      return function animateStep(dir) {
+        if (busy) return;
+        busy = true;
+        track.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+        track.style.transform = dir > 0 ? 'translateX(-66.6666%)' : 'translateX(0%)';
+        setTimeout(() => {
+          track.style.transition = 'none';
+          onStep(dir);
+          track.style.transform = 'translateX(-33.3333%)';
+          busy = false;
+        }, 240);
+      };
+    }
+
+    function stepDateBy(delta) {
+      let d = activeD + delta;
+      let m = activeM;
+      if (d > mDays[m]) { m = (m + 1) % 12; d = 1; }
+      else if (d < 1) { m = (m + 11) % 12; d = mDays[m]; }
+      activeM = m;
+      activeD = d;
+      selectedDailySlotIdx.clear();
+      render();
+    }
+
+    function peekCoord(m, d, delta) {
+      let nd = d + delta;
+      let nm = m;
+      if (nd > mDays[nm]) { nm = (nm + 1) % 12; nd = 1; }
+      else if (nd < 1) { nm = (nm + 11) % 12; nd = mDays[nm]; }
+      return { m: nm, d: nd };
+    }
+
+    const stepDayBtn = bindSpotifyBar('day-sp-box', 'day-sp-track', delta => stepDateBy(delta));
+    const stepMonthBtn = bindSpotifyBar('month-sp-box', 'month-sp-track', delta => {
+      activeM = ((activeM + delta) % 12 + 12) % 12;
+      activeD = (activeM === REAL_TODAY_M) ? REAL_TODAY_D : 1;
+      render();
+    });
+
+    function dayBarSlideHtml(m, d) {
+      const rawPk = prioMap[`${m}-${d}`] || 'none';
+      const pk = keyMeta[rawPk] ? rawPk : 'none';
+      const meta = keyMeta[pk];
+      const dow = dows[(mMonOffset[m] + d - 1) % 7];
+      const p = getPaper(m, d);
+      const written = p.slots.filter(s => s.text.trim());
+      const done = written.filter(s => s.done).length;
+      const isToday = (m === REAL_TODAY_M && d === REAL_TODAY_D);
+      return `
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0"
+               style="background:${meta.hex}; color:${meta.fg || '#FFFFFF'};">
+            ${d}
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="text-lg font-extrabold tracking-tight leading-none">${mShort[m]} ${d}</span>
+              ${isToday ? `<span class="text-sm leading-none" title="Today">★</span>` : ''}
+            </div>
+            <div class="text-xs truncate mt-1" style="color:rgba(255,255,255,0.75);">${dow} · ${meta.name}</div>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-xs font-mono shrink-0" style="background:rgba(255,255,255,0.14);">
+          ${done}/${written.length || 0} ✓
+        </span>
+      `;
+    }
+
+    function monthBarSlideHtml(m) {
+      let cnt = 0;
+      for (let d = 1; d <= mDays[m]; d++) if (prioMap[`${m}-${d}`]) cnt++;
+      return `
+        <div>
+          <div class="text-xl font-extrabold tracking-tight leading-none">${mFull[m]}</div>
+          <div class="text-xs mt-0.5" style="color:var(--muted);">2026 · ${cnt} priority days mapped</div>
+        </div>
+        <span class="text-xs font-mono" style="color:var(--muted);">${mShort[m]}</span>
+      `;
+    }
+
+    function render() {
+      // 1. DASHBOARD (Clean Select-First + Contextual Floating Color Tray)
+      const selDoys = allSelectedDoys();
+      const qMonths = [curQ * 3, curQ * 3 + 1, curQ * 3 + 2];
+      document.getElementById('dash-months-stack').innerHTML = qMonths.map(m => {
+        const off = mMonOffset[m];
+        let cells = '';
+        for (let i = 0; i < off; i++) cells += `<span></span>`;
+        for (let d = 1; d <= mDays[m]; d++) {
+          const rawPk = prioMap[`${m}-${d}`] || 'none';
+          const pk = keyMeta[rawPk] ? rawPk : 'none';
+          const doy = dayOfYear(m, d);
+          const isSel = selDoys.has(doy);
+          const st = pk === 'none' ? '' : pillInlineStyle(pk);
+          const cls = pk === 'none' ? 'c-none' : '';
+          // Dashboard stays 100% pure project colors — NO Yellow Today highlight here!
+          cells += `<div data-doy="${doy}" style="${st}"
+            class="h-7 rounded-[7px] flex items-center justify-center text-xs font-mono font-bold cursor-pointer transition ${cls} ${isSel ? 'day-multi-sel' : ''}">
+            ${d}
+          </div>`;
+        }
+        return `<div class="s-card rounded-2xl p-2.5 space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-extrabold">${mShort[m]} 2026</span>
+            <button onpointerdown="event.stopPropagation()" onclick="activeM=${m}; activeD=(${m}===REAL_TODAY_M?REAL_TODAY_D:1); goScr('month');" class="font-semibold underline" style="color:var(--muted);">Open ${mShort[m]} →</button>
+          </div>
+          <div class="grid grid-cols-7 gap-1">${cells}</div>
+        </div>`;
+      }).join('');
+
+      const tray = document.getElementById('dash-float-tray');
+      if (selDoys.size > 0) {
+        tray.classList.remove('palette-hidden');
+        document.getElementById('dash-sel-count').textContent = `${selDoys.size} ${selDoys.size === 1 ? 'day' : 'days'} selected`;
+      } else {
+        tray.classList.add('palette-hidden');
+      }
+      const editBtn = document.getElementById('edit-keys-btn');
+      if (editBtn) {
+        editBtn.textContent = editingKeysMode ? 'Done' : 'Edit';
+        editBtn.style.background = editingKeysMode ? '#38BDF8' : '#2A2A38';
+        editBtn.style.color = editingKeysMode ? '#0B101B' : '#D4D4DE';
+      }
+      document.getElementById('dash-tray-colors').innerHTML = keyList.map(k => {
+        const m = keyMeta[k];
+        if (!m) return '';
+        if (editingKeysMode) {
+          return `<span onclick="openCustomKeyForm('${k}')" style="${pillInlineStyle(k)}"
+            class="pl-2.5 pr-1.5 py-1 rounded-full font-bold inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95" title="Tap to rename or recolor">
+            <span>${m.name}</span>
+            <button type="button" onclick="deleteCustomKey('${k}', event)" class="w-4 h-4 rounded-full inline-flex items-center justify-center text-xs font-extrabold" style="background:rgba(0,0,0,0.28); color:#FFF;">×</button>
+          </span>`;
+        }
+        return `<button type="button" onclick="colorSelectedDays('${k}')" style="${pillInlineStyle(k)}"
+          class="px-2.5 py-1 rounded-full font-bold transition active:scale-95">
+          ${m.name}
+        </button>`;
+      }).join('') + `
+        <button type="button" onclick="openCustomKeyForm(null)"
+          class="px-2.5 py-1 rounded-full font-bold transition active:scale-95"
+          style="background:rgba(255,255,255,0.06); border:1.5px dashed #64748B; color:#E2E8F0;">
+          + Add Task
+        </button>
+      `;
+
+      const formEl = document.getElementById('dash-new-key-form');
+      if (formEl) {
+        formEl.classList.toggle('hidden', !creatingKeyOpen);
+        if (creatingKeyOpen) renderSwatchesOnly();
+      }
+
+      // 2. MONTH SHEET + SPOTIFY SWIPE MONTH BOX
+      const prevM = (activeM + 11) % 12;
+      const nextM = (activeM + 1) % 12;
+      document.getElementById('m-slide-prev').innerHTML = monthBarSlideHtml(prevM);
+      document.getElementById('m-slide-curr').innerHTML = monthBarSlideHtml(activeM);
+      document.getElementById('m-slide-next').innerHTML = monthBarSlideHtml(nextM);
+      document.getElementById('back-month-lbl').textContent = mFull[activeM];
+
+      const off = mMonOffset[activeM];
+      let sq = '';
+      for (let i = 0; i < off; i++) {
+        sq += `<div class="rounded-[13px] opacity-20 border" style="border-color:var(--bd);"></div>`;
+      }
+      for (let d = 1; d <= mDays[activeM]; d++) {
+        const rawPk = prioMap[`${activeM}-${d}`] || 'none';
+        const pk = keyMeta[rawPk] ? rawPk : 'none';
+        const previews = headlineTasksOf(activeM, d);
+        const isSel = d === activeD && monthSheetState > 0;
+        const isYellowToday = (activeM === REAL_TODAY_M && d === REAL_TODAY_D);
+        const borderStyle = pk !== 'none' ? `border: 2px solid ${keyMeta[pk].hex};` : `border: 1.5px solid var(--bd);`;
+        const lines = previews.map(x => `
+          <div class="truncate text-xs leading-tight ${x.done ? (isYellowToday ? 'line-through opacity-55' : 'line-through opacity-45') : 'font-semibold'}">${x.text}</div>
+        `).join('');
+
+        sq += `<div onclick="selectMonthDay(${d})" style="${borderStyle}"
+          class="h-full rounded-[13px] p-1.5 flex flex-col justify-start gap-1 cursor-pointer s-card overflow-hidden transition ${isYellowToday ? 'month-sam-yellow' : ''} ${isSel ? 'today-outline' : ''}">
+          <div class="flex items-center justify-between leading-none shrink-0">
+            <span class="text-xs font-extrabold">${d}</span>
+            ${pk !== 'none' ? `<span class="w-2.5 h-2.5 rounded-full" style="background:${keyMeta[pk].hex}; border:1px solid rgba(0,0,0,0.28);"></span>` : ''}
+          </div>
+          <div class="space-y-0.5 overflow-hidden">${lines}</div>
+        </div>`;
+      }
+      document.getElementById('month-sq-grid').innerHTML = sq;
+
+      // Render Selected Day's Standalone Month Tasks inside Month!
+      document.getElementById('mb-day-lbl').textContent = `${mShort[activeM]} ${activeD}`;
+      const mList = getMonthTasks(activeM, activeD);
+      const mDone = mList.filter(x => x.done).length;
+      document.getElementById('mb-count-lbl').textContent = `${mDone}/${mList.length} done`;
+      document.getElementById('month-day-checklist').innerHTML = mList.length
+        ? mList.map((it, idx) => {
+            const isSel = selectedMonthTaskIdx.has(idx);
+            return `<div onclick="toggleMonthTaskSel(${idx})" class="px-2.5 py-1.5 rounded-xl flex items-center gap-2 cursor-pointer transition ${isSel ? 'task-row-sel' : ''}" style="background:var(--bg); border:1px solid var(--bd);">
+              <input type="checkbox" ${it.done ? 'checked' : ''} onclick="event.stopPropagation(); toggleStandaloneMonthTask(${idx});" />
+              <span class="flex-1 truncate ${it.done ? 'line-through opacity-45' : 'font-semibold'}">${it.text}</span>
+            </div>`;
+          }).join('')
+        : '<div class="py-2 text-center" style="color:var(--muted);">No monthly tasks for this day — add one above.</div>';
+
+      const mTray = document.getElementById('month-roll-tray');
+      if (selectedMonthTaskIdx.size > 0) {
+        mTray.classList.remove('palette-hidden');
+        document.getElementById('m-roll-cnt').textContent = `${selectedMonthTaskIdx.size} selected — Roll to:`;
+        const c1 = peekCoord(activeM, activeD, 1);
+        const c2 = peekCoord(activeM, activeD, 2);
+        const c3 = peekCoord(activeM, activeD, 3);
+        document.getElementById('m-roll-dates').innerHTML = `
+          <button onclick="rollMonthTasksToDate(${c1.m},${c1.d})" class="px-2.5 py-1 rounded-full font-bold" style="background:#FFFFFF; color:#111115;">→ Tomorrow (${mShort[c1.m]} ${c1.d})</button>
+          <button onclick="rollMonthTasksToDate(${c2.m},${c2.d})" class="px-2 py-1 rounded-full font-semibold" style="background:#2A2A38;">${mShort[c2.m]} ${c2.d}</button>
+          <button onclick="rollMonthTasksToDate(${c3.m},${c3.d})" class="px-2 py-1 rounded-full font-semibold" style="background:#2A2A38;">${mShort[c3.m]} ${c3.d}</button>
+          <input type="date" onchange="if(this.value){const dt=new Date(this.value+'T00:00:00'); rollMonthTasksToDate(dt.getMonth(), dt.getDate());}" class="px-2 py-0.5 rounded-full text-xs" style="background:#2A2A38; color:#FFF;" />
+        `;
+      } else {
+        mTray.classList.add('palette-hidden');
+      }
+
+      const objs = monthObjectives[activeM] || ['• Set monthly Main Objectives & Notes'];
+      document.getElementById('obj-list').innerHTML = objs.map(o => `<div>${o}</div>`).join('');
+
+      // 3. DAILY SCREEN + SPOTIFY MINI-PLAYER ROUNDED SWIPEABLE DATE BAR
+      const paper = getPaper(activeM, activeD);
+      const rawDailyPk = prioMap[`${activeM}-${activeD}`] || 'none';
+      const pk = keyMeta[rawDailyPk] ? rawDailyPk : 'none';
+
+      document.getElementById('day-sp-box').style.background = keyMeta[pk].barBg;
+      const prevC = peekCoord(activeM, activeD, -1);
+      const nextC = peekCoord(activeM, activeD, 1);
+      document.getElementById('d-slide-prev').innerHTML = dayBarSlideHtml(prevC.m, prevC.d);
+      document.getElementById('d-slide-curr').innerHTML = dayBarSlideHtml(activeM, activeD);
+      document.getElementById('d-slide-next').innerHTML = dayBarSlideHtml(nextC.m, nextC.d);
+
+      const written = paper.slots.filter(s => s.text.trim());
+      const doneCnt = written.filter(s => s.done).length;
+      const pct = written.length ? Math.round((doneCnt / written.length) * 100) : 0;
+      document.getElementById('day-sp-prog').style.width = pct + '%';
+
+      // Populate Month-to-Daily Draggable Boxes (Hold & drag directly onto the exact 30m slot you want!)
+      const mTasksForDay = getMonthTasks(activeM, activeD);
+      const bridgeEl = document.getElementById('daily-month-bridge');
+      if (mTasksForDay.length > 0) {
+        bridgeEl.classList.remove('hidden');
+        bridgeEl.innerHTML = `
+          <div class="flex items-center justify-between font-bold" style="color:#EAB308;">
+            <span>Month Tasks · ${mShort[activeM]} ${activeD}</span>
+            <span id="bridge-drag-hint" class="font-semibold opacity-85">Hold &amp; drag into 30m ↓</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            ${mTasksForDay.map((mt, mi) => {
+              const placedSlot = paper.slots.find(s => s.text.trim().toLowerCase() === mt.text.trim().toLowerCase());
+              return `
+              <div data-drag-month-task="${mi}"
+                class="month-drag-box px-2.5 py-1 rounded-xl font-semibold inline-flex items-center gap-1.5"
+                style="background:var(--bg); border:1.5px solid ${placedSlot ? '#FACC15' : 'var(--bd)'}; color:var(--fg);">
+                <span style="color:var(--muted); font-size:11px;">⠿</span>
+                <span class="${mt.done ? 'line-through opacity-55' : ''}">${mt.text}</span>
+                ${placedSlot ? `<span class="px-1.5 py-0.2 rounded font-mono text-[11px] font-bold" style="background:rgba(250,204,21,0.2); color:#FACC15;">${placedSlot.time}</span>` : ''}
+              </div>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        bridgeEl.classList.add('hidden');
+      }
+
+      document.getElementById('paper-30m-rows').innerHTML = paper.slots.map((s, idx) => {
+        const isSel = selectedDailySlotIdx.has(idx);
+        const justDropped = lastDroppedSlotKey === `${activeM}-${activeD}-${idx}`;
+        return `<div data-slot-idx="${idx}" class="slot-line ${s.now ? 'slot-active-yellow' : ''} ${isSel ? 'task-row-sel' : ''} ${justDropped ? 'slot-just-dropped' : ''} px-3 py-1.5 flex items-center gap-2.5 transition-colors">
+          <button onclick="toggleDailySlotSel(${idx})" class="font-mono font-bold w-11 shrink-0 text-left cursor-pointer" style="color:${isSel ? '#38BDF8' : (s.now ? '#CA8A04' : 'var(--muted)')};" title="Tap time to select task for rolling">${s.time}</button>
+          <input type="checkbox" ${s.done ? 'checked' : ''} onchange="togglePaperSlot(${idx})" class="shrink-0 cursor-pointer" />
+          <input type="text" value="${s.text}" placeholder="—" oninput="editPaperSlot(${idx}, this.value)"
+            class="flex-1 bg-transparent focus:outline-none ${s.done ? 'line-through opacity-45' : 'font-medium'}" />
+        </div>`;
+      }).join('');
+
+      const dTray = document.getElementById('daily-roll-tray');
+      if (selectedDailySlotIdx.size > 0) {
+        dTray.classList.remove('palette-hidden');
+        document.getElementById('d-roll-cnt').textContent = `${selectedDailySlotIdx.size} selected — Roll to:`;
+        const c1 = peekCoord(activeM, activeD, 1);
+        const c2 = peekCoord(activeM, activeD, 2);
+        const c3 = peekCoord(activeM, activeD, 3);
+        document.getElementById('d-roll-dates').innerHTML = `
+          <button onclick="rollDailySlotsToDate(${c1.m},${c1.d})" class="px-2.5 py-1 rounded-full font-bold" style="background:#FFFFFF; color:#111115;">→ Tomorrow (${mShort[c1.m]} ${c1.d})</button>
+          <button onclick="rollDailySlotsToDate(${c2.m},${c2.d})" class="px-2 py-1 rounded-full font-semibold" style="background:#2A2A38;">${mShort[c2.m]} ${c2.d}</button>
+          <button onclick="rollDailySlotsToDate(${c3.m},${c3.d})" class="px-2 py-1 rounded-full font-semibold" style="background:#2A2A38;">${mShort[c3.m]} ${c3.d}</button>
+          <input type="date" onchange="if(this.value){const dt=new Date(this.value+'T00:00:00'); rollDailySlotsToDate(dt.getMonth(), dt.getDate());}" class="px-2 py-0.5 rounded-full text-xs" style="background:#2A2A38; color:#FFF;" />
+        `;
+      } else {
+        dTray.classList.add('palette-hidden');
+      }
+
+      const hrs = (paper.slots.filter(s => s.done).length * 0.5).toFixed(1);
+      document.getElementById('paper-hours').textContent = hrs + 'h';
+
+      const fIn = document.getElementById('df-input');
+      const oIn = document.getElementById('do-input');
+      if (document.activeElement !== fIn) fIn.value = paper.focus;
+      if (document.activeElement !== oIn) oIn.value = paper.output;
+      fIn.style.width = Math.max(1, String(fIn.value).length) + 'ch';
+      oIn.style.width = Math.max(1, String(oIn.value).length) + 'ch';
+      const mean = ((paper.focus + paper.output) / 2).toFixed(1);
+      document.getElementById('dmean-val').textContent = mean + '%';
+
+      // Sync Left Panel & Settings Readouts + Full Interactive Priority Keys Editor inside Settings!
+      // Sync Top-Right Appearance Pill & Settings [Auto | Light | Dark] Segmented Control!
+      ['auto', 'light', 'dark'].forEach(m => {
+        const b = document.getElementById('th-opt-' + m);
+        if (!b) return;
+        const on = themeMode === m;
+        b.className = on ? 'px-2.5 py-1 rounded-full font-extrabold cta transition' : 'px-2.5 py-1 rounded-full font-semibold transition';
+        b.style.color = on ? '' : 'var(--muted)';
+      });
+      const subEl = document.getElementById('set-theme-sub');
+      if (subEl) {
+        if (themeMode === 'auto') {
+          const sol = getTodaySolarTimes(new Date());
+          subEl.textContent = `☀ Sunrise ${fmtSolarMin(sol.sunriseMin)} · ☾ Sunset ${fmtSolarMin(sol.sunsetMin)} (${dark ? 'Dark' : 'Light'} active)`;
+        } else {
+          subEl.textContent = `Locked to ${themeMode === 'dark' ? 'Dark' : 'Light'} mode`;
+        }
+      }
+      const topThBtn = document.getElementById('top-theme-btn');
+      if (topThBtn) {
+        topThBtn.textContent = themeMode === 'auto' ? '◐ Auto' : (themeMode === 'light' ? '☀' : '☾');
+      }
+      const kCnt = document.getElementById('set-keys-cnt');
+      if (kCnt) kCnt.textContent = `(${keyList.length})`;
+      const setEditBtn = document.getElementById('set-edit-keys-btn');
+      if (setEditBtn) {
+        setEditBtn.textContent = settingsKeysEdit ? 'Done' : 'Edit';
+        setEditBtn.style.background = settingsKeysEdit ? '#38BDF8' : 'var(--bg)';
+        setEditBtn.style.color = settingsKeysEdit ? '#0B101B' : 'var(--fg)';
+      }
+      const kPrev = document.getElementById('drawer-keys-preview');
+      if (kPrev) {
+        kPrev.innerHTML = keyList.map(k => {
+          const m = keyMeta[k];
+          if (!m) return '';
+          if (settingsKeysEdit) {
+            return `<span onclick="openSettingsKeyForm('${k}')" style="${pillInlineStyle(k)}"
+              class="pl-2.5 pr-1.5 py-1 rounded-full font-bold inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95" title="Tap to rename or recolor">
+              <span>${m.name}</span>
+              <button type="button" onclick="deleteCustomKey('${k}', event)" class="w-4 h-4 rounded-full inline-flex items-center justify-center text-xs font-extrabold" style="background:rgba(0,0,0,0.3); color:#FFF;">×</button>
+            </span>`;
+          }
+          return `<button type="button" onclick="openSettingsKeyForm('${k}')" style="${pillInlineStyle(k)}"
+            class="px-2.5 py-1 rounded-full font-bold transition active:scale-95" title="Tap to edit name or color">
+            ${m.name}
+          </button>`;
+        }).join('') + `
+          <button type="button" onclick="openSettingsKeyForm(null)"
+            class="px-2.5 py-1 rounded-full font-bold transition active:scale-95"
+            style="background:transparent; border:1.5px dashed var(--muted); color:var(--fg);">
+            + Add Task
+          </button>
+        `;
+      }
+      const setForm = document.getElementById('set-key-form');
+      if (setForm) {
+        setForm.classList.toggle('hidden', !settingsKeyFormOpen);
+        if (settingsKeyFormOpen) renderSettingsSwatches();
+      }
+      const gsPill = document.getElementById('gs-status-pill');
+      const gsConn = document.getElementById('gs-connect-box');
+      const gsDone = document.getElementById('gs-connected-box');
+      if (gsPill && gsConn && gsDone) {
+        const isConn = !!gsConnectedTitle;
+        gsConn.classList.toggle('hidden', isConn);
+        gsDone.classList.toggle('hidden', !isConn);
+        gsPill.textContent = isConn ? '● 2-Way Live' : 'Not connected';
+        gsPill.style.background = isConn ? 'rgba(34,197,94,0.18)' : 'var(--bg)';
+        gsPill.style.color = isConn ? '#22C55E' : 'var(--muted)';
+        if (isConn) {
+          document.getElementById('gs-sheet-title').textContent = gsConnectedTitle;
+          document.getElementById('gs-last-sync').textContent = gsSyncLabel;
+          const logEl = document.getElementById('gs-push-log');
+          if (logEl) logEl.innerHTML = gsRecentPushes.map(line => `<div class="truncate">${line}</div>`).join('');
+        }
+      }
+      if (activeSubpage === 'stats') renderStatisticsView();
+      syncGreetingTexts();
+    }
+
+    applyThemeMode(true);
+    render();
+  </script>
+</body>
+</html>
