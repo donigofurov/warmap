@@ -773,14 +773,14 @@
           <div class="pager-screen gap-2.5 relative">
             <div class="flex items-baseline justify-between shrink-0">
               <div>
-                <h1 class="text-2xl font-extrabold tracking-tight">Dashboard</h1>
+                <h1 class="roman-serif text-2xl font-extrabold tracking-tight">Dashboard</h1>
                 <p id="dash-sub-hint" class="text-xs" style="color:var(--muted);">Hold &amp; swipe to color · Double-click day → Daily</p>
               </div>
-              <div class="flex gap-1 text-xs font-mono">
-                <button onclick="setQ(0)" id="q-0" class="px-2 py-0.5 rounded-full s-card">Q1</button>
-                <button onclick="setQ(1)" id="q-1" class="px-2 py-0.5 rounded-full s-card">Q2</button>
-                <button onclick="setQ(2)" id="q-2" class="px-2 py-0.5 rounded-full s-card">Q3</button>
-                <button onclick="setQ(3)" id="q-3" class="px-2 py-0.5 rounded-full cta font-bold">Q4</button>
+              <div class="flex gap-1 text-xs roman-serif">
+                <button onclick="setQ(0)" id="q-0" class="px-2.5 py-0.5 rounded-full font-bold" style="background:var(--paper); border:1.5px solid var(--fg);">I</button>
+                <button onclick="setQ(1)" id="q-1" class="px-2.5 py-0.5 rounded-full font-bold" style="background:var(--paper); border:1.5px solid var(--fg);">II</button>
+                <button onclick="setQ(2)" id="q-2" class="px-2.5 py-0.5 rounded-full font-bold" style="background:var(--paper); border:1.5px solid var(--fg);">III</button>
+                <button onclick="setQ(3)" id="q-3" class="px-2.5 py-0.5 rounded-full cta font-extrabold" style="border:1.5px solid var(--fg);">IV</button>
               </div>
             </div>
 
@@ -1071,13 +1071,13 @@
 
     let keyList = ['delivery','training','booking','sourcing','aos','sales','college'];
     const keyMeta = {
-      delivery: buildKeyStyle('Project Delivery', '#FACC15'),
-      training: buildKeyStyle('Agency Training',  '#22C55E'),
-      booking:  buildKeyStyle('Appt Booking',     '#3B82F6'),
-      sourcing: buildKeyStyle('Lead Sourcing',    '#D946EF'),
-      aos:      buildKeyStyle('AOS',              '#06B6D4'),
-      sales:    buildKeyStyle('Sales Calls',      '#EF4444'),
-      college:  buildKeyStyle('College Duty',     '#D97757'),
+      delivery: buildKeyStyle('Project Delivery', '#D4A024'), // Roman Ochre Gold
+      training: buildKeyStyle('Agency Training',  '#4E8A47'), // Laurel Olive Green
+      booking:  buildKeyStyle('Appt Booking',     '#2E5E99'), // Aegean Cobalt Blue
+      sourcing: buildKeyStyle('Lead Sourcing',    '#8B3E7E'), // Tyrian Imperial Purple
+      aos:      buildKeyStyle('AOS',              '#2B7E84'), // Mediterranean Teal
+      sales:    buildKeyStyle('Sales Calls',      '#B93829'), // Pompeii Crimson
+      college:  buildKeyStyle('College Duty',     '#C85A32'), // Terracotta Clay
       none:     { name: 'Unassigned', cls: 'c-none', hex: '#888892', fg: '#FFFFFF', bd: '#555562', barBg: '#272730' }
     };
 
@@ -2949,14 +2949,14 @@
           const st = pk === 'none' ? '' : pillInlineStyle(pk);
           const cls = pk === 'none' ? 'c-none' : '';
           // Dashboard stays 100% pure project colors — NO Yellow Today highlight here!
-          cells += `<div data-doy="${doy}" style="${st}"
+          cells += `<div data-doy="${doy}" style="${st}; ${pk !== 'none' ? 'border: 1.5px solid var(--fg);' : ''}"
             class="h-7 rounded-[7px] flex items-center justify-center text-xs font-mono font-bold cursor-pointer transition ${cls} ${isSel ? 'day-multi-sel' : ''}">
             ${d}
           </div>`;
         }
-        return `<div class="s-card rounded-2xl p-2.5 space-y-1">
+        return `<div class="rounded-2xl p-2.5 space-y-1.5" style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-extrabold">${mShort[m]} 2026</span>
+            <span class="roman-serif font-extrabold text-sm">${mShort[m]} ${2026}</span>
             <button onpointerdown="event.stopPropagation()" onclick="activeM=${m}; activeD=(${m}===REAL_TODAY_M?REAL_TODAY_D:1); goScr('month');" class="font-semibold underline" style="color:var(--muted);">Open ${mShort[m]} →</button>
           </div>
           <div class="grid grid-cols-7 gap-1">${cells}</div>
