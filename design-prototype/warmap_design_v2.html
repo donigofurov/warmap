@@ -749,15 +749,19 @@
         </div>
       </section>
 
-      <!-- WARMAP TOP BAR: Tactile Squircle Monogram + Personal Greeting on Left, Brand + Appearance Switch on Right -->
-      <div class="flex items-center justify-between px-1 shrink-0">
+      <!-- WARMAP TOP BAR (v2 Step 1 — Option A: Roman Wax-Seal Monogram & Comic-Ink Frame) -->
+      <div class="rounded-2xl px-2.5 py-2 flex items-center justify-between shrink-0"
+           style="background: var(--paper); border: 2px solid var(--fg); box-shadow: 2px 3px 0px var(--fg);">
         <button onclick="snapAccountDrawer(true)" class="flex items-center gap-2 text-left transition active:scale-95 min-w-0" title="Open Panel">
-          <span id="top-avatar-btn" class="w-7 h-7 rounded-lg s-card font-mono text-xs font-extrabold flex items-center justify-center shrink-0">AG</span>
-          <span id="top-greet-lbl" class="text-xs font-bold tracking-tight truncate max-w-[190px]">Good afternoon, Aziz</span>
+          <span id="top-avatar-btn" class="w-7 h-7 rounded-full roman-serif text-xs font-extrabold flex items-center justify-center shrink-0 text-white"
+                style="background: #C85A32; border: 1.8px solid var(--fg);">AG</span>
+          <span id="top-greet-lbl" class="roman-serif text-sm font-extrabold tracking-tight truncate max-w-[165px]">Good afternoon, Aziz</span>
         </button>
         <div class="flex items-center gap-2 shrink-0">
-          <span class="text-sm font-extrabold tracking-tight">warmap<span style="color:#EF4444;">.</span></span>
-          <button id="top-theme-btn" onclick="cycleThemeMode()" class="s-card px-2.5 h-8 rounded-full text-xs font-mono font-bold flex items-center justify-center gap-1 transition active:scale-90" title="Cycle Auto / Light / Dark">◐ Auto</button>
+          <span class="roman-serif text-sm font-extrabold tracking-tight">warmap<span style="color:#C85A32;">.</span></span>
+          <button id="top-theme-btn" onclick="cycleThemeMode()"
+                  class="px-2.5 h-7 rounded-full text-xs font-mono font-bold flex items-center justify-center gap-1 transition active:scale-90"
+                  style="background: var(--surface); border: 1.5px solid var(--fg);" title="Cycle Auto / Light / Dark">◐ Auto</button>
         </div>
       </div>
 
