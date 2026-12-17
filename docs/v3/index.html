@@ -91,6 +91,22 @@
     .crest-cartoon-anim {
       animation: crestFloat 3.2s ease-in-out infinite;
     }
+    @keyframes helmetPlumeSway {
+      0%, 100% { transform: rotate(0deg) translateY(0px); }
+      50%      { transform: rotate(-3.5deg) translateY(-0.6px); }
+    }
+    @keyframes helmetBob {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-1px); }
+    }
+    .roman-helmet-anim {
+      animation: helmetBob 3.2s ease-in-out infinite;
+      transform-origin: center;
+    }
+    .roman-helmet-plume {
+      animation: helmetPlumeSway 2.6s ease-in-out infinite;
+      transform-origin: 14px 12px;
+    }
     /* iPhone Left & Right Screen-Edge Swipe Zones */
     .screen-edge-zone {
       position: absolute;
@@ -538,7 +554,16 @@
         <div class="space-y-5">
           <!-- Brand Bar inside Panel -->
           <div class="flex items-center justify-between">
-            <span class="roman-serif text-base font-bold tracking-tight">warmap<span style="color:#C85A32;">.</span></span>
+            <div class="flex items-center gap-1.5">
+              <svg viewBox="0 0 32 32" class="w-6 h-6 roman-helmet-anim shrink-0" fill="none">
+                <path class="roman-helmet-plume" d="M8 9 C11 3, 21 3, 25 10 L22 13 C19 8, 12 8, 9 12 Z" fill="#6B7280" stroke="var(--fg)" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M9 15 C9 9.5, 22 9.5, 22 15 L23 23 L18.5 23 L17.5 18.5 L15.5 21 L13.5 18.5 L12.5 23 L8 23 Z" fill="#9CA3AF" stroke="var(--fg)" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M10 15.5 L14 16.5 L13.5 18 L9.5 17 Z" fill="#1E1D1A"/>
+                <path d="M21 15.5 L17 16.5 L17.5 18 L21.5 17 Z" fill="#1E1D1A"/>
+                <path d="M11 12.5 Q15.5 10.5 20 12.5" stroke="#E5E7EB" stroke-width="1.1" stroke-linecap="round" opacity="0.75"/>
+              </svg>
+              <span class="roman-serif text-base font-bold tracking-tight">warmap<span style="color:#C85A32;">.</span></span>
+            </div>
             <span class="font-mono px-2 py-0.5 rounded-md font-bold" style="background:var(--paper); border:1.5px solid var(--fg); color:var(--fg);">2026 · Q4</span>
           </div>
 
@@ -806,7 +831,16 @@
           <span id="top-greet-lbl" class="roman-serif text-sm font-extrabold tracking-tight truncate max-w-[165px]">Good afternoon, Aziz</span>
         </button>
         <div class="flex items-center gap-2 shrink-0">
-          <span class="roman-serif text-sm font-extrabold tracking-tight">warmap<span style="color:#C85A32;">.</span></span>
+          <div class="flex items-center gap-1" title="warmap. Centurion Crest">
+            <svg viewBox="0 0 32 32" class="w-6 h-6 roman-helmet-anim shrink-0" fill="none">
+              <path class="roman-helmet-plume" d="M8 9 C11 3, 21 3, 25 10 L22 13 C19 8, 12 8, 9 12 Z" fill="#6B7280" stroke="var(--fg)" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M9 15 C9 9.5, 22 9.5, 22 15 L23 23 L18.5 23 L17.5 18.5 L15.5 21 L13.5 18.5 L12.5 23 L8 23 Z" fill="#9CA3AF" stroke="var(--fg)" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M10 15.5 L14 16.5 L13.5 18 L9.5 17 Z" fill="#1E1D1A"/>
+              <path d="M21 15.5 L17 16.5 L17.5 18 L21.5 17 Z" fill="#1E1D1A"/>
+              <path d="M11 12.5 Q15.5 10.5 20 12.5" stroke="#E5E7EB" stroke-width="1.1" stroke-linecap="round" opacity="0.75"/>
+            </svg>
+            <span class="roman-serif text-sm font-extrabold tracking-tight">warmap<span style="color:#C85A32;">.</span></span>
+          </div>
           <button id="top-theme-btn" onclick="cycleThemeMode()"
                   class="px-2.5 h-7 rounded-full text-xs font-mono font-bold flex items-center justify-center gap-1 transition active:scale-90"
                   style="background: var(--surface); border: 1.5px solid var(--fg);" title="Cycle Auto / Light / Dark">◐ Auto</button>
