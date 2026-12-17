@@ -205,9 +205,8 @@
       box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.22), 2px 3px 0px #1F1914;
     }
     .th-dark .month-sam-yellow {
-      background: linear-gradient(180deg, #D9A226 0%, #B48014 100%) !important;
-      color: #FFFFFF !important;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+      background: linear-gradient(180deg, #E2B136 0%, #BA8818 100%) !important;
+      color: #12100E !important;
       border: 2px solid #F2E9D8 !important;
       box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.28), 2px 3px 0px #F2E9D8;
     }
@@ -1119,7 +1118,7 @@
     function buildKeyStyle(name, hex) {
       const { r, g, b } = hexToRgb(hex);
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      const fg = lum > 205 ? '#141416' : '#FFFFFF';
+      const fg = '#141416';
       const bd = rgbToHex(r * 0.72, g * 0.72, b * 0.72);
       const barBg = rgbToHex(18 + r * 0.24, 18 + g * 0.24, 24 + b * 0.24);
       return { name, hex, fg, bd, barBg };
@@ -2997,7 +2996,7 @@
           // Dashboard stays 100% pure project colors — NO Yellow Today highlight here!
           const shadeStyle = pk === 'none'
             ? ''
-            : 'border: 1.8px solid var(--fg); background-image: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.18) 100%); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.24), 1px 2px 0px var(--fg); text-shadow: 0 1px 1px rgba(0,0,0,0.32);';
+            : 'border: 1.8px solid var(--fg); background-image: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(0,0,0,0.12) 100%); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.24), 1px 2px 0px var(--fg); text-shadow: 0 1px 0 rgba(255,255,255,0.24);';
           cells += `<div data-doy="${doy}" style="${st}; ${shadeStyle}"
             class="h-7 rounded-[7px] flex items-center justify-center text-[13px] font-mono font-extrabold leading-none cursor-pointer transition ${cls} ${isSel ? 'day-multi-sel' : ''}">
             ${d}
