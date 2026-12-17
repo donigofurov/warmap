@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>warmap. — Documentary Intro (v3)</title>
+  <title>warmap. — Strategic Briefing Intro (v3)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
@@ -36,16 +36,16 @@
     .doc-type  { font-family: "Courier Prime", "Courier New", monospace; }
 
     .doc-grain-overlay {
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.2'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.22'/%3E%3C/svg%3E");
       mix-blend-mode: multiply;
       pointer-events: none;
     }
     .doc-vignette {
-      background: radial-gradient(circle at 50% 44%, transparent 36%, rgba(30, 29, 26, 0.36) 100%);
+      background: radial-gradient(circle at 50% 45%, transparent 34%, rgba(30, 29, 26, 0.38) 100%);
       pointer-events: none;
     }
     .doc-tape {
-      background: rgba(232, 219, 185, 0.84);
+      background: rgba(232, 219, 185, 0.86);
       border-left: 1px dashed rgba(107, 94, 76, 0.35);
       border-right: 1px dashed rgba(107, 94, 76, 0.35);
       box-shadow: 0 1px 2px rgba(30, 29, 26, 0.16);
@@ -68,14 +68,14 @@
       transform-origin: left center;
       z-index: -1;
       border-radius: 2px;
-      animation: docHighlighterSwipe 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+      animation: docHighlighterSwipe 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--hl-delay, 0.5s) forwards;
     }
     @keyframes docHighlighterSwipe {
       0%   { transform: scaleX(0) rotate(-0.8deg); }
       100% { transform: scaleX(1) rotate(-0.8deg); }
     }
     @keyframes docStrokeDraw {
-      0%   { stroke-dashoffset: 240; }
+      0%   { stroke-dashoffset: 300; }
       100% { stroke-dashoffset: 0; }
     }
     @keyframes docCardDrop {
@@ -83,7 +83,7 @@
       100% { opacity: 1; transform: translateY(0) rotate(var(--doc-rot, -1deg)) scale(1); }
     }
     @keyframes docStampSlam {
-      0%   { opacity: 0; transform: scale(1.45) rotate(-8deg); }
+      0%   { opacity: 0; transform: scale(1.48) rotate(-8deg); }
       70%  { opacity: 1; transform: scale(0.96) rotate(-4deg); }
       100% { opacity: 1; transform: scale(1) rotate(-4deg); }
     }
@@ -92,26 +92,31 @@
       100% { opacity: 0; transform: scale(1.02); }
     }
     .doc-route-draw {
-      stroke-dasharray: 240;
-      stroke-dashoffset: 240;
-      animation: docStrokeDraw 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+      stroke-dasharray: 300;
+      stroke-dashoffset: 300;
+      animation: docStrokeDraw 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+    }
+    .doc-x-draw {
+      stroke-dasharray: 60;
+      stroke-dashoffset: 60;
+      animation: docStrokeDraw 0.35s ease 0.2s forwards;
     }
     .doc-oval-draw {
       stroke-dasharray: 180;
       stroke-dashoffset: 180;
-      animation: docStrokeDraw 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.85s forwards;
+      animation: docStrokeDraw 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
     }
     .doc-cutout-in {
       opacity: 0;
-      animation: docCardDrop 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+      animation: docCardDrop 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
     }
     .doc-dossier-in {
       opacity: 0;
-      animation: docCardDrop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.32s forwards;
+      animation: docCardDrop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.38s forwards;
     }
     .doc-stamp-in {
       opacity: 0;
-      animation: docStampSlam 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.72s forwards;
+      animation: docStampSlam 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.78s forwards;
     }
     .intro-exiting {
       animation: docFadeExit 0.32s ease forwards;
@@ -123,12 +128,20 @@
     <main id="intro-stage" onclick="enterApp()"
           class="phone-locked rounded-[44px] shadow-2xl flex flex-col items-center justify-between p-6 pt-9 pb-8 cursor-pointer select-none">
 
-      <!-- Cartographic Slate Ocean & Lat/Long Grid Backdrop -->
+      <!-- Greco-Roman Tactical War-Room Map Backdrop -->
       <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
-        <path d="M-20 560 C70 530, 120 605, 195 585 C270 565, 325 630, 415 595 L415 865 L-20 865 Z"
-              fill="#5A6E7A" opacity="0.22" />
-        <path d="M-20 560 C70 530, 120 605, 195 585 C270 565, 325 630, 415 595"
-              fill="none" stroke="#1E1D1A" stroke-width="1.4" stroke-opacity="0.35" />
+        <!-- Slate Aegean/Mediterranean Water Mass -->
+        <path d="M-20 585 C55 552, 115 628, 195 595 C265 566, 330 635, 415 602 L415 865 L-20 865 Z"
+              fill="#5A6E7A" opacity="0.24" />
+        <path d="M-20 585 C55 552, 115 628, 195 595 C265 566, 330 635, 415 602"
+              fill="none" stroke="#1E1D1A" stroke-width="1.5" stroke-opacity="0.38" />
+        <!-- Top-Right Peninsula Contour -->
+        <path d="M265 -10 C275 45, 325 78, 395 62 L395 -10 Z"
+              fill="#5A6E7A" opacity="0.16" />
+        <path d="M265 -10 C275 45, 325 78, 395 62"
+              fill="none" stroke="#1E1D1A" stroke-width="1.1" stroke-opacity="0.28" />
+
+        <!-- Subtle Lat/Long Strategy Grid -->
         <g stroke="#6B5E4C" stroke-width="0.7" stroke-opacity="0.24" stroke-dasharray="3 4">
           <line x1="0" y1="140" x2="390" y2="140" />
           <line x1="0" y1="300" x2="390" y2="300" />
@@ -137,29 +150,34 @@
           <line x1="200" y1="0" x2="200" y2="844" />
           <line x1="305" y1="0" x2="305" y2="844" />
         </g>
-        <!-- Animated Hand-Drawn Ink Route -->
+
+        <!-- Hand-Drawn War Route: From OLD SELF (Red X) -> Advancing to EVOLVING SELF -->
+        <g transform="translate(56, 178)">
+          <path class="doc-x-draw" d="M-8 -8 L8 8 M8 -8 L-8 8" stroke="#A8322D" stroke-width="2.6" stroke-linecap="round" />
+          <text x="14" y="4" font-family="Courier Prime, monospace" font-size="9" font-weight="700" fill="#A8322D" letter-spacing="1">OLD SELF</text>
+        </g>
         <path class="doc-route-draw"
-              d="M78 242 C125 220, 170 295, 232 270 C280 250, 295 322, 245 362"
-              fill="none" stroke="#1E1D1A" stroke-width="2" stroke-linecap="round" />
-        <circle cx="78" cy="242" r="4" fill="#A8322D" />
+              d="M62 192 C98 242, 168 232, 222 276 C268 312, 294 352, 272 390"
+              fill="none" stroke="#1E1D1A" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" />
+        <polygon points="272,395 266,383 278,385" fill="#1E1D1A" opacity="0.82" />
       </svg>
 
       <!-- Global Paper Grain & Dark-Sepia Vignette -->
       <div class="absolute inset-0 doc-grain-overlay"></div>
       <div class="absolute inset-0 doc-vignette"></div>
 
-      <!-- Top Documentary Year & Theater Coordinates -->
+      <!-- Top Greco-Roman Campaign Header -->
       <div class="relative z-10 w-full flex items-center justify-between doc-type text-[11px] tracking-wider" style="color:#6B5E4C;">
-        <span><span id="intro-year-mark" class="doc-highlight-swipe font-bold px-1" style="color:#1E1D1A;">2026</span> · <span id="intro-mon-short">DEC</span></span>
-        <span>41.3°N 69.2°E · ACTIVE</span>
+        <span><span id="intro-year-mark" class="doc-highlight-swipe font-bold px-1" style="--hl-delay:0.4s; color:#1E1D1A;">2026</span> · <span id="intro-mon-short">DEC</span></span>
+        <span>BELLUM INTERNUM · ACTIVE</span>
       </div>
 
       <!-- Center 2.5D Collage Stack -->
-      <div class="relative z-10 w-full max-w-[310px] flex flex-col items-center space-y-5 my-auto">
+      <div class="relative z-10 w-full max-w-[316px] flex flex-col items-center space-y-4 my-auto">
 
-        <!-- Tilted Archival Calendar Cutout -->
-        <div class="doc-cutout-in relative self-start ml-2 p-2.5 w-44"
-             style="--doc-rot:-2.4deg; background:#F4EFE2; border:1px solid #1E1D1A; box-shadow:3px 4px 0px rgba(30,29,26,0.26);">
+        <!-- Tilted Cutout 1: Tactical Calendar + 4-Tier Campaign Chain (Year -> Month -> Week -> 30m) -->
+        <div class="doc-cutout-in relative self-end mr-1 p-2.5 w-52"
+             style="--doc-rot:-2.2deg; background:#F4EFE2; border:1px solid #1E1D1A; box-shadow:3px 4px 0px rgba(30,29,26,0.26);">
           <div class="doc-tape absolute -top-2 left-1/2 -translate-x-1/2 w-12 h-3.5" style="transform:translateX(-50%) rotate(1.5deg);"></div>
           <div class="flex items-center justify-between doc-type text-[10px] font-bold pb-1 mb-1" style="border-bottom:1px solid rgba(30,29,26,0.25); color:#6B5E4C;">
             <span id="intro-cal-month">DECEMBER</span>
@@ -176,37 +194,54 @@
             </span>
             <span id="cal-d-p1">18</span><span id="cal-d-p2">19</span><span id="cal-d-p3">20</span>
           </div>
+          <div class="mt-2 pt-1.5 flex items-center justify-between doc-type text-[9px] font-bold tracking-tight" style="border-top:1px dashed rgba(107,94,76,0.4); color:#6B5E4C;">
+            <span>YEAR</span><span>›</span><span>MONTH</span><span>›</span><span>WEEK</span><span>›</span><span style="color:#A8322D;">30-MIN</span>
+          </div>
         </div>
 
-        <!-- Main Pinned War-Room Dossier Card -->
+        <!-- Main Pinned War-Room Dossier Card (Ancient Greek-Roman Strategy + Inner War) -->
         <div class="doc-dossier-in relative w-full p-5 text-left"
-             style="--doc-rot:0.9deg; background-color:#F4EFE2; background-image:repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(107,94,76,0.13) 23px, rgba(107,94,76,0.13) 24px); border:1.5px solid #1E1D1A; box-shadow:4px 5px 0px rgba(30,29,26,0.28);">
+             style="--doc-rot:0.8deg; background-color:#F4EFE2; background-image:repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(107,94,76,0.13) 23px, rgba(107,94,76,0.13) 24px); border:1.5px solid #1E1D1A; box-shadow:4px 5px 0px rgba(30,29,26,0.28);">
           <div class="doc-tape absolute -top-2.5 right-5 w-14 h-4" style="transform:rotate(-3deg);"></div>
 
-          <div class="doc-stamp-in inline-block doc-type text-[10px] font-bold tracking-widest px-2 py-0.5 mb-2.5"
-               style="color:#A8322D; border:1.5px solid #A8322D;">
-            DOSSIER · DAY <span id="intro-doy">351</span>
+          <!-- Top Row: Tactical Red Campaign Stamp + Minimal Greco-Roman Laurel/Sword Seal -->
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="doc-stamp-in inline-block doc-type text-[10px] font-bold tracking-widest px-2 py-0.5"
+                 style="color:#A8322D; border:1.5px solid #A8322D;">
+              CAMPAIGN · DAY <span id="intro-doy">351</span>
+            </div>
+            <!-- Minimal Ink Gladius & Laurel Crest -->
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="#1E1D1A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.82;">
+              <path d="M14 4 L14 22" />
+              <path d="M10 18 L18 18" />
+              <path d="M7 22 C4 17, 5 11, 9 7" />
+              <path d="M21 22 C24 17, 23 11, 19 7" />
+            </svg>
           </div>
 
           <div class="doc-type text-[11px] uppercase tracking-widest mb-1" style="color:#6B5E4C;">
-            warmap<span style="color:#A8322D;">.</span> field log
+            warmap<span style="color:#A8322D;">.</span> · evolving self vs. old self
           </div>
 
-          <h1 id="intro-greet" class="doc-serif text-[26px] font-bold leading-tight tracking-tight" style="color:#1E1D1A;">
-            Good afternoon, Aziz.
+          <h1 id="intro-greet" class="doc-serif text-[25px] font-bold leading-tight tracking-tight" style="color:#1E1D1A;">
+            The war is within, Aziz.
           </h1>
 
-          <p id="intro-sub" class="doc-type text-xs leading-relaxed mt-2.5" style="color:#1E1D1A;">
-            Thu, Dec 17 · Primary focus: <span class="doc-highlight-swipe font-bold px-1">Sales Calls</span>
+          <p class="doc-serif italic text-[13px] mt-1.5" style="color:#6B5E4C;">
+            No ground is won by chance — command every year, month, week &amp; 30-min block.
+          </p>
+
+          <p id="intro-sub" class="doc-type text-xs leading-relaxed mt-3 pt-2" style="border-top:1px dashed rgba(107,94,76,0.4); color:#1E1D1A;">
+            Thu, Dec 17 · Front: <span class="doc-highlight-swipe font-bold px-1" style="--hl-delay:0.85s;">Sales Calls</span>
           </p>
         </div>
       </div>
 
-      <!-- Bottom Typewriter Entry Stamp -->
+      <!-- Bottom Tactical Command Stamp -->
       <div class="relative z-10 flex items-center gap-3">
         <span class="doc-type text-[11px] font-bold tracking-widest px-4 py-1.5"
               style="background:#F4EFE2; color:#1E1D1A; border:1.5px solid #1E1D1A; box-shadow:2px 3px 0px rgba(30,29,26,0.28);">
-          [ TAP DOSSIER TO ENTER ]
+          [ DEPLOY TO THEATER → ]
         </span>
       </div>
     </main>
@@ -217,8 +252,6 @@
       const now = new Date();
       const months = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
       const dows = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-      const hr = now.getHours();
-      const greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
       const firstName = (localStorage.getItem('warmap_name') || 'Aziz Gofurov').trim().split(/\s+/)[0] || 'Aziz';
       const d = now.getDate();
       const m = now.getMonth();
@@ -232,9 +265,9 @@
       document.getElementById('intro-cal-month').textContent = months[m];
       document.getElementById('intro-cal-today').textContent = d;
       document.getElementById('intro-doy').textContent = doy;
-      document.getElementById('intro-greet').textContent = `${greet}, ${firstName}.`;
+      document.getElementById('intro-greet').textContent = `The war is within, ${firstName}.`;
       document.getElementById('intro-sub').innerHTML =
-        `${dows[now.getDay()]}, ${months[m].slice(0, 3).charAt(0) + months[m].slice(1, 3).toLowerCase()} ${d} · Primary focus: <span class="doc-highlight-swipe font-bold px-1">Sales Calls</span>`;
+        `${dows[now.getDay()]}, ${months[m].slice(0, 3).charAt(0) + months[m].slice(1, 3).toLowerCase()} ${d} · Front: <span class="doc-highlight-swipe font-bold px-1" style="--hl-delay:0.85s;">Sales Calls</span>`;
 
       const offsets = [[-3,'cal-d-m3'],[-2,'cal-d-m2'],[-1,'cal-d-m1'],[1,'cal-d-p1'],[2,'cal-d-p2'],[3,'cal-d-p3']];
       offsets.forEach(([off, id]) => {
