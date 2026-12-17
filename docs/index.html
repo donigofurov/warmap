@@ -930,15 +930,17 @@
           <!-- ==================== PAGE 2: DAILY 30m PAPER + SPOTIFY ROUNDED DATE BOX ==================== -->
           <div class="pager-screen gap-2.5">
 
-            <!-- TOP ROW: Clean Native Top-Left Return Button Only -->
+            <!-- TOP ROW: Clean Native Top-Left Return Button (Comic-Ink Pill) -->
             <div class="flex items-center justify-between shrink-0 text-xs">
-              <button onclick="goScr('month')" class="s-card px-3 py-1.5 rounded-full font-bold flex items-center gap-1 hover:opacity-80">
+              <button onclick="goScr('month')" class="px-3 py-1.5 rounded-full font-bold flex items-center gap-1 transition active:scale-95"
+                      style="background:var(--paper); border:1.5px solid var(--fg); box-shadow:1.5px 2px 0px var(--fg);">
                 <span>‹</span><span id="back-month-lbl">December</span>
               </button>
             </div>
 
-            <!-- SPOTIFY MINI-PLAYER ROUNDED-EDGE SWIPEABLE "OCT 1" BAR + LEFT/RIGHT EDGE POINTERS -->
-            <div id="day-sp-box" class="spotify-box shrink-0 shadow-md" style="background:#4A3D14; color:#FFFFFF;">
+            <!-- SPOTIFY MINI-PLAYER ROUNDED-EDGE SWIPEABLE DATE BAR (Comic-Ink Framed!) -->
+            <div id="day-sp-box" class="spotify-box shrink-0"
+                 style="background:#4A3D14; color:#FFFFFF; border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
               <button onpointerdown="event.stopPropagation()" onclick="stepDayBtn(-1)"
                 class="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full flex items-center justify-center text-base font-bold transition hover:bg-white/20 active:scale-90"
                 style="background:rgba(255,255,255,0.12); color:#FFFFFF;" title="Previous Day">‹</button>
@@ -957,10 +959,12 @@
               </div>
             </div>
 
-            <!-- Continuous Full-Day 30-Minute Schedule (With Month-Tasks Bridge at Top for Night-Before Increment Planning!) -->
-            <div class="paper-sheet rounded-2xl p-2.5 flex-1 min-h-0 flex flex-col gap-1.5 relative overflow-hidden">
-              <!-- Night-Before Bridge: Shows this date's Month Sheet Tasks so you can 1-tap drop them into 30m increments! -->
-              <div id="daily-month-bridge" class="rounded-xl px-2.5 py-1.5 text-xs shrink-0 space-y-1" style="background:rgba(250,204,21,0.14); border:1px solid rgba(250,204,21,0.45);"></div>
+            <!-- Continuous Full-Day 30-Minute Schedule (Parchment Scroll + Draggable Month Chips) -->
+            <div class="rounded-2xl p-2.5 flex-1 min-h-0 flex flex-col gap-1.5 relative overflow-hidden"
+                 style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
+              <!-- Night-Before Bridge: Shows this date's Month Sheet Tasks so you can hold & drag into 30m! -->
+              <div id="daily-month-bridge" class="rounded-xl px-2.5 py-1.5 text-xs shrink-0 space-y-1"
+                   style="background:rgba(212,160,36,0.16); border:1.5px solid var(--roman-gold);"></div>
 
               <div class="flex items-center justify-between px-1 text-xs shrink-0" style="color:var(--muted);">
                 <span class="font-semibold">30-Min Increments · Tap time to roll</span>
@@ -979,14 +983,16 @@
               </div>
             </div>
 
-            <!-- Pinned End-of-Day Rating Scorecard (Slider-Free: Tap Number to Type!) -->
-            <div class="s-card rounded-2xl p-2.5 space-y-1.5 text-xs shrink-0">
+            <!-- Pinned End-of-Day Rating Scorecard (Roman Comic-Ink + Gold-Leaf MEAN Box) -->
+            <div class="rounded-2xl p-2.5 space-y-1.5 text-xs shrink-0"
+                 style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
               <div class="flex items-center justify-between px-0.5">
-                <span class="font-extrabold">End-of-Day Rating</span>
+                <span class="roman-serif font-extrabold text-sm">End-of-Day Rating</span>
                 <span style="color:var(--muted);">Tap % to type</span>
               </div>
               <div class="grid grid-cols-3 gap-2 text-center">
-                <label class="num-box rounded-xl py-2 px-1.5 cursor-text flex flex-col items-center justify-center">
+                <label class="num-box rounded-xl py-2 px-1.5 cursor-text flex flex-col items-center justify-center"
+                       style="border:1.5px solid var(--fg);">
                   <span style="color:var(--muted);" class="font-semibold">FOCUS</span>
                   <div class="inline-flex items-center justify-center font-mono font-extrabold text-base mt-0.5">
                     <input id="df-input" type="number" inputmode="numeric" min="0" max="100" value="82"
@@ -997,7 +1003,8 @@
                   </div>
                 </label>
 
-                <label class="num-box rounded-xl py-2 px-1.5 cursor-text flex flex-col items-center justify-center">
+                <label class="num-box rounded-xl py-2 px-1.5 cursor-text flex flex-col items-center justify-center"
+                       style="border:1.5px solid var(--fg);">
                   <span style="color:var(--muted);" class="font-semibold">OUTPUT</span>
                   <div class="inline-flex items-center justify-center font-mono font-extrabold text-base mt-0.5">
                     <input id="do-input" type="number" inputmode="numeric" min="0" max="100" value="88"
@@ -1009,8 +1016,8 @@
                 </label>
 
                 <div class="rounded-xl py-2 px-1.5 flex flex-col items-center justify-center"
-                     style="background:rgba(250, 204, 21, 0.20); border:1.5px solid #EAB308;">
-                  <span class="font-bold" style="color:#FACC15;">MEAN</span>
+                     style="background:#F3C94C; color:#1F1914; border:2px solid var(--fg); box-shadow:2px 2px 0px var(--fg);">
+                  <span class="font-extrabold">MEAN</span>
                   <strong id="dmean-val" class="font-mono text-base font-extrabold mt-0.5">85.0%</strong>
                 </div>
               </div>
@@ -2908,15 +2915,15 @@
       return `
         <div class="flex items-center gap-3 min-w-0">
           <div class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0"
-               style="background:${meta.hex}; color:${meta.fg || '#FFFFFF'};">
+               style="background:${meta.hex}; color:${meta.fg || '#FFFFFF'}; border:1.5px solid rgba(255,255,255,0.65);">
             ${d}
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <span class="text-lg font-extrabold tracking-tight leading-none">${mShort[m]} ${d}</span>
+              <span class="roman-serif text-lg font-extrabold tracking-tight leading-none">${mShort[m]} ${d}</span>
               ${isToday ? `<span class="text-sm leading-none" title="Today">★</span>` : ''}
             </div>
-            <div class="text-xs truncate mt-1" style="color:rgba(255,255,255,0.75);">${dow} · ${meta.name}</div>
+            <div class="text-xs truncate mt-1" style="color:rgba(255,255,255,0.78);">${dow} · ${meta.name}</div>
           </div>
         </div>
         <span class="px-2.5 py-1 rounded-full text-xs font-mono shrink-0" style="background:rgba(255,255,255,0.14);">
