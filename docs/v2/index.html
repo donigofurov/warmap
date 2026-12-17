@@ -186,18 +186,18 @@
       z-index: 5;
       font-weight: 900;
     }
-    /* Sam Ovens Month-Only Yellow Current Day Highlight (Solid Bright Highlighter Fill!) */
+    /* Sam Ovens Month-Only Yellow Current Day Highlight (Gold-Leaf Roman Comic Style!) */
     .month-sam-yellow {
-      background: #FEF08A !important;
-      color: #111115 !important;
-      border: 2.5px solid #CA8A04 !important;
-      box-shadow: 0 4px 14px rgba(234, 179, 8, 0.25);
+      background: #F3C94C !important;
+      color: #1F1914 !important;
+      border: 2px solid #1F1914 !important;
+      box-shadow: 2px 2px 0px #1F1914;
     }
     .th-dark .month-sam-yellow {
-      background: #FACC15 !important;
-      color: #111115 !important;
-      border: 2.5px solid #FEF08A !important;
-      box-shadow: 0 4px 16px rgba(250, 204, 21, 0.32);
+      background: #D4A024 !important;
+      color: #12100E !important;
+      border: 2px solid #F2E9D8 !important;
+      box-shadow: 2px 2px 0px #F2E9D8;
     }
     /* iPhone Photos Multi-Day Selection Ring */
     .day-multi-sel {
@@ -829,22 +829,25 @@
             <!-- Calendar Layer stretches 100% of screen height when drawer is hidden! -->
             <div id="month-cal-layer" class="flex-1 min-h-0 flex flex-col gap-2">
               <div class="flex items-center justify-between text-xs shrink-0">
-                <button onclick="goScr('dash')" class="s-card px-3 py-1.5 rounded-full font-bold flex items-center gap-1">
+                <button onclick="goScr('dash')" class="px-3 py-1.5 rounded-full font-bold flex items-center gap-1 transition active:scale-95"
+                        style="background:var(--paper); border:1.5px solid var(--fg); box-shadow:1.5px 2px 0px var(--fg);">
                   <span>‹</span><span>Dashboard</span>
                 </button>
-                <button onclick="openMonthObjectivesPeek()" class="s-card px-3 py-1.5 rounded-full font-bold text-xs">
+                <button onclick="openMonthObjectivesPeek()" class="px-3 py-1.5 rounded-full font-bold text-xs transition active:scale-95"
+                        style="background:var(--paper); border:1.5px solid var(--fg); box-shadow:1.5px 2px 0px var(--fg);">
                   Main Objectives
                 </button>
               </div>
 
-              <!-- SPOTIFY-STYLE ROUNDED SWIPEABLE MONTH BOX + LEFT/RIGHT EDGE POINTERS -->
-              <div id="month-sp-box" class="spotify-box s-card shrink-0">
+              <!-- SPOTIFY-STYLE ROUNDED SWIPEABLE MONTH BOX (Comic-Ink Framed!) -->
+              <div id="month-sp-box" class="spotify-box shrink-0"
+                   style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
                 <button onpointerdown="event.stopPropagation()" onclick="stepMonthBtn(-1)"
                   class="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full flex items-center justify-center text-base font-bold transition active:scale-90"
-                  style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" title="Previous Month">‹</button>
+                  style="background:var(--surface); border:1.5px solid var(--fg); color:var(--fg);" title="Previous Month">‹</button>
                 <button onpointerdown="event.stopPropagation()" onclick="stepMonthBtn(1)"
                   class="absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full flex items-center justify-center text-base font-bold transition active:scale-90"
-                  style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" title="Next Month">›</button>
+                  style="background:var(--surface); border:1.5px solid var(--fg); color:var(--fg);" title="Next Month">›</button>
 
                 <div id="month-sp-track" class="sp-track" style="transform: translateX(-33.3333%);">
                   <div id="m-slide-prev" class="sp-slide px-10 py-2 flex items-center justify-between"></div>
@@ -865,7 +868,8 @@
             <div id="month-dim-scrim" class="absolute inset-0 z-20 rounded-2xl" onclick="snapMonthSheet(1)"></div>
 
             <!-- 3-STATE MONTH TASKS & OBJECTIVES SHEET: 0 = Hidden (105%) | 1 = Peek (50%) | 2 = Full (0px) -->
-            <div id="month-tasks-drawer" class="s-card rounded-2xl px-2.5 pb-3 pt-1 flex flex-col justify-between text-xs" style="top: 700px;">
+            <div id="month-tasks-drawer" class="rounded-2xl px-2.5 pb-3 pt-1 flex flex-col justify-between text-xs"
+                 style="top: 700px; background:var(--paper); border:2px solid var(--fg); box-shadow:0 -8px 26px rgba(0,0,0,0.35);">
               <!-- Top Edge Drag Handle + Header -->
               <div id="month-sheet-grab" class="sheet-grab-bar shrink-0">
                 <div class="w-full flex justify-center py-1">
@@ -2926,10 +2930,10 @@
       for (let d = 1; d <= mDays[m]; d++) if (prioMap[`${m}-${d}`]) cnt++;
       return `
         <div>
-          <div class="text-xl font-extrabold tracking-tight leading-none">${mFull[m]}</div>
+          <div class="roman-serif text-xl font-extrabold tracking-tight leading-none">${mFull[m]}</div>
           <div class="text-xs mt-0.5" style="color:var(--muted);">2026 · ${cnt} priority days mapped</div>
         </div>
-        <span class="text-xs font-mono" style="color:var(--muted);">${mShort[m]}</span>
+        <span class="text-xs font-mono font-bold" style="color:var(--muted);">${mShort[m]}</span>
       `;
     }
 
@@ -3023,16 +3027,16 @@
         const previews = headlineTasksOf(activeM, d);
         const isSel = d === activeD && monthSheetState > 0;
         const isYellowToday = (activeM === REAL_TODAY_M && d === REAL_TODAY_D);
-        const borderStyle = pk !== 'none' ? `border: 2px solid ${keyMeta[pk].hex};` : `border: 1.5px solid var(--bd);`;
+        const borderStyle = isYellowToday ? '' : `border: 1.5px solid var(--fg);`;
         const lines = previews.map(x => `
           <div class="truncate text-xs leading-tight ${x.done ? (isYellowToday ? 'line-through opacity-55' : 'line-through opacity-45') : 'font-semibold'}">${x.text}</div>
         `).join('');
 
-        sq += `<div onclick="selectMonthDay(${d})" style="${borderStyle}"
-          class="h-full rounded-[13px] p-1.5 flex flex-col justify-start gap-1 cursor-pointer s-card overflow-hidden transition ${isYellowToday ? 'month-sam-yellow' : ''} ${isSel ? 'today-outline' : ''}">
+        sq += `<div onclick="selectMonthDay(${d})" style="${borderStyle}; ${isYellowToday ? '' : 'background:var(--paper);'}"
+          class="h-full rounded-[13px] p-1.5 flex flex-col justify-start gap-1 cursor-pointer overflow-hidden transition ${isYellowToday ? 'month-sam-yellow' : ''} ${isSel ? 'today-outline' : ''}">
           <div class="flex items-center justify-between leading-none shrink-0">
             <span class="text-xs font-extrabold">${d}</span>
-            ${pk !== 'none' ? `<span class="w-2.5 h-2.5 rounded-full" style="background:${keyMeta[pk].hex}; border:1px solid rgba(0,0,0,0.28);"></span>` : ''}
+            ${pk !== 'none' ? `<span class="w-2.5 h-2.5 rounded-full" style="background:${keyMeta[pk].hex}; border:1px solid var(--fg);"></span>` : ''}
           </div>
           <div class="space-y-0.5 overflow-hidden">${lines}</div>
         </div>`;
