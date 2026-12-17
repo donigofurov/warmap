@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>warmap. — Strategic Briefing Intro (v3)</title>
+  <title>warmap. — Battle Theater Intro (v3)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
@@ -41,14 +41,8 @@
       pointer-events: none;
     }
     .doc-vignette {
-      background: radial-gradient(circle at 50% 45%, transparent 34%, rgba(30, 29, 26, 0.38) 100%);
+      background: radial-gradient(circle at 50% 48%, transparent 32%, rgba(30, 29, 26, 0.40) 100%);
       pointer-events: none;
-    }
-    .doc-tape {
-      background: rgba(232, 219, 185, 0.86);
-      border-left: 1px dashed rgba(107, 94, 76, 0.35);
-      border-right: 1px dashed rgba(107, 94, 76, 0.35);
-      box-shadow: 0 1px 2px rgba(30, 29, 26, 0.16);
     }
     .doc-highlight-swipe {
       position: relative;
@@ -68,214 +62,267 @@
       transform-origin: left center;
       z-index: -1;
       border-radius: 2px;
-      animation: docHighlighterSwipe 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--hl-delay, 0.5s) forwards;
+      animation: docHighlighterSwipe 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--hl-delay, 0.35s) forwards;
     }
     @keyframes docHighlighterSwipe {
       0%   { transform: scaleX(0) rotate(-0.8deg); }
       100% { transform: scaleX(1) rotate(-0.8deg); }
     }
-    @keyframes docStrokeDraw {
-      0%   { stroke-dashoffset: 300; }
+
+    /* === VOX DOCUMENTARY WAR-MAP CHOREOGRAPHY === */
+    @keyframes voxCameraPan {
+      0%   { transform: scale(1.06) translateY(10px); }
+      100% { transform: scale(1.0) translateY(0px); }
+    }
+    @keyframes strokeReveal {
+      0%   { stroke-dashoffset: 320; }
       100% { stroke-dashoffset: 0; }
     }
-    @keyframes docCardDrop {
-      0%   { opacity: 0; transform: translateY(16px) rotate(var(--doc-rot, -1deg)) scale(0.97); }
-      100% { opacity: 1; transform: translateY(0) rotate(var(--doc-rot, -1deg)) scale(1); }
+    @keyframes arrowHeadPop {
+      0%, 75% { opacity: 0; transform: scale(0.4); }
+      100%    { opacity: 1; transform: scale(1); }
     }
-    @keyframes docStampSlam {
-      0%   { opacity: 0; transform: scale(1.48) rotate(-8deg); }
-      70%  { opacity: 1; transform: scale(0.96) rotate(-4deg); }
-      100% { opacity: 1; transform: scale(1) rotate(-4deg); }
+    /* Roman Center Cohort Advance */
+    @keyframes cohortCenterPush {
+      0%   { transform: translate(0px, 76px); opacity: 0; }
+      18%  { transform: translate(0px, 68px); opacity: 1; }
+      65%  { transform: translate(0px, 0px); opacity: 1; }
+      78%  { transform: translate(0px, -6px); }
+      100% { transform: translate(0px, -12px); opacity: 1; }
+    }
+    /* Left & Right Flanking Wings (Cannae / Pincer) */
+    @keyframes cohortLeftFlank {
+      0%   { transform: translate(-18px, 78px) rotate(0deg); opacity: 0; }
+      20%  { transform: translate(-22px, 64px) rotate(-6deg); opacity: 1; }
+      68%  { transform: translate(-26px, -4px) rotate(22deg); opacity: 1; }
+      100% { transform: translate(-12px, -36px) rotate(36deg); opacity: 1; }
+    }
+    @keyframes cohortRightFlank {
+      0%   { transform: translate(18px, 78px) rotate(0deg); opacity: 0; }
+      20%  { transform: translate(22px, 64px) rotate(6deg); opacity: 1; }
+      68%  { transform: translate(26px, -4px) rotate(-22deg); opacity: 1; }
+      100% { transform: translate(12px, -36px) rotate(-36deg); opacity: 1; }
+    }
+    /* Enemy Red Phalanx Shake & Rout */
+    @keyframes enemyHoldAndRout {
+      0%   { opacity: 0; transform: translateY(-16px); }
+      15%  { opacity: 1; transform: translateY(0px); }
+      58%  { opacity: 1; transform: translate(0px, 0px); }
+      64%  { transform: translate(-3px, -2px); }
+      70%  { transform: translate(3px, 1px); }
+      76%  { transform: translate(-2px, -4px); }
+      100% { opacity: 0.34; transform: translateY(-18px) scale(0.94); }
+    }
+    @keyframes clashFlash {
+      0%, 54% { opacity: 0; transform: scale(0.3); }
+      62%     { opacity: 1; transform: scale(1.18); }
+      78%     { opacity: 0.85; transform: scale(1); }
+      100%    { opacity: 0; transform: scale(1.25); }
+    }
+    @keyframes stampReveal {
+      0%   { opacity: 0; transform: scale(1.35) rotate(-6deg); }
+      75%  { opacity: 1; transform: scale(0.97) rotate(-2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-2deg); }
+    }
+    @keyframes titleRise {
+      0%   { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
     @keyframes docFadeExit {
       0%   { opacity: 1; transform: scale(1); }
       100% { opacity: 0; transform: scale(1.02); }
     }
-    .doc-route-draw {
+
+    .vox-camera { animation: voxCameraPan 3.0s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .vox-arrow-center {
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+      animation: strokeReveal 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.45s forwards;
+    }
+    .vox-arrow-flank {
       stroke-dasharray: 300;
       stroke-dashoffset: 300;
-      animation: docStrokeDraw 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+      animation: strokeReveal 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
     }
-    .doc-x-draw {
-      stroke-dasharray: 60;
-      stroke-dashoffset: 60;
-      animation: docStrokeDraw 0.35s ease 0.2s forwards;
+    .vox-x-mark {
+      stroke-dasharray: 70;
+      stroke-dashoffset: 70;
+      animation: strokeReveal 0.4s ease 1.95s forwards;
     }
-    .doc-oval-draw {
-      stroke-dasharray: 180;
-      stroke-dashoffset: 180;
-      animation: docStrokeDraw 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.95s forwards;
+    .vox-zone-capture {
+      stroke-dasharray: 320;
+      stroke-dashoffset: 320;
+      animation: strokeReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) 2.15s forwards;
     }
-    .doc-cutout-in {
-      opacity: 0;
-      animation: docCardDrop 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
-    }
-    .doc-dossier-in {
-      opacity: 0;
-      animation: docCardDrop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.38s forwards;
-    }
-    .doc-stamp-in {
-      opacity: 0;
-      animation: docStampSlam 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.78s forwards;
-    }
-    .intro-exiting {
-      animation: docFadeExit 0.32s ease forwards;
-    }
+    .vox-cohort-center { animation: cohortCenterPush 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .vox-cohort-left   { animation: cohortLeftFlank 2.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .vox-cohort-right  { animation: cohortRightFlank 2.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .vox-enemy-unit    { animation: enemyHoldAndRout 2.5s ease forwards; }
+    .vox-clash         { animation: clashFlash 2.3s ease forwards; transform-origin: center; }
+    .vox-head-pop      { opacity: 0; animation: arrowHeadPop 1.65s ease forwards; transform-origin: center; }
+    .vox-stamp         { opacity: 0; animation: stampReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) 2.1s forwards; }
+    .vox-title-in      { opacity: 0; animation: titleRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards; }
+    .vox-cta-in        { opacity: 0; animation: titleRise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 2.2s forwards; }
+    .intro-exiting     { animation: docFadeExit 0.3s ease forwards; }
   </style>
 </head>
 <body class="antialiased m-0 p-4 sm:p-6 flex items-center justify-center">
   <div class="w-full max-w-md mx-auto flex justify-center">
     <main id="intro-stage" onclick="enterApp()"
-          class="phone-locked rounded-[44px] shadow-2xl flex flex-col items-center justify-between p-6 pt-9 pb-8 cursor-pointer select-none">
+          class="phone-locked rounded-[44px] shadow-2xl flex flex-col items-center justify-between p-6 pt-8 pb-7 cursor-pointer select-none">
 
-      <!-- Greco-Roman Tactical War-Room Map Backdrop -->
-      <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
-        <!-- Slate Aegean/Mediterranean Water Mass -->
-        <path d="M-20 585 C55 552, 115 628, 195 595 C265 566, 330 635, 415 602 L415 865 L-20 865 Z"
-              fill="#5A6E7A" opacity="0.24" />
-        <path d="M-20 585 C55 552, 115 628, 195 595 C265 566, 330 635, 415 602"
-              fill="none" stroke="#1E1D1A" stroke-width="1.5" stroke-opacity="0.38" />
-        <!-- Top-Right Peninsula Contour -->
-        <path d="M265 -10 C275 45, 325 78, 395 62 L395 -10 Z"
+      <!-- VOX-STYLE ROMAN–GREEK DOCUMENTARY BATTLE MAP (Full-Stage Animated Choreography) -->
+      <svg class="vox-camera absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+        <!-- Slate Aegean / Mediterranean Water -->
+        <path d="M-20 635 C65 602, 130 668, 210 640 C285 614, 340 662, 415 636 L415 865 L-20 865 Z"
+              fill="#5A6E7A" opacity="0.26" />
+        <path d="M-20 635 C65 602, 130 668, 210 640 C285 614, 340 662, 415 636"
+              fill="none" stroke="#1E1D1A" stroke-width="1.4" stroke-opacity="0.38" />
+        <path d="M-20 135 C70 112, 130 158, 215 130 C305 102, 345 142, 415 122 L415 -15 L-20 -15 Z"
               fill="#5A6E7A" opacity="0.16" />
-        <path d="M265 -10 C275 45, 325 78, 395 62"
-              fill="none" stroke="#1E1D1A" stroke-width="1.1" stroke-opacity="0.28" />
 
-        <!-- Subtle Lat/Long Strategy Grid -->
-        <g stroke="#6B5E4C" stroke-width="0.7" stroke-opacity="0.24" stroke-dasharray="3 4">
-          <line x1="0" y1="140" x2="390" y2="140" />
-          <line x1="0" y1="300" x2="390" y2="300" />
-          <line x1="0" y1="460" x2="390" y2="460" />
+        <!-- Topographic Ridge Contour Lines (Battlefield High Ground) -->
+        <g fill="none" stroke="#6B5E4C" stroke-width="0.9" stroke-opacity="0.32">
+          <ellipse cx="195" cy="318" rx="135" ry="72" />
+          <ellipse cx="195" cy="318" rx="96" ry="48" />
+          <ellipse cx="195" cy="318" rx="58" ry="26" stroke-dasharray="4 3" />
+        </g>
+
+        <!-- Lat/Long War-Room Grid -->
+        <g stroke="#6B5E4C" stroke-width="0.7" stroke-opacity="0.22" stroke-dasharray="3 4">
+          <line x1="0" y1="220" x2="390" y2="220" />
+          <line x1="0" y1="420" x2="390" y2="420" />
+          <line x1="0" y1="560" x2="390" y2="560" />
           <line x1="95" y1="0" x2="95" y2="844" />
-          <line x1="200" y1="0" x2="200" y2="844" />
-          <line x1="305" y1="0" x2="305" y2="844" />
+          <line x1="195" y1="0" x2="195" y2="844" />
+          <line x1="295" y1="0" x2="295" y2="844" />
         </g>
 
-        <!-- Hand-Drawn War Route: From OLD SELF (Red X) -> Advancing to EVOLVING SELF -->
-        <g transform="translate(56, 178)">
-          <path class="doc-x-draw" d="M-8 -8 L8 8 M8 -8 L-8 8" stroke="#A8322D" stroke-width="2.6" stroke-linecap="round" />
-          <text x="14" y="4" font-family="Courier Prime, monospace" font-size="9" font-weight="700" fill="#A8322D" letter-spacing="1">OLD SELF</text>
+        <!-- Terrain Labels -->
+        <text x="26" y="212" font-family="Courier Prime, monospace" font-size="9" fill="#6B5E4C" letter-spacing="1.5">SECTOR IV · HIGH GROUND</text>
+        <text x="255" y="675" font-family="Courier Prime, monospace" font-size="9" fill="#1E1D1A" opacity="0.55" letter-spacing="1.2">MARE NOSTRUM</text>
+
+        <!-- Highlighter Yellow Territory Capture Ring (appears as enemy breaks) -->
+        <ellipse class="vox-zone-capture" cx="195" cy="312" rx="112" ry="52"
+                 fill="none" stroke="#F4D03F" stroke-width="9" stroke-opacity="0.58" stroke-linecap="round" />
+
+        <!-- Tactical Thrust & Pincer Arrows (Vox-style dashed ink paths) -->
+        <path class="vox-arrow-center" d="M195 495 L195 348"
+              fill="none" stroke="#1E1D1A" stroke-width="2.4" stroke-dasharray="6 4" stroke-linecap="round" />
+        <path class="vox-arrow-flank" d="M112 490 C78 442, 76 355, 138 308"
+              fill="none" stroke="#1E1D1A" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round" />
+        <path class="vox-arrow-flank" d="M278 490 C312 442, 314 355, 252 308"
+              fill="none" stroke="#1E1D1A" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round" />
+
+        <!-- Arrowheads -->
+        <polygon class="vox-head-pop" points="195,338 189,351 201,351" fill="#1E1D1A" />
+        <polygon class="vox-head-pop" points="145,302 132,305 140,315" fill="#1E1D1A" />
+        <polygon class="vox-head-pop" points="245,302 258,305 250,315" fill="#1E1D1A" />
+
+        <!-- ENEMY FORCE: Tactical Red Phalanx Blocks (Historia Civilis / Vox style) -->
+        <g class="vox-enemy-unit">
+          <!-- Left Enemy Phalanx -->
+          <rect x="108" y="290" width="44" height="18" fill="#A8322D" stroke="#1E1D1A" stroke-width="1.6" />
+          <line x1="108" y1="290" x2="152" y2="308" stroke="#F4EFE2" stroke-width="1.2" opacity="0.7" />
+          <!-- Center Enemy Phalanx -->
+          <rect x="166" y="284" width="58" height="22" fill="#A8322D" stroke="#1E1D1A" stroke-width="1.8" />
+          <line x1="166" y1="284" x2="224" y2="306" stroke="#F4EFE2" stroke-width="1.2" opacity="0.7" />
+          <line x1="224" y1="284" x2="166" y2="306" stroke="#F4EFE2" stroke-width="1.2" opacity="0.7" />
+          <!-- Right Enemy Phalanx -->
+          <rect x="238" y="290" width="44" height="18" fill="#A8322D" stroke="#1E1D1A" stroke-width="1.6" />
+          <line x1="238" y1="290" x2="282" y2="308" stroke="#F4EFE2" stroke-width="1.2" opacity="0.7" />
         </g>
-        <path class="doc-route-draw"
-              d="M62 192 C98 242, 168 232, 222 276 C268 312, 294 352, 272 390"
-              fill="none" stroke="#1E1D1A" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" />
-        <polygon points="272,395 266,383 278,385" fill="#1E1D1A" opacity="0.82" />
+
+        <!-- Hand-Drawn Red X Marks Over Routed Enemy Blocks -->
+        <g stroke="#A8322D" stroke-width="3" stroke-linecap="round">
+          <path class="vox-x-mark" d="M120 272 L140 292 M140 272 L120 292" />
+          <path class="vox-x-mark" d="M183 266 L207 290 M207 266 L183 290" />
+          <path class="vox-x-mark" d="M250 272 L270 292 M270 272 L250 292" />
+        </g>
+
+        <!-- YOUR ROMAN COHORT BLOCKS (Ink Charcoal + Gold-Leaf Standard) -->
+        <!-- Left Pincer Wing -->
+        <g class="vox-cohort-left" style="transform-origin: 112px 410px;">
+          <rect x="92" y="402" width="40" height="18" fill="#1E1D1A" stroke="#F4EFE2" stroke-width="1.2" />
+          <rect x="98" y="406" width="28" height="4" fill="#F4D03F" />
+        </g>
+        <!-- Center Heavy Cohort -->
+        <g class="vox-cohort-center" style="transform-origin: 195px 380px;">
+          <rect x="165" y="366" width="60" height="22" fill="#1E1D1A" stroke="#F4EFE2" stroke-width="1.4" />
+          <rect x="172" y="371" width="46" height="5" fill="#F4D03F" />
+        </g>
+        <!-- Right Pincer Wing -->
+        <g class="vox-cohort-right" style="transform-origin: 278px 410px;">
+          <rect x="258" y="402" width="40" height="18" fill="#1E1D1A" stroke="#F4EFE2" stroke-width="1.2" />
+          <rect x="264" y="406" width="28" height="4" fill="#F4D03F" />
+        </g>
+
+        <!-- Clash Spark / Crossed Gladius Burst on Frontline Impact -->
+        <g class="vox-clash" transform="translate(195, 326)">
+          <line x1="-14" y1="-14" x2="14" y2="14" stroke="#F4D03F" stroke-width="3.2" stroke-linecap="round" />
+          <line x1="14" y1="-14" x2="-14" y2="14" stroke="#F4D03F" stroke-width="3.2" stroke-linecap="round" />
+          <circle cx="0" cy="0" r="18" fill="none" stroke="#A8322D" stroke-width="2" stroke-dasharray="4 4" />
+        </g>
       </svg>
 
       <!-- Global Paper Grain & Dark-Sepia Vignette -->
       <div class="absolute inset-0 doc-grain-overlay"></div>
       <div class="absolute inset-0 doc-vignette"></div>
 
-      <!-- Top Greco-Roman Campaign Header -->
+      <!-- Top Typewriter Coordinate Strip -->
       <div class="relative z-10 w-full flex items-center justify-between doc-type text-[11px] tracking-wider" style="color:#6B5E4C;">
-        <span><span id="intro-year-mark" class="doc-highlight-swipe font-bold px-1" style="--hl-delay:0.4s; color:#1E1D1A;">2026</span> · <span id="intro-mon-short">DEC</span></span>
-        <span>BELLUM INTERNUM · ACTIVE</span>
+        <span><span id="intro-year-mark" class="doc-highlight-swipe font-bold px-1" style="--hl-delay:0.35s; color:#1E1D1A;">2026</span> · <span id="intro-mon-short">DEC</span></span>
+        <span>41.3°N 69.2°E · BELLUM</span>
       </div>
 
-      <!-- Center 2.5D Collage Stack -->
-      <div class="relative z-10 w-full max-w-[316px] flex flex-col items-center space-y-4 my-auto">
-
-        <!-- Tilted Cutout 1: Tactical Calendar + 4-Tier Campaign Chain (Year -> Month -> Week -> 30m) -->
-        <div class="doc-cutout-in relative self-end mr-1 p-2.5 w-52"
-             style="--doc-rot:-2.2deg; background:#F4EFE2; border:1px solid #1E1D1A; box-shadow:3px 4px 0px rgba(30,29,26,0.26);">
-          <div class="doc-tape absolute -top-2 left-1/2 -translate-x-1/2 w-12 h-3.5" style="transform:translateX(-50%) rotate(1.5deg);"></div>
-          <div class="flex items-center justify-between doc-type text-[10px] font-bold pb-1 mb-1" style="border-bottom:1px solid rgba(30,29,26,0.25); color:#6B5E4C;">
-            <span id="intro-cal-month">DECEMBER</span>
-            <span id="intro-cal-year">2026</span>
-          </div>
-          <div class="grid grid-cols-7 gap-y-1 text-center doc-type text-[10px]" style="color:#1E1D1A;">
-            <span style="color:#6B5E4C;">M</span><span style="color:#6B5E4C;">T</span><span style="color:#6B5E4C;">W</span><span style="color:#6B5E4C;">T</span><span style="color:#6B5E4C;">F</span><span style="color:#6B5E4C;">S</span><span style="color:#6B5E4C;">S</span>
-            <span id="cal-d-m3">14</span><span id="cal-d-m2">15</span><span id="cal-d-m1">16</span>
-            <span class="relative font-bold" style="color:#A8322D;">
-              <span id="intro-cal-today">17</span>
-              <svg class="absolute -inset-1.5 w-[26px] h-[22px] pointer-events-none" viewBox="0 0 36 28">
-                <ellipse class="doc-oval-draw" cx="18" cy="14" rx="15" ry="11" fill="none" stroke="#F4D03F" stroke-width="3" stroke-linecap="round" transform="rotate(-6 18 14)" />
-              </svg>
-            </span>
-            <span id="cal-d-p1">18</span><span id="cal-d-p2">19</span><span id="cal-d-p3">20</span>
-          </div>
-          <div class="mt-2 pt-1.5 flex items-center justify-between doc-type text-[9px] font-bold tracking-tight" style="border-top:1px dashed rgba(107,94,76,0.4); color:#6B5E4C;">
-            <span>YEAR</span><span>›</span><span>MONTH</span><span>›</span><span>WEEK</span><span>›</span><span style="color:#A8322D;">30-MIN</span>
-          </div>
+      <!-- Minimal Stamped Title Overlay (No Mantras — Pure War Map Theater) -->
+      <div class="relative z-10 w-full flex flex-col items-center text-center mt-auto mb-6 pointer-events-none">
+        <div class="vox-stamp inline-block doc-type text-[10px] font-bold tracking-widest px-2.5 py-0.5 mb-2"
+             style="background:#F4EFE2; color:#A8322D; border:1.5px solid #A8322D; box-shadow:2px 2px 0px rgba(30,29,26,0.22);">
+          FRONT SECURED · DAY <span id="intro-doy">351</span>
         </div>
-
-        <!-- Main Pinned War-Room Dossier Card (Ancient Greek-Roman Strategy + Inner War) -->
-        <div class="doc-dossier-in relative w-full p-5 text-left"
-             style="--doc-rot:0.8deg; background-color:#F4EFE2; background-image:repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(107,94,76,0.13) 23px, rgba(107,94,76,0.13) 24px); border:1.5px solid #1E1D1A; box-shadow:4px 5px 0px rgba(30,29,26,0.28);">
-          <div class="doc-tape absolute -top-2.5 right-5 w-14 h-4" style="transform:rotate(-3deg);"></div>
-
-          <!-- Top Row: Tactical Red Campaign Stamp + Minimal Greco-Roman Laurel/Sword Seal -->
-          <div class="flex items-center justify-between mb-2.5">
-            <div class="doc-stamp-in inline-block doc-type text-[10px] font-bold tracking-widest px-2 py-0.5"
-                 style="color:#A8322D; border:1.5px solid #A8322D;">
-              CAMPAIGN · DAY <span id="intro-doy">351</span>
-            </div>
-            <!-- Minimal Ink Gladius & Laurel Crest -->
-            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="#1E1D1A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.82;">
-              <path d="M14 4 L14 22" />
-              <path d="M10 18 L18 18" />
-              <path d="M7 22 C4 17, 5 11, 9 7" />
-              <path d="M21 22 C24 17, 23 11, 19 7" />
-            </svg>
-          </div>
-
-          <div class="doc-type text-[11px] uppercase tracking-widest mb-1" style="color:#6B5E4C;">
-            warmap<span style="color:#A8322D;">.</span> · evolving self vs. old self
-          </div>
-
-          <h1 id="intro-greet" class="doc-serif text-[25px] font-bold leading-tight tracking-tight" style="color:#1E1D1A;">
-            The war is within, Aziz.
+        <div class="vox-title-in px-5 py-2.5"
+             style="background:rgba(244,239,226,0.92); border:1.5px solid #1E1D1A; box-shadow:3px 4px 0px rgba(30,29,26,0.28);">
+          <h1 class="doc-serif text-3xl font-extrabold tracking-tight leading-none" style="color:#1E1D1A;">
+            warmap<span style="color:#A8322D;">.</span>
           </h1>
-
-          <p class="doc-serif italic text-[13px] mt-1.5" style="color:#6B5E4C;">
-            No ground is won by chance — command every year, month, week &amp; 30-min block.
-          </p>
-
-          <p id="intro-sub" class="doc-type text-xs leading-relaxed mt-3 pt-2" style="border-top:1px dashed rgba(107,94,76,0.4); color:#1E1D1A;">
-            Thu, Dec 17 · Front: <span class="doc-highlight-swipe font-bold px-1" style="--hl-delay:0.85s;">Sales Calls</span>
-          </p>
+          <div class="doc-type text-[10px] tracking-widest uppercase mt-1" style="color:#6B5E4C;">
+            THEATER OF OPERATIONS
+          </div>
         </div>
       </div>
 
-      <!-- Bottom Tactical Command Stamp -->
-      <div class="relative z-10 flex items-center gap-3">
+      <!-- Bottom Rectangular Command Stamp + Replay Button -->
+      <div class="relative z-10 w-full flex items-center justify-between gap-2 vox-cta-in">
+        <button type="button" onclick="event.stopPropagation(); replayBattle();"
+                class="doc-type text-[10px] font-bold tracking-wider px-3 py-1.5"
+                style="background:#F4EFE2; color:#6B5E4C; border:1.5px solid #1E1D1A; box-shadow:2px 2px 0px rgba(30,29,26,0.22);">
+          ↻ REPLAY
+        </button>
         <span class="doc-type text-[11px] font-bold tracking-widest px-4 py-1.5"
               style="background:#F4EFE2; color:#1E1D1A; border:1.5px solid #1E1D1A; box-shadow:2px 3px 0px rgba(30,29,26,0.28);">
-          [ DEPLOY TO THEATER → ]
+          [ ENTER THEATER → ]
         </span>
       </div>
     </main>
   </div>
 
   <script>
-    (function initDocIntro() {
+    (function initVoxBattleIntro() {
       const now = new Date();
-      const months = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
-      const dows = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-      const firstName = (localStorage.getItem('warmap_name') || 'Aziz Gofurov').trim().split(/\s+/)[0] || 'Aziz';
-      const d = now.getDate();
-      const m = now.getMonth();
+      const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
       const y = now.getFullYear();
+      const m = now.getMonth();
       const start = new Date(y, 0, 0);
       const doy = Math.floor((now - start) / 86400000);
-
       document.getElementById('intro-year-mark').textContent = y;
-      document.getElementById('intro-cal-year').textContent = y;
-      document.getElementById('intro-mon-short').textContent = months[m].slice(0, 3);
-      document.getElementById('intro-cal-month').textContent = months[m];
-      document.getElementById('intro-cal-today').textContent = d;
+      document.getElementById('intro-mon-short').textContent = months[m];
       document.getElementById('intro-doy').textContent = doy;
-      document.getElementById('intro-greet').textContent = `The war is within, ${firstName}.`;
-      document.getElementById('intro-sub').innerHTML =
-        `${dows[now.getDay()]}, ${months[m].slice(0, 3).charAt(0) + months[m].slice(1, 3).toLowerCase()} ${d} · Front: <span class="doc-highlight-swipe font-bold px-1" style="--hl-delay:0.85s;">Sales Calls</span>`;
-
-      const offsets = [[-3,'cal-d-m3'],[-2,'cal-d-m2'],[-1,'cal-d-m1'],[1,'cal-d-p1'],[2,'cal-d-p2'],[3,'cal-d-p3']];
-      offsets.forEach(([off, id]) => {
-        const dt = new Date(y, m, d + off);
-        const el = document.getElementById(id);
-        if (el) el.textContent = dt.getDate();
-      });
     })();
+
+    function replayBattle() {
+      location.reload();
+    }
 
     let entered = false;
     function enterApp() {
