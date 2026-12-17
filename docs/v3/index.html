@@ -2476,9 +2476,14 @@
     function setQ(q) {
       curQ = q;
       [0,1,2,3].forEach(i => {
-        document.getElementById('q-' + i).className = i === q
-          ? 'px-2 py-0.5 rounded-full cta font-bold'
-          : 'px-2 py-0.5 rounded-full s-card';
+        const el = document.getElementById('q-' + i);
+        if (!el) return;
+        const active = (i === q);
+        el.className = active
+          ? 'px-2.5 py-0.5 rounded-full cta font-extrabold'
+          : 'px-2.5 py-0.5 rounded-full font-bold';
+        el.style.background = active ? '' : 'var(--paper)';
+        el.style.border = '1.5px solid var(--fg)';
       });
       render();
     }
