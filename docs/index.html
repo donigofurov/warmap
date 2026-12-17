@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>warmap. — Documentary Collage Prototype (v3)</title>
+  <title>warmap. — Interactive Mobile App Prototype (v3)</title>
+  <script>
+    if (!new URLSearchParams(location.search).has('entered')) {
+      const isProto = location.pathname.endsWith('warmap_design_v3.html');
+      location.replace(isProto ? './warmap_intro_v3.html' : './intro.html');
+    }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
@@ -526,98 +532,6 @@
         <span>✓</span><span id="live-sheet-push-txt">Synced to War Map 2026</span>
       </div>
 
-      <!-- Mixed-Media Documentary Collage Launch Intro (v3) -->
-      <div id="launch-welcome-curtain" onclick="dismissLaunchWelcome()"
-           class="hidden absolute inset-0 z-[85] flex flex-col items-center justify-between p-6 pt-9 pb-8 cursor-pointer overflow-hidden"
-           style="background-color:#EAE3D2; color:#1E1D1A;">
-        <!-- Cartographic Slate Ocean & Lat/Long Grid Backdrop -->
-        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
-          <!-- Desaturated Slate Ocean Corner Mass -->
-          <path d="M-20 560 C70 530, 120 605, 195 585 C270 565, 325 630, 415 595 L415 865 L-20 865 Z"
-                fill="#5A6E7A" opacity="0.22" />
-          <path d="M-20 560 C70 530, 120 605, 195 585 C270 565, 325 630, 415 595"
-                fill="none" stroke="#1E1D1A" stroke-width="1.4" stroke-opacity="0.35" />
-          <!-- Subtle Lat/Long Map Grid -->
-          <g stroke="#6B5E4C" stroke-width="0.7" stroke-opacity="0.24" stroke-dasharray="3 4">
-            <line x1="0" y1="140" x2="390" y2="140" />
-            <line x1="0" y1="300" x2="390" y2="300" />
-            <line x1="0" y1="460" x2="390" y2="460" />
-            <line x1="95" y1="0" x2="95" y2="844" />
-            <line x1="200" y1="0" x2="200" y2="844" />
-            <line x1="305" y1="0" x2="305" y2="844" />
-          </g>
-          <!-- Animated Hand-Drawn Dashed Ink Route (Documentary Stroke Reveal) -->
-          <path class="doc-route-draw"
-                d="M78 242 C125 220, 170 295, 232 270 C280 250, 295 322, 245 362"
-                fill="none" stroke="#1E1D1A" stroke-width="2" stroke-linecap="round" />
-          <circle cx="78" cy="242" r="4" fill="#A8322D" />
-        </svg>
-        <!-- Global Paper Grain & Dark-Sepia Vignette -->
-        <div class="absolute inset-0 doc-grain-overlay"></div>
-        <div class="absolute inset-0 doc-vignette"></div>
-
-        <!-- Top Documentary Year & Theater Coordinates -->
-        <div class="relative z-10 w-full flex items-center justify-between doc-type text-[11px] tracking-wider" style="color:#6B5E4C;">
-          <span><span class="doc-highlight-swipe font-bold px-1" style="color:#1E1D1A;">2026</span> · DEC</span>
-          <span id="curtain-coords-lbl">41.3°N 69.2°E · ACTIVE</span>
-        </div>
-
-        <!-- Center 2.5D Collage Stack: Tilted Calendar Cutout + Main War-Room Dossier -->
-        <div class="relative z-10 w-full max-w-[310px] flex flex-col items-center space-y-5 my-auto">
-
-          <!-- Archival Calendar Cutout (echoing 00:33 in inspo video with yellow oval circle) -->
-          <div class="doc-cutout-in relative self-start ml-2 p-2.5 w-44"
-               style="--doc-rot:-2.4deg; background:#F4EFE2; border:1px solid #1E1D1A; box-shadow:3px 4px 0px rgba(30,29,26,0.26);">
-            <div class="doc-tape absolute -top-2 left-1/2 -translate-x-1/2 w-12 h-3.5" style="transform:translateX(-50%) rotate(1.5deg);"></div>
-            <div class="flex items-center justify-between doc-type text-[10px] font-bold pb-1 mb-1" style="border-bottom:1px solid rgba(30,29,26,0.25); color:#6B5E4C;">
-              <span id="curtain-cal-month">DECEMBER</span>
-              <span>2026</span>
-            </div>
-            <div class="grid grid-cols-7 gap-y-1 text-center doc-type text-[10px]" style="color:#1E1D1A;">
-              <span style="color:#6B5E4C;">M</span><span style="color:#6B5E4C;">T</span><span style="color:#6B5E4C;">W</span><span style="color:#6B5E4C;">T</span><span style="color:#6B5E4C;">F</span><span style="color:#6B5E4C;">S</span><span style="color:#6B5E4C;">S</span>
-              <span>14</span><span>15</span><span>16</span>
-              <span class="relative font-bold" style="color:#A8322D;">
-                <span id="curtain-cal-today">17</span>
-                <svg class="absolute -inset-1.5 w-[26px] h-[22px] pointer-events-none" viewBox="0 0 36 28">
-                  <ellipse class="doc-oval-draw" cx="18" cy="14" rx="15" ry="11" fill="none" stroke="#F4D03F" stroke-width="3" stroke-linecap="round" transform="rotate(-6 18 14)" />
-                </svg>
-              </span>
-              <span>18</span><span>19</span><span>20</span>
-            </div>
-          </div>
-
-          <!-- Main Pinned War-Room Dossier Card -->
-          <div class="doc-dossier-in relative w-full p-5 text-left"
-               style="--doc-rot:0.9deg; background-color:#F4EFE2; background-image:repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(107,94,76,0.13) 23px, rgba(107,94,76,0.13) 24px); border:1.5px solid #1E1D1A; box-shadow:4px 5px 0px rgba(30,29,26,0.28);">
-            <div class="doc-tape absolute -top-2.5 right-5 w-14 h-4" style="transform:rotate(-3deg);"></div>
-
-            <!-- Tactical Red Stamp -->
-            <div class="doc-stamp-in inline-block doc-type text-[10px] font-bold tracking-widest px-2 py-0.5 mb-2.5"
-                 style="color:#A8322D; border:1.5px solid #A8322D;">
-              DOSSIER · DAY <span id="curtain-doy-num">351</span>
-            </div>
-
-            <div class="doc-type text-[11px] uppercase tracking-widest mb-1" style="color:#6B5E4C;">
-              warmap<span style="color:#A8322D;">.</span> field log
-            </div>
-
-            <h1 id="curtain-greet-txt" class="doc-serif text-[26px] font-bold leading-tight tracking-tight" style="color:#1E1D1A;">
-              Good afternoon, Aziz.
-            </h1>
-
-            <p id="curtain-sub-txt" class="doc-type text-xs leading-relaxed mt-2.5" style="color:#1E1D1A;">
-              Thu, Dec 17 · Primary focus: <span id="curtain-focus-mark" class="doc-highlight-swipe font-bold px-1">Sales Calls</span>
-            </p>
-          </div>
-        </div>
-
-        <!-- Bottom Typewriter Entry Stamp (Non-Pill Rectangular Cutout) -->
-        <div class="relative z-10 doc-type text-[11px] font-bold tracking-widest px-4 py-1.5"
-             style="background:#F4EFE2; color:#1E1D1A; border:1.5px solid #1E1D1A; box-shadow:2px 3px 0px rgba(30,29,26,0.28);">
-          [ TAP DOSSIER TO ENTER ]
-        </div>
-      </div>
-
       <!-- Bespoke warmap. Left Slide-Over Panel (Inspired by clean hierarchy, 100% warmap. squircle & monospace identity!) -->
       <div id="acct-scrim" onclick="closeAllAccountViews()"></div>
       <aside id="acct-drawer" class="p-5 pt-6 text-xs justify-between">
@@ -710,7 +624,10 @@
         <!-- Subtle Bottom Swipe Hint -->
         <div class="flex items-center justify-between pt-3 border-t" style="border-color:var(--bd); color:var(--muted);">
           <span>Swipe left to close</span>
-          <span class="font-mono">warmap. v2</span>
+          <div class="flex items-center gap-2 font-mono">
+            <button type="button" onclick="replaySeparatedIntro()" class="underline font-bold" style="color:var(--fg);">Replay Intro</button>
+            <span>· v3</span>
+          </div>
         </div>
       </aside>
 
@@ -1601,32 +1518,11 @@
       }).join('');
     }
 
-    function dismissLaunchWelcome() {
-      const c = document.getElementById('launch-welcome-curtain');
-      if (c && !c.classList.contains('hidden')) {
-        c.classList.add('curtain-hide');
-        setTimeout(() => c.classList.add('hidden'), 460);
-      }
+    function replaySeparatedIntro() {
+      const isProto = location.pathname.endsWith('warmap_design_v3.html');
+      location.href = isProto ? './warmap_intro_v3.html' : './intro.html';
     }
-
-    function maybeShowFirstOpenOfDayWelcome() {
-      syncGreetingTexts();
-      const now = new Date();
-      const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
-      let lastSeen = null;
-      try { lastSeen = localStorage.getItem('warmap_welcome_day_v3'); } catch (_) {}
-      if (lastSeen === todayKey) {
-        // Already opened earlier today -> skip welcome screen completely (0ms instant entry!)
-        return;
-      }
-      try { localStorage.setItem('warmap_welcome_day_v3', todayKey); } catch (_) {}
-      const c = document.getElementById('launch-welcome-curtain');
-      if (c) {
-        c.classList.remove('hidden', 'curtain-hide');
-        setTimeout(dismissLaunchWelcome, 3400);
-      }
-    }
-    setTimeout(maybeShowFirstOpenOfDayWelcome, 20);
+    setTimeout(syncGreetingTexts, 20);
 
     let settingsKeysEdit = false;
     let settingsKeyFormOpen = false;
