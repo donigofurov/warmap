@@ -28,9 +28,9 @@
         border: none !important;
       }
     }
-    @keyframes wallpaperBreath {
-      0%   { opacity: 0; transform: scale(1.08); }
-      18%  { opacity: 1; }
+    @keyframes wallpaperZoomOut {
+      0%   { opacity: 0; transform: scale(1.12); }
+      14%  { opacity: 1; }
       100% { opacity: 1; transform: scale(1.0); }
     }
     @keyframes introFadeOut {
@@ -38,27 +38,35 @@
       100% { opacity: 0; }
     }
     .intro-wallpaper {
-      animation: wallpaperBreath 2.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: wallpaperZoomOut 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       will-change: transform, opacity;
+      mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
     }
     .intro-vignette {
-      background: radial-gradient(circle at 50% 45%, transparent 45%, rgba(16, 13, 10, 0.52) 100%);
+      background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(16, 13, 10, 0.45) 100%);
       pointer-events: none;
     }
     .intro-exiting {
-      animation: introFadeOut 0.35s ease forwards;
+      animation: introFadeOut 0.4s ease forwards;
     }
   </style>
 </head>
 <body class="antialiased m-0 p-4 sm:p-6 flex items-center justify-center">
   <div class="w-full max-w-md mx-auto flex justify-center">
     <main id="intro-stage" onclick="enterApp()"
-          class="phone-locked rounded-[44px] shadow-2xl cursor-pointer select-none">
+          class="phone-locked rounded-[44px] shadow-2xl cursor-pointer select-none flex items-center justify-center">
+      <!-- Ambient blurred fill so portrait edges blend seamlessly -->
       <img src="https://images4.alphacoders.com/102/1025923.jpg"
            onerror="this.onerror=null; this.src='./assets/roman-war-bg.jpg';"
            alt=""
-           class="intro-wallpaper absolute inset-0 w-full h-full object-cover object-[58%_center] pointer-events-none" />
-      <div class="absolute inset-0 intro-vignette"></div>
+           class="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl brightness-[0.42] pointer-events-none" />
+      <!-- Zoomed-out full artwork showing columns, figures & Roman cityscape details -->
+      <img src="https://images4.alphacoders.com/102/1025923.jpg"
+           onerror="this.onerror=null; this.src='./assets/roman-war-bg.jpg';"
+           alt=""
+           class="intro-wallpaper relative z-10 w-full h-[78%] object-contain pointer-events-none" />
+      <div class="absolute inset-0 z-20 intro-vignette"></div>
     </main>
   </div>
 
@@ -72,11 +80,11 @@
       const isProto = location.pathname.endsWith('warmap_intro_v3.html');
       setTimeout(() => {
         location.href = isProto ? './warmap_design_v3.html?entered=1' : './index.html?entered=1';
-      }, 320);
+      }, 360);
     }
 
-    // Auto-enter after 2 seconds — no click required
-    setTimeout(enterApp, 2000);
+    // Auto-enter after 3.8 seconds — no click required
+    setTimeout(enterApp, 3800);
   </script>
 </body>
 </html>
