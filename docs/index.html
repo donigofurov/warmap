@@ -91,41 +91,57 @@
     .crest-cartoon-anim {
       animation: crestFloat 3.2s ease-in-out infinite;
     }
-    @keyframes helmetBob {
-      0%, 100% { transform: translateY(0px) rotate(-3deg) scale(1); }
-      50%      { transform: translateY(-2.5px) rotate(2.5deg) scale(1.05); }
+    @keyframes helmetCrestMotion {
+      0%, 100% { transform: translateY(0px) rotate(-2.2deg); }
+      50%      { transform: translateY(-2px) rotate(2.2deg); }
     }
     @keyframes helmetSheen {
-      0%, 55%  { background-position: -140% 0; opacity: 0; }
-      65%      { opacity: 0.75; }
-      90%      { background-position: 220% 0; opacity: 0.75; }
+      0%, 52%  { background-position: -140% 0; opacity: 0; }
+      64%      { opacity: 0.72; }
+      90%      { background-position: 220% 0; opacity: 0.72; }
       100%     { background-position: 220% 0; opacity: 0; }
+    }
+    .roman-helmet-slot {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
     .roman-helmet-wrap {
       position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      animation: helmetBob 2.8s ease-in-out infinite;
-      transform-origin: center bottom;
-      filter: drop-shadow(1px 2px 0px rgba(28, 22, 18, 0.45));
+      width: 100%;
+      height: 100%;
+      animation: helmetCrestMotion 2.9s ease-in-out infinite;
+      transform-origin: 50% 58%;
+      backface-visibility: hidden;
+    }
+    .roman-helmet-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      image-rendering: -webkit-optimize-contrast;
     }
     .roman-helmet-wrap::after {
       content: "";
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: linear-gradient(115deg, transparent 35%, rgba(255, 248, 220, 0.85) 50%, transparent 65%);
+      background: linear-gradient(115deg, transparent 36%, rgba(255, 248, 220, 0.82) 50%, transparent 64%);
       background-size: 220% 100%;
-      -webkit-mask-image: url('./assets/roman-helmet-logo.png');
+      -webkit-mask-image: url('./assets/roman-helmet-v4-256.png');
       -webkit-mask-size: contain;
       -webkit-mask-repeat: no-repeat;
       -webkit-mask-position: center;
-      mask-image: url('./assets/roman-helmet-logo.png');
+      mask-image: url('./assets/roman-helmet-v4-256.png');
       mask-size: contain;
       mask-repeat: no-repeat;
       mask-position: center;
-      animation: helmetSheen 3.2s ease-in-out infinite;
+      animation: helmetSheen 3.4s ease-in-out infinite;
     }
     /* iPhone Left & Right Screen-Edge Swipe Zones */
     .screen-edge-zone {
@@ -574,8 +590,12 @@
         <div class="space-y-5">
           <!-- Brand Bar inside Panel -->
           <div class="flex items-center justify-between">
-            <span class="roman-helmet-wrap h-9 shrink-0">
-              <img src="./assets/roman-helmet-logo.png" alt="warmap." class="h-9 w-auto object-contain" />
+            <span class="roman-helmet-slot w-10 h-10">
+              <span class="roman-helmet-wrap">
+                <img src="./assets/roman-helmet-v4-256.png"
+                     srcset="./assets/roman-helmet-v4-128.png 1x, ./assets/roman-helmet-v4-256.png 2x, ./assets/roman-helmet-v4-512.png 3x"
+                     alt="warmap." class="roman-helmet-img" />
+              </span>
             </span>
             <span class="font-mono px-2 py-0.5 rounded-md font-bold" style="background:var(--paper); border:1.5px solid var(--fg); color:var(--fg);">2026 · Q4</span>
           </div>
@@ -836,16 +856,20 @@
       </section>
 
       <!-- WARMAP TOP BAR (v2 Step 1 — Option A: Roman Wax-Seal Monogram & Comic-Ink Frame) -->
-      <div class="rounded-2xl px-2.5 py-2 flex items-center justify-between shrink-0"
+      <div class="rounded-2xl px-3 py-1.5 min-h-[48px] flex items-center justify-between shrink-0"
            style="background: var(--paper); border: 2px solid var(--fg); box-shadow: 2px 3px 0px var(--fg);">
         <button onclick="snapAccountDrawer(true)" class="flex items-center gap-2 text-left transition active:scale-95 min-w-0" title="Open Panel">
           <span id="top-avatar-btn" class="w-7 h-7 rounded-full roman-serif text-xs font-extrabold flex items-center justify-center shrink-0 text-white"
                 style="background: #C85A32; border: 1.8px solid var(--fg);">AG</span>
-          <span id="top-greet-lbl" class="roman-serif text-sm font-extrabold tracking-tight truncate max-w-[165px]">Good afternoon, Aziz</span>
+          <span id="top-greet-lbl" class="roman-serif text-sm font-extrabold tracking-tight truncate max-w-[160px]">Good afternoon, Aziz</span>
         </button>
-        <div class="flex items-center gap-2 shrink-0">
-          <span class="roman-helmet-wrap h-8 shrink-0" title="warmap.">
-            <img src="./assets/roman-helmet-logo.png" alt="warmap." class="h-8 w-auto object-contain" />
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span class="roman-helmet-slot w-9 h-9" title="warmap.">
+            <span class="roman-helmet-wrap">
+              <img src="./assets/roman-helmet-v4-256.png"
+                   srcset="./assets/roman-helmet-v4-128.png 1x, ./assets/roman-helmet-v4-256.png 2x, ./assets/roman-helmet-v4-512.png 3x"
+                   alt="warmap." class="roman-helmet-img" />
+            </span>
           </span>
           <button id="top-theme-btn" onclick="cycleThemeMode()"
                   class="px-2.5 h-7 rounded-full text-xs font-mono font-bold flex items-center justify-center gap-1 transition active:scale-90"
