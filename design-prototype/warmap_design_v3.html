@@ -183,7 +183,7 @@
     .clean-scroll::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 99px; }
 
     /* Single High-Priority Key Colors */
-    .c-none     { background: var(--bg); border: 1px solid var(--bd); color: var(--muted); }
+    .c-none     { background: var(--bg); border: 1.5px solid color-mix(in srgb, var(--fg) 34%, transparent); color: var(--muted); box-shadow: inset 0 1px 0 rgba(0,0,0,0.06); }
     .c-delivery { background: #FACC15; border: 1px solid #CA8A04; color: #141414; }
     .c-training { background: #22C55E; border: 1px solid #15803D; color: #141414; }
     .c-booking  { background: #3B82F6; border: 1px solid #1D4ED8; color: #FFFFFF; }
@@ -2994,12 +2994,15 @@
           const st = pk === 'none' ? '' : pillInlineStyle(pk);
           const cls = pk === 'none' ? 'c-none' : '';
           // Dashboard stays 100% pure project colors — NO Yellow Today highlight here!
-          cells += `<div data-doy="${doy}" style="${st}; ${pk !== 'none' ? 'border: 1.5px solid var(--fg);' : ''}"
+          const shadeStyle = pk === 'none'
+            ? ''
+            : 'border: 1.8px solid var(--fg); background-image: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.18) 100%); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.24), 1px 2px 0px var(--fg);';
+          cells += `<div data-doy="${doy}" style="${st}; ${shadeStyle}"
             class="h-7 rounded-[7px] flex items-center justify-center text-xs font-mono font-bold cursor-pointer transition ${cls} ${isSel ? 'day-multi-sel' : ''}">
             ${d}
           </div>`;
         }
-        return `<div class="rounded-2xl p-2.5 space-y-1.5" style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
+        return `<div class="rounded-2xl p-2.5 space-y-1.5" style="background:var(--paper); border:2.2px solid var(--fg); box-shadow:3px 4px 0px var(--fg);">
           <div class="flex items-center justify-between text-xs">
             <span class="roman-serif font-extrabold text-sm">${mShort[m]} ${2026}</span>
             <button onpointerdown="event.stopPropagation()" onclick="activeM=${m}; activeD=(${m}===REAL_TODAY_M?REAL_TODAY_D:1); goScr('month');" class="font-semibold underline" style="color:var(--muted);">Open ${mShort[m]} →</button>
@@ -3024,14 +3027,15 @@
       document.getElementById('dash-tray-colors').innerHTML = keyList.map(k => {
         const m = keyMeta[k];
         if (!m) return '';
+        const trayShade = 'border: 1.5px solid #1C1612; background-image: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.18) 100%); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.22), 1px 2px 0px rgba(0,0,0,0.45);';
         if (editingKeysMode) {
-          return `<span onclick="openCustomKeyForm('${k}')" style="${pillInlineStyle(k)}"
+          return `<span onclick="openCustomKeyForm('${k}')" style="${pillInlineStyle(k)} ${trayShade}"
             class="pl-2.5 pr-1.5 py-1 rounded-full font-bold inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95" title="Tap to rename or recolor">
             <span>${m.name}</span>
             <button type="button" onclick="deleteCustomKey('${k}', event)" class="w-4 h-4 rounded-full inline-flex items-center justify-center text-xs font-extrabold" style="background:rgba(0,0,0,0.28); color:#FFF;">×</button>
           </span>`;
         }
-        return `<button type="button" onclick="colorSelectedDays('${k}')" style="${pillInlineStyle(k)}"
+        return `<button type="button" onclick="colorSelectedDays('${k}')" style="${pillInlineStyle(k)} ${trayShade}"
           class="px-2.5 py-1 rounded-full font-bold transition active:scale-95">
           ${m.name}
         </button>`;
