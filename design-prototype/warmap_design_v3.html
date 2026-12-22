@@ -242,8 +242,10 @@
       padding: 0 2px;
     }
 
-    .clean-scroll::-webkit-scrollbar { width: 4px; }
+    .clean-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
     .clean-scroll::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 99px; }
+    .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
 
     /* Single High-Priority Key Colors */
     .c-none     { background: var(--bg); border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent); color: var(--muted); }
@@ -1101,7 +1103,7 @@
             <div class="rounded-2xl p-1.5 flex-1 min-h-0 flex flex-col gap-1 relative overflow-hidden"
                  style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
               <!-- Compact Single-Row Month Tasks Strip (Hold & drag directly into 30m!) -->
-              <div id="daily-month-bridge" class="rounded-xl px-2 py-1 text-xs shrink-0 flex items-center gap-1.5 overflow-x-auto clean-scroll"
+              <div id="daily-month-bridge" class="rounded-xl px-2 py-1 text-xs shrink-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
                    style="background:var(--bg); border:1px solid var(--bd);"></div>
 
               <div id="paper-30m-rows" class="flex-1 min-h-0 overflow-y-auto clean-scroll rounded-xl text-xs" style="border:1.5px solid color-mix(in srgb, var(--fg) 42%, transparent); background:var(--bg);"></div>
@@ -2025,6 +2027,32 @@
       selectedMonthTaskIdx.clear();
       activeM = targetM;
       activeD = targetD;
+      render();
+    }
+
+    function quickAddBridgeTask() {
+      const bridgeEl = document.getElementById('daily-month-bridge');
+      if (!bridgeEl) return;
+      bridgeEl.innerHTML = `
+        <form onsubmit="submitQuickBridgeTask(event)" class="flex items-center gap-1.5 w-full">
+          <input id="quick-bridge-inp" type="text" placeholder="Task for ${mShort[activeM]} ${activeD}..."
+            class="flex-1 min-w-0 px-2 py-0.5 rounded-lg bg-transparent border text-xs focus:outline-none"
+            style="border-color:var(--fg); color:var(--fg);" />
+          <button type="submit" class="px-2.5 py-0.5 rounded-lg cta font-bold text-[11px] shrink-0">Add</button>
+          <button type="button" onclick="render()" class="px-2 py-0.5 rounded-lg font-bold text-[11px] shrink-0" style="color:var(--muted);">✕</button>
+        </form>
+      `;
+      const inp = document.getElementById('quick-bridge-inp');
+      if (inp) inp.focus();
+    }
+
+    function submitQuickBridgeTask(e) {
+      e.preventDefault();
+      const inp = document.getElementById('quick-bridge-inp');
+      const v = inp ? inp.value.trim() : '';
+      if (!v) { render(); return; }
+      getMonthTasks(activeM, activeD).push({ text: v, done: false });
+      pushChangeToGoogleSheet(`${mShort[activeM]} ${activeD}: Added "${v}"`);
       render();
     }
 
@@ -3319,25 +3347,24 @@
       // Populate Compact Single-Row Month-to-Daily Draggable Chips (Hold & drag directly onto 30m slot!)
       const mTasksForDay = getMonthTasks(activeM, activeD);
       const bridgeEl = document.getElementById('daily-month-bridge');
-      if (mTasksForDay.length > 0) {
-        bridgeEl.classList.remove('hidden');
-        bridgeEl.innerHTML = `
-          <span id="bridge-drag-hint" class="font-mono font-bold text-[10px] uppercase tracking-wider shrink-0" style="color:var(--muted);">Drag →</span>
-          ${mTasksForDay.map((mt, mi) => {
-            const placedSlot = paper.slots.find(s => s.text.trim().toLowerCase() === mt.text.trim().toLowerCase());
-            return `
-            <div data-drag-month-task="${mi}"
-              class="month-drag-box px-2 py-0.5 rounded-lg font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
-              style="background:var(--paper); border:1.2px solid ${placedSlot ? 'var(--fg)' : 'var(--bd)'}; color:var(--fg);">
-              <span style="color:var(--muted); font-size:10px;">⠿</span>
-              <span class="${mt.done ? 'line-through opacity-55' : ''}">${mt.text}</span>
-              ${placedSlot ? `<span class="px-1 rounded font-mono text-[10px] font-bold" style="background:var(--surface); color:var(--fg);">${placedSlot.time}</span>` : ''}
-            </div>`;
-          }).join('')}
-        `;
-      } else {
-        bridgeEl.classList.add('hidden');
-      }
+      bridgeEl.classList.remove('hidden');
+      bridgeEl.innerHTML = `
+        <button type="button" onclick="quickAddBridgeTask()"
+          class="px-2 py-0.5 rounded-lg font-mono font-bold text-[11px] shrink-0 transition active:scale-95"
+          style="background:var(--paper); border:1.2px dashed var(--fg); color:var(--fg);" title="Add a draggable task for this day">+ Task</button>
+        ${mTasksForDay.length > 0 ? `<span id="bridge-drag-hint" class="font-mono font-bold text-[10px] uppercase tracking-wider shrink-0" style="color:var(--muted);">Drag →</span>` : `<span id="bridge-drag-hint" class="text-[11px] shrink-0" style="color:var(--muted);">Add a task to drag into 30m</span>`}
+        ${mTasksForDay.map((mt, mi) => {
+          const placedSlot = paper.slots.find(s => s.text.trim().toLowerCase() === mt.text.trim().toLowerCase());
+          return `
+          <div data-drag-month-task="${mi}"
+            class="month-drag-box px-2 py-0.5 rounded-lg font-semibold inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+            style="background:var(--paper); border:1.2px solid ${placedSlot ? 'var(--fg)' : 'var(--bd)'}; color:var(--fg);">
+            <span style="color:var(--muted); font-size:10px;">⠿</span>
+            <span class="${mt.done ? 'line-through opacity-55' : ''}">${mt.text}</span>
+            ${placedSlot ? `<span class="px-1 rounded font-mono text-[10px] font-bold" style="background:var(--surface); color:var(--fg);">${placedSlot.time}</span>` : ''}
+          </div>`;
+        }).join('')}
+      `;
 
       document.getElementById('paper-30m-rows').innerHTML = paper.slots.map((s, idx) => {
         const isSel = selectedDailySlotIdx.has(idx);
