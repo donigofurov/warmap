@@ -1050,9 +1050,25 @@
                 </div>
               </div>
 
-              <!-- Monthly Main Objectives -->
-              <div id="mb-pane-obj" class="hidden flex-1 min-h-0 overflow-y-auto clean-scroll pt-1.5 space-y-0.5" style="color:var(--muted);">
-                <div id="obj-list"></div>
+              <!-- Monthly Main Objectives (Vital Colored Campaign Cards) -->
+              <div id="mb-pane-obj" class="hidden flex-1 min-h-0 flex flex-col pt-1.5 gap-2">
+                <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl shrink-0"
+                     style="background:rgba(212,160,36,0.16); border:1.8px solid var(--fg); box-shadow:1.5px 2px 0px var(--fg);">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#C85A32; border:1px solid var(--fg);"></span>
+                    <span id="obj-banner-title" class="roman-serif font-extrabold text-xs tracking-wide uppercase">DEC CAMPAIGN OBJECTIVES</span>
+                  </div>
+                  <span id="obj-banner-prog" class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded-md"
+                        style="background:#F3C94C; color:#1F1914; border:1.5px solid var(--fg);">0/3</span>
+                </div>
+
+                <form onsubmit="addMonthObjective(event)" class="flex gap-1.5 shrink-0">
+                  <input id="month-obj-input" type="text" placeholder="+ Add monthly objective..."
+                    class="flex-1 px-2.5 py-1.5 rounded-xl bg-transparent border text-xs focus:outline-none" style="border-color:var(--bd); color:var(--fg);" />
+                  <button type="submit" class="px-3 py-1.5 rounded-xl cta font-bold">Add</button>
+                </form>
+
+                <div id="obj-list" class="flex-1 min-h-0 overflow-y-auto clean-scroll space-y-2 pr-0.5"></div>
               </div>
             </div>
           </div>
@@ -2310,19 +2326,49 @@
 
     const monthObjectives = {
       11: [
-        '• Close 3 new Q4 retainers before Dec 31',
-        '• Book 15+ qualified calls during Dec 14–20 sprint',
-        '• Keep daily Mean Focus/Output ≥ 85% & map 2027 Q1'
+        { text: 'Close 3 new Q4 retainers before Dec 31', key: 'sales', done: false },
+        { text: 'Book 15+ qualified calls during Dec 14–20 sprint', key: 'booking', done: false },
+        { text: 'Keep daily Mean Focus/Output ≥ 85% & map 2027 Q1', key: 'delivery', done: false }
       ],
       9: [
-        '• Hit Q4 client delivery & referral targets',
-        '• Keep daily Mean Rating ≥ 85% across October'
+        { text: 'Hit Q4 client delivery & referral targets', key: 'delivery', done: false },
+        { text: 'Keep daily Mean Rating ≥ 85% across October', key: 'training', done: false }
       ],
       1: [
-        '• Service delivery for first client · Get 1+ referral clients',
-        '• Complete agency training (Imperium) · AOS 1.5 everyday'
+        { text: 'Service delivery for first client · Get 1+ referral clients', key: 'delivery', done: false },
+        { text: 'Complete agency training (Imperium) · AOS 1.5 everyday', key: 'training', done: false }
       ]
     };
+
+    function getMonthObjectivesList(m) {
+      if (!monthObjectives[m]) {
+        monthObjectives[m] = [
+          { text: `Define ${mFull[m]} primary campaign target`, key: 'sales', done: false }
+        ];
+      }
+      return monthObjectives[m];
+    }
+
+    function toggleMonthObjective(idx) {
+      const list = getMonthObjectivesList(activeM);
+      if (!list[idx]) return;
+      list[idx].done = !list[idx].done;
+      pushChangeToGoogleSheet(`${mShort[activeM]} Objective ${idx + 1}: ${list[idx].done ? 'Completed' : 'Reopened'}`);
+      render();
+    }
+
+    function addMonthObjective(e) {
+      e.preventDefault();
+      const inp = document.getElementById('month-obj-input');
+      const v = inp.value.trim();
+      if (!v) return;
+      const list = getMonthObjectivesList(activeM);
+      const cycleKeys = ['sales', 'booking', 'delivery', 'training'];
+      list.push({ text: v, key: cycleKeys[list.length % cycleKeys.length], done: false });
+      inp.value = '';
+      pushChangeToGoogleSheet(`${mShort[activeM]} Objective added: "${v}"`);
+      render();
+    }
 
     // Real Astronomical Sunrise & Sunset Calculator (Adapts across Winter vs Summer automatically!)
     function fmtSolarMin(totalMin) {
@@ -3192,7 +3238,12 @@
       document.getElementById('mb-day-lbl').textContent = `${mShort[activeM]} ${activeD}`;
       const mList = getMonthTasks(activeM, activeD);
       const mDone = mList.filter(x => x.done).length;
-      document.getElementById('mb-count-lbl').textContent = `${mDone}/${mList.length} done`;
+
+      const objs = getMonthObjectivesList(activeM);
+      const objDone = objs.filter(o => o.done).length;
+      document.getElementById('mb-count-lbl').textContent = monthBottomTab === 'obj'
+        ? `${objDone}/${objs.length} done`
+        : `${mDone}/${mList.length} done`;
       document.getElementById('month-day-checklist').innerHTML = mList.length
         ? mList.map((it, idx) => {
             const isSel = selectedMonthTaskIdx.has(idx);
@@ -3220,8 +3271,33 @@
         mTray.classList.add('palette-hidden');
       }
 
-      const objs = monthObjectives[activeM] || ['• Set monthly Main Objectives & Notes'];
-      document.getElementById('obj-list').innerHTML = objs.map(o => `<div>${o}</div>`).join('');
+      const objTitleEl = document.getElementById('obj-banner-title');
+      const objProgEl = document.getElementById('obj-banner-prog');
+      if (objTitleEl) objTitleEl.textContent = `${mShort[activeM]} CAMPAIGN OBJECTIVES`;
+      if (objProgEl) objProgEl.textContent = `${objDone}/${objs.length}`;
+
+      const romanNums = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+      document.getElementById('obj-list').innerHTML = objs.map((o, idx) => {
+        const meta = keyMeta[o.key] || keyMeta.delivery;
+        const rn = romanNums[idx] || (idx + 1);
+        return `<div onclick="toggleMonthObjective(${idx})"
+          class="rounded-xl p-2.5 flex items-start gap-2.5 cursor-pointer transition active:scale-[0.99]"
+          style="background:var(--bg); border:1.8px solid var(--fg); border-left:5px solid ${meta.hex}; box-shadow:2px 2.5px 0px var(--fg); ${o.done ? 'opacity:0.62;' : ''}">
+          <span class="w-6 h-6 rounded-lg roman-serif font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5"
+                style="background:${meta.hex}; color:#141416; border:1.5px solid var(--fg);">
+            ${o.done ? '✓' : rn}
+          </span>
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="text-[13px] font-bold leading-snug ${o.done ? 'line-through' : ''}" style="color:var(--fg);">
+              ${o.text}
+            </div>
+            <div class="flex items-center justify-between text-[10px] font-mono font-bold">
+              <span class="px-1.5 py-0.5 rounded" style="background:${meta.hex}; color:#141416; border:1px solid var(--fg);">${meta.name}</span>
+              <span style="color:${o.done ? '#4E8A47' : 'var(--muted)'};">${o.done ? 'CONQUERED' : 'ACTIVE FRONT'}</span>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
 
       // 3. DAILY SCREEN + SPOTIFY MINI-PLAYER ROUNDED SWIPEABLE DATE BAR
       const paper = getPaper(activeM, activeD);
