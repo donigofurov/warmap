@@ -311,18 +311,46 @@
       box-shadow: inset 0 0 0 1px #38BDF8;
     }
     .float-palette {
-      background: rgba(24, 22, 20, 0.82);
+      background: rgba(24, 22, 20, 0.84);
       backdrop-filter: blur(24px) saturate(180%);
       -webkit-backdrop-filter: blur(24px) saturate(180%);
       color: #FFFFFF;
-      border: 1px solid rgba(255, 248, 235, 0.20);
+      border: 1px solid rgba(255, 248, 235, 0.22);
       box-shadow: 0 -10px 30px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.22);
-      transition: transform 0.28s cubic-bezier(0.22, 1.08, 0.36, 1), opacity 0.2s ease;
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      transition: transform 0.36s cubic-bezier(0.22, 0.8, 0.2, 1), opacity 0.26s ease;
+      will-change: transform, opacity;
     }
     .palette-hidden {
-      transform: translateY(115%);
+      transform: translateY(24px) scale(0.96);
       opacity: 0;
       pointer-events: none;
+      transition: transform 0.20s cubic-bezier(0.4, 0, 1, 1), opacity 0.16s ease;
+    }
+    @keyframes trayPillCascade {
+      0%   { opacity: 0; transform: translateY(9px) scale(0.93); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .tray-pill-enter {
+      opacity: 0;
+      animation: trayPillCascade 0.26s cubic-bezier(0.22, 0.8, 0.2, 1) forwards;
+      animation-delay: calc(var(--stagger-i, 0) * 24ms);
+    }
+    @keyframes countRollIn {
+      0%   { opacity: 0; transform: translateY(7px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .count-roll-in {
+      animation: countRollIn 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    @keyframes dayColorCommit {
+      0%   { transform: scale(0.88); }
+      55%  { transform: scale(1.07); }
+      100% { transform: scale(1); }
+    }
+    .day-color-commit {
+      animation: dayColorCommit 0.26s cubic-bezier(0.22, 0.8, 0.2, 1) forwards;
     }
     .slot-line {
       border-bottom: 1px dashed var(--bd);
@@ -2648,9 +2676,16 @@
       render();
     }
 
+    let prevDashSelCount = 0;
+    let recentlyColoredDoys = new Set();
+    let recentlyColoredTimer = null;
+
     function colorSelectedDays(keyName) {
       const sel = allSelectedDoys();
       const count = sel.size;
+      recentlyColoredDoys = new Set(sel);
+      if (recentlyColoredTimer) clearTimeout(recentlyColoredTimer);
+      recentlyColoredTimer = setTimeout(() => { recentlyColoredDoys.clear(); }, 320);
       sel.forEach(doy => {
         const { m, d } = fromDayOfYear(doy);
         if (keyName === 'none') delete prioMap[`${m}-${d}`];
@@ -3238,8 +3273,9 @@
           const shadeStyle = pk === 'none'
             ? ''
             : 'border: 1px solid rgba(0,0,0,0.22); background-image: radial-gradient(circle at 28% 18%, rgba(255,255,255,0.34), transparent 62%), linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(0,0,0,0.16) 100%); box-shadow: 0 2px 6px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.42);';
+          const isCommitted = recentlyColoredDoys.has(doy);
           cells += `<div data-doy="${doy}" style="${st}; ${shadeStyle}"
-            class="h-full min-h-[18px] rounded-[8px] flex items-center justify-center text-[11px] font-mono font-extrabold leading-none cursor-pointer transition-all duration-200 ${cls} ${isSel ? 'day-multi-sel' : ''} ${isDim ? 'spotlight-dim' : ''} ${isHit ? 'spotlight-hit' : ''}">
+            class="h-full min-h-[18px] rounded-[8px] flex items-center justify-center text-[11px] font-mono font-extrabold leading-none cursor-pointer transition-all duration-200 ${cls} ${isSel ? 'day-multi-sel' : ''} ${isDim ? 'spotlight-dim' : ''} ${isHit ? 'spotlight-hit' : ''} ${isCommitted ? 'day-color-commit' : ''}">
             ${d}
           </div>`;
         }
@@ -3252,37 +3288,48 @@
       }).join('');
 
       const tray = document.getElementById('dash-float-tray');
+      const wasHidden = tray.classList.contains('palette-hidden');
+      const justOpened = wasHidden && selDoys.size > 0;
       if (selDoys.size > 0) {
         tray.classList.remove('palette-hidden');
-        document.getElementById('dash-sel-count').textContent = `${selDoys.size} ${selDoys.size === 1 ? 'day' : 'days'} selected`;
+        const cntEl = document.getElementById('dash-sel-count');
+        const nextTxt = `${selDoys.size} ${selDoys.size === 1 ? 'day' : 'days'} selected`;
+        if (cntEl && (selDoys.size !== prevDashSelCount || justOpened)) {
+          cntEl.textContent = nextTxt;
+          cntEl.classList.remove('count-roll-in');
+          void cntEl.offsetWidth;
+          cntEl.classList.add('count-roll-in');
+        }
       } else {
         tray.classList.add('palette-hidden');
       }
+      prevDashSelCount = selDoys.size;
       const editBtn = document.getElementById('edit-keys-btn');
       if (editBtn) {
         editBtn.textContent = editingKeysMode ? 'Done' : 'Edit';
         editBtn.style.background = editingKeysMode ? '#38BDF8' : '#2A2A38';
         editBtn.style.color = editingKeysMode ? '#0B101B' : '#D4D4DE';
       }
-      document.getElementById('dash-tray-colors').innerHTML = keyList.map(k => {
+      const animCls = justOpened ? 'tray-pill-enter' : '';
+      document.getElementById('dash-tray-colors').innerHTML = keyList.map((k, idx) => {
         const m = keyMeta[k];
         if (!m) return '';
-        const trayShade = 'border: 1.5px solid #1C1612; background-image: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.18) 100%); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.22), 1px 2px 0px rgba(0,0,0,0.45);';
+        const trayShade = `border: 1px solid rgba(255,255,255,0.28); background-image: radial-gradient(circle at 28% 18%, rgba(255,255,255,0.28), transparent 62%), linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.18) 100%); box-shadow: 0 3px 10px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.42); --stagger-i:${idx};`;
         if (editingKeysMode) {
           return `<span onclick="openCustomKeyForm('${k}')" style="${pillInlineStyle(k)} ${trayShade}"
-            class="pl-2.5 pr-1.5 py-1 rounded-full font-bold inline-flex items-center gap-1.5 cursor-pointer transition active:scale-95" title="Tap to rename or recolor">
+            class="${animCls} pl-2.5 pr-1.5 py-1 rounded-full font-bold inline-flex items-center gap-1.5 cursor-pointer transition-transform duration-100 active:scale-[0.94]" title="Tap to rename or recolor">
             <span>${m.name}</span>
             <button type="button" onclick="deleteCustomKey('${k}', event)" class="w-4 h-4 rounded-full inline-flex items-center justify-center text-xs font-extrabold" style="background:rgba(0,0,0,0.28); color:#FFF;">×</button>
           </span>`;
         }
         return `<button type="button" onclick="colorSelectedDays('${k}')" style="${pillInlineStyle(k)} ${trayShade}"
-          class="px-2.5 py-1 rounded-full font-bold transition active:scale-95">
+          class="${animCls} px-2.5 py-1 rounded-full font-bold transition-transform duration-100 hover:-translate-y-0.5 active:scale-[0.94]">
           ${m.name}
         </button>`;
       }).join('') + `
         <button type="button" onclick="openCustomKeyForm(null)"
-          class="px-2.5 py-1 rounded-full font-bold transition active:scale-95"
-          style="background:rgba(255,255,255,0.06); border:1.5px dashed #64748B; color:#E2E8F0;">
+          class="${animCls} px-2.5 py-1 rounded-full font-bold transition-transform duration-100 active:scale-[0.94]"
+          style="--stagger-i:${keyList.length}; background:rgba(255,255,255,0.08); border:1px dashed rgba(255,255,255,0.34); color:#F2E9D8;">
           + Add Task
         </button>
       `;
