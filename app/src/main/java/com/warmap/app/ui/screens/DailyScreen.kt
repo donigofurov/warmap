@@ -4,42 +4,40 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,599 +54,472 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.warmap.app.model.WarMapAppState
+import com.warmap.app.ui.components.BentoCard
+import com.warmap.app.ui.components.RollToDateTray
+import com.warmap.app.ui.components.SwipeableDateBar
 import com.warmap.app.ui.theme.LocalWarMapPalette
 import java.time.format.TextStyle as JavaTextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DailyScreen(
-    state: WarMapAppState,
-    onBackToMonth: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun DailyScreen(state: WarMapAppState) {
     val pal = LocalWarMapPalette.current
     val date = state.activeDate
     val paper = state.getPaperFor(date)
-    val pk = state.keyForDate(date)
-    val isToday = (date == state.today)
+    val key = state.keyForDate(date)
+    val monthTasks = state.getMonthTasksFor(date)
 
-    val monthFull = date.month.getDisplayName(JavaTextStyle.FULL, Locale.ENGLISH)
-    val monthShort = date.month.name.take(3)
-    val dowFull = date.dayOfWeek.getDisplayName(JavaTextStyle.FULL, Locale.ENGLISH)
-
-    val writtenSlots = paper.slots.filter { it.text.isNotBlank() }
-    val doneSlots = writtenSlots.count { it.done }
-    val completionRatio = if (writtenSlots.isNotEmpty()) doneSlots.toFloat() / writtenSlots.size else 0f
-    val loggedHours = paper.slots.count { it.done } * 0.5f
-
-    var selectedSlotIndices by remember(date) { mutableStateOf(setOf<Int>()) }
-
-    // Hold & Drag Month Task Box -> Drop into Chosen 30-Min Increment Slot!
-    var rootTopLeft by remember { mutableStateOf(Offset.Zero) }
-    val slotBounds = remember { mutableStateMapOf<Int, Rect>() }
+    var selectedSlots by remember(date) { mutableStateOf<Set<Int>>(emptySet()) }
     var draggingTaskText by remember { mutableStateOf<String?>(null) }
     var dragFingerRoot by remember { mutableStateOf(Offset.Zero) }
-    var hoveredSlotIdx by remember { mutableStateOf<Int?>(null) }
+    var hoveredSlotIdx by remember { mutableIntStateOf(-1) }
+    var quickAddOpen by remember(date) { mutableStateOf(false) }
+    var quickAddText by remember(date) { mutableStateOf("") }
 
-    fun updateHoveredSlot(ptRoot: Offset) {
-        hoveredSlotIdx = slotBounds.entries.firstOrNull { (_, rect) -> rect.contains(ptRoot) }?.key
-    }
+    val slotBounds = remember { mutableStateMapOf<Int, Rect>() }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .onGloballyPositioned { coords ->
-                rootTopLeft = coords.boundsInRoot().topLeft
-            }
-    ) {
+    val monShort = date.month.getDisplayName(JavaTextStyle.SHORT, Locale.US).uppercase()
+    val dowFull = date.dayOfWeek.getDisplayName(JavaTextStyle.FULL, Locale.US)
+    val isToday = date == state.today
+    val written = paper.slots.filter { it.text.isNotBlank() }
+    val doneCount = written.count { it.done }
+    val progress = if (written.isNotEmpty()) doneCount.toFloat() / written.size else 0f
+
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Top-Left Native Return Pill Only ("‹ December")
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(pal.surface)
-                        .border(1.dp, pal.border, CircleShape)
-                        .clickable(onClick = onBackToMonth)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text("‹ $monthFull", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = pal.fg)
-                }
-            }
-
-            // Spotify Mini-Player Rounded-Edge Swipeable Date Bar ("DEC 15 ★") + Left/Right Edge Pointers
-            var dateSwipeDx by remember { mutableFloatStateOf(0f) }
-            val barBg = pk?.dailyBarBg ?: Color(0xFF272730)
-            val badgeBg = pk?.hex ?: Color(0xFF888892)
-            val badgeFg = pk?.inkColor ?: Color.White
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(barBg)
-                    .pointerInput(date) {
-                        detectHorizontalDragGestures(
-                            onHorizontalDrag = { change, dragAmount ->
-                                change.consume()
-                                dateSwipeDx += dragAmount
-                            },
-                            onDragEnd = {
-                                if (dateSwipeDx < -65f) state.activeDate = date.plusDays(1)
-                                else if (dateSwipeDx > 65f) state.activeDate = date.minusDays(1)
-                                dateSwipeDx = 0f
-                            },
-                            onDragCancel = { dateSwipeDx = 0f }
-                        )
-                    }
+            // Swipeable Spotify-Style Date Header
+            SwipeableDateBar(
+                onStep = { delta ->
+                    state.activeDate = state.activeDate.plusDays(delta.toLong())
+                    selectedSlots = emptySet()
+                },
+                bgColor = key?.dailyBarBg ?: Color(0xFF2B241A),
+                borderColor = Color.White.copy(alpha = 0.22f),
+                progressFraction = progress
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    EdgeArrowButton(
-                        symbol = "‹",
-                        darkGlass = true,
-                        onClick = { state.activeDate = date.minusDays(1) }
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(badgeBg),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = date.dayOfMonth.toString(),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = badgeFg
-                                )
-                            }
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = "$monthShort ${date.dayOfMonth}",
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White
-                                    )
-                                    // Minimal white star ★ ONLY on Today!
-                                    if (isToday) {
-                                        Text(
-                                            text = "★",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = "$dowFull · ${pk?.name ?: "Unassigned"}",
-                                    fontSize = 12.sp,
-                                    color = Color.White.copy(alpha = 0.78f)
-                                )
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.14f))
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = "$doneSlots/${writtenSlots.size} ✓",
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
-                                color = Color.White
-                            )
-                        }
-                    }
-
-                    EdgeArrowButton(
-                        symbol = "›",
-                        darkGlass = true,
-                        onClick = { state.activeDate = date.plusDays(1) }
-                    )
-                }
-
-                // Thin bottom Spotify-style progress line
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .background(Color.White.copy(alpha = 0.18f))
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(completionRatio.coerceIn(0f, 1f))
-                            .background(Color.White)
-                    )
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(key?.hex ?: pal.romanClay),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = date.dayOfMonth.toString(),
+                            color = key?.inkColor ?: Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Column {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "$monShort ${date.dayOfMonth}",
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Serif
+                            )
+                            if (isToday) {
+                                Text("★", color = pal.accentGold, fontSize = 12.sp)
+                            }
+                        }
+                        Text(
+                            text = "$dowFull · ${key?.name ?: "Unassigned"}",
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
+                Text(
+                    text = "$doneCount/${written.size} ✓",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                )
             }
 
-            // Charlie Morgan's 30-Minute Increment Daily Paper + Draggable Month Tasks Bridge
-            Column(
+            // Maximized-Height 30-Minute Schedule Bento Card
+            BentoCard(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(pal.paper)
-                    .border(1.5.dp, pal.border, RoundedCornerShape(16.dp))
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .fillMaxWidth(),
+                cornerRadius = 20.dp
             ) {
-                val monthTasksToday = state.getMonthTasksFor(date)
-                if (monthTasksToday.isNotEmpty()) {
-                    Column(
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    // Compact Single-Row + Task & Draggable Chips Strip
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(pal.accentGold.copy(alpha = 0.14f))
-                            .border(1.dp, pal.accentGold.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                            .background(pal.bg)
+                            .border(1.dp, pal.bentoBorder, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Month Tasks · $monthShort ${date.dayOfMonth}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFEAB308)
-                            )
-                            Text(
-                                text = "Hold & drag into 30m ↓",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFEAB308)
-                            )
-                        }
-
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            monthTasksToday.forEach { mt ->
-                                val placedSlot = paper.slots.firstOrNull {
-                                    it.text.trim().equals(mt.text.trim(), ignoreCase = true)
-                                }
-                                var chipRootOrigin by remember { mutableStateOf(Offset.Zero) }
-
-                                Row(
-                                    modifier = Modifier
-                                        .onGloballyPositioned { coords ->
-                                            chipRootOrigin = coords.boundsInRoot().topLeft
-                                        }
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(pal.bg)
-                                        .border(
-                                            width = 1.5.dp,
-                                            color = if (placedSlot != null) pal.accentGold else pal.border,
-                                            shape = RoundedCornerShape(10.dp)
-                                        )
-                                        .pointerInput(mt.text, date) {
-                                            detectDragGesturesAfterLongPress(
-                                                onDragStart = { localOffset ->
-                                                    draggingTaskText = mt.text
-                                                    val pt = chipRootOrigin + localOffset
-                                                    dragFingerRoot = pt
-                                                    updateHoveredSlot(pt)
-                                                },
-                                                onDrag = { change, _ ->
-                                                    change.consume()
-                                                    val pt = chipRootOrigin + change.position
-                                                    dragFingerRoot = pt
-                                                    updateHoveredSlot(pt)
-                                                },
-                                                onDragEnd = {
-                                                    val targetIdx = hoveredSlotIdx
-                                                    val txt = draggingTaskText
-                                                    if (targetIdx != null && txt != null) {
-                                                        state.updateSlotText(date, targetIdx, txt)
-                                                    }
-                                                    draggingTaskText = null
-                                                    hoveredSlotIdx = null
-                                                },
-                                                onDragCancel = {
-                                                    draggingTaskText = null
-                                                    hoveredSlotIdx = null
-                                                }
-                                            )
-                                        }
-                                        .padding(horizontal = 9.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Text("⠿", fontSize = 11.sp, color = pal.muted)
-                                    Text(
-                                        text = mt.text,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        textDecoration = if (mt.done) TextDecoration.LineThrough else TextDecoration.None,
-                                        color = pal.fg.copy(alpha = if (mt.done) 0.55f else 1f)
-                                    )
-                                    if (placedSlot != null) {
-                                        Text(
-                                            text = placedSlot.time,
-                                            fontSize = 10.sp,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFFEAB308)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "30-Min Increments · Tap time to roll",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = pal.muted
-                    )
-                    Text(
-                        text = "Hrs: ${"%.1f".format(loggedHours)}h",
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        color = pal.fg
-                    )
-                }
-
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(pal.bg)
-                        .border(1.dp, pal.border, RoundedCornerShape(12.dp))
-                ) {
-                    itemsIndexed(paper.slots) { idx, slot ->
-                        val isDropTarget = (hoveredSlotIdx == idx && draggingTaskText != null)
-                        val isSelected = idx in selectedSlotIndices
-                        val rowBg = when {
-                            isDropTarget -> pal.accentGold.copy(alpha = 0.28f)
-                            isSelected -> pal.accentSky.copy(alpha = 0.16f)
-                            slot.isNow -> pal.accentGold.copy(alpha = 0.16f)
-                            else -> Color.Transparent
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onGloballyPositioned { coords ->
-                                    slotBounds[idx] = coords.boundsInRoot()
-                                }
-                                .background(rowBg)
-                                .border(
-                                    width = if (isDropTarget) 2.dp else 0.5.dp,
-                                    color = if (isDropTarget) pal.accentGold else pal.border.copy(alpha = 0.55f)
-                                )
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = slot.time,
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                color = when {
-                                    isSelected -> pal.accentSky
-                                    slot.isNow -> Color(0xFFCA8A04)
-                                    else -> pal.muted
-                                },
+                        if (quickAddOpen) {
+                            Box(
                                 modifier = Modifier
-                                    .width(44.dp)
-                                    .clickable {
-                                        if (slot.text.isNotBlank()) {
-                                            selectedSlotIndices = if (isSelected) {
-                                                selectedSlotIndices - idx
-                                            } else {
-                                                selectedSlotIndices + idx
-                                            }
-                                        }
-                                    }
-                            )
-
-                            Checkbox(
-                                checked = slot.done,
-                                onCheckedChange = { state.toggleSlotDone(date, idx) },
-                                modifier = Modifier.size(22.dp)
-                            )
-
-                            Box(modifier = Modifier.weight(1f)) {
-                                if (slot.text.isEmpty()) {
-                                    Text("—", fontSize = 12.sp, color = pal.muted.copy(alpha = 0.55f))
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .border(1.dp, pal.fg, RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                if (quickAddText.isEmpty()) {
+                                    Text("Task for $monShort ${date.dayOfMonth}...", color = pal.muted, fontSize = 11.sp)
                                 }
                                 BasicTextField(
-                                    value = slot.text,
-                                    onValueChange = { state.updateSlotText(date, idx, it) },
+                                    value = quickAddText,
+                                    onValueChange = { quickAddText = it },
                                     singleLine = true,
-                                    textStyle = TextStyle(
-                                        color = pal.fg.copy(alpha = if (slot.done) 0.45f else 1f),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        textDecoration = if (slot.done) TextDecoration.LineThrough else TextDecoration.None
-                                    ),
+                                    textStyle = TextStyle(color = pal.fg, fontSize = 11.sp),
                                     cursorBrush = SolidColor(pal.fg),
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
+                            Text(
+                                "Add",
+                                color = pal.ctaFg,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(pal.ctaBg)
+                                    .clickable {
+                                        if (quickAddText.isNotBlank()) state.addMonthTask(date, quickAddText)
+                                        quickAddText = ""
+                                        quickAddOpen = false
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                            Text(
+                                "✕",
+                                color = pal.muted,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clickable { quickAddOpen = false; quickAddText = "" }
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                            )
+                        } else {
+                            Text(
+                                "+ Task",
+                                color = pal.fg,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(pal.paper)
+                                    .border(1.dp, pal.bentoBorder, RoundedCornerShape(8.dp))
+                                    .clickable { quickAddOpen = true }
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                            if (monthTasks.isEmpty()) {
+                                Text(
+                                    "Add a task to drag into 30m",
+                                    color = pal.muted,
+                                    fontSize = 11.sp
+                                )
+                            } else {
+                                Text(
+                                    "DRAG →",
+                                    color = pal.muted,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                LazyRow(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    itemsIndexed(monthTasks) { _, mt ->
+                                        val placed = paper.slots.firstOrNull {
+                                            it.text.trim().equals(mt.text.trim(), ignoreCase = true)
+                                        }
+                                        var chipOrigin by remember { mutableStateOf(Offset.Zero) }
+                                        Row(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(pal.paper)
+                                                .border(
+                                                    1.dp,
+                                                    if (placed != null) pal.fg else pal.bentoBorder,
+                                                    RoundedCornerShape(8.dp)
+                                                )
+                                                .onGloballyPositioned { chipOrigin = it.boundsInRoot().topLeft }
+                                                .pointerInput(mt.text) {
+                                                    detectDragGesturesAfterLongPress(
+                                                        onDragStart = { off ->
+                                                            draggingTaskText = mt.text
+                                                            dragFingerRoot = chipOrigin + off
+                                                        },
+                                                        onDrag = { change, amount ->
+                                                            change.consume()
+                                                            dragFingerRoot += amount
+                                                            hoveredSlotIdx = slotBounds.entries
+                                                                .firstOrNull { it.value.contains(dragFingerRoot) }
+                                                                ?.key ?: -1
+                                                        },
+                                                        onDragEnd = {
+                                                            if (hoveredSlotIdx >= 0) {
+                                                                state.updateSlotText(date, hoveredSlotIdx, mt.text)
+                                                                state.recordSheetPush("Scheduled '${mt.text}' on ${paper.slots[hoveredSlotIdx].time}")
+                                                            }
+                                                            draggingTaskText = null
+                                                            hoveredSlotIdx = -1
+                                                        },
+                                                        onDragCancel = {
+                                                            draggingTaskText = null
+                                                            hoveredSlotIdx = -1
+                                                        }
+                                                    )
+                                                }
+                                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text("⠿", color = pal.muted, fontSize = 10.sp)
+                                            Text(
+                                                text = mt.text,
+                                                color = pal.fg,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                textDecoration = if (mt.done) TextDecoration.LineThrough else null,
+                                                modifier = Modifier.alpha(if (mt.done) 0.55f else 1f)
+                                            )
+                                            if (placed != null) {
+                                                Text(
+                                                    placed.time,
+                                                    color = pal.fg,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(4.dp))
+                                                        .background(pal.surface)
+                                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
-                }
 
-                if (selectedSlotIndices.isNotEmpty()) {
-                    RollTasksBar(
-                        count = selectedSlotIndices.size,
-                        baseDate = date,
-                        onRollTo = { target ->
-                            state.rollDailySlots(date, selectedSlotIndices, target)
-                            selectedSlotIndices = emptySet()
-                        },
-                        onCancel = { selectedSlotIndices = emptySet() }
-                    )
+                    // 30-Minute Slots List + Roll Tray Overlay
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(pal.bg)
+                            .border(1.dp, pal.bentoBorder, RoundedCornerShape(14.dp))
+                    ) {
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            itemsIndexed(paper.slots) { idx, slot ->
+                                val isSel = idx in selectedSlots
+                                val isDropHover = idx == hoveredSlotIdx
+                                val rowBg = when {
+                                    isDropHover -> pal.accentGold.copy(alpha = 0.25f)
+                                    isSel -> pal.accentSky.copy(alpha = 0.16f)
+                                    slot.isNow -> pal.accentGold.copy(alpha = 0.14f)
+                                    else -> Color.Transparent
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(rowBg)
+                                        .onGloballyPositioned { slotBounds[idx] = it.boundsInRoot() }
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = slot.time,
+                                        color = when {
+                                            isSel -> pal.accentSky
+                                            slot.isNow -> pal.romanGold
+                                            else -> pal.muted
+                                        },
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        modifier = Modifier
+                                            .width(42.dp)
+                                            .clickable {
+                                                selectedSlots = if (isSel) selectedSlots - idx else selectedSlots + idx
+                                            }
+                                    )
+                                    Checkbox(
+                                        checked = slot.done,
+                                        onCheckedChange = { state.toggleSlotDone(date, idx) },
+                                        colors = CheckboxDefaults.colors(checkedColor = pal.ctaBg, checkmarkColor = pal.ctaFg),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        if (slot.text.isEmpty()) Text("—", color = pal.muted.copy(alpha = 0.5f), fontSize = 12.sp)
+                                        BasicTextField(
+                                            value = slot.text,
+                                            onValueChange = { state.updateSlotText(date, idx, it) },
+                                            singleLine = true,
+                                            textStyle = TextStyle(
+                                                color = pal.fg.copy(alpha = if (slot.done) 0.45f else 1f),
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                textDecoration = if (slot.done) TextDecoration.LineThrough else null
+                                            ),
+                                            cursorBrush = SolidColor(pal.fg),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        RollToDateTray(
+                            visible = selectedSlots.isNotEmpty(),
+                            selectedCount = selectedSlots.size,
+                            baseDate = date,
+                            onRollTo = { target ->
+                                state.rollDailySlots(date, selectedSlots, target)
+                                selectedSlots = emptySet()
+                            },
+                            onClear = { selectedSlots = emptySet() },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(8.dp)
+                        )
+                    }
                 }
             }
 
-            // Pinned End-of-Day Rating Card (Slider-Free, Dead-Centered Tap-%-to-Type!)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(pal.surface)
-                    .border(1.dp, pal.border, RoundedCornerShape(16.dp))
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            // Slim Single-Row End-of-Day Rating Strip (FOCUS | OUTPUT | MEAN)
+            BentoCard(cornerRadius = 16.dp) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("End-of-Day Rating", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = pal.fg)
-                    Text("Tap % to type", fontSize = 12.sp, color = pal.muted)
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    CenteredPercentInputCard(
-                        title = "FOCUS",
+                    CompactRateField(
+                        label = "FOCUS",
                         value = paper.focusPercent,
                         onValueChange = { state.updateRatings(date, focus = it) },
                         modifier = Modifier.weight(1f)
                     )
-                    CenteredPercentInputCard(
-                        title = "OUTPUT",
+                    CompactRateField(
+                        label = "OUTPUT",
                         value = paper.outputPercent,
                         onValueChange = { state.updateRatings(date, output = it) },
                         modifier = Modifier.weight(1f)
                     )
-                    Column(
+                    Row(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(pal.accentGold.copy(alpha = 0.20f))
-                            .border(1.5.dp, Color(0xFFEAB308), RoundedCornerShape(12.dp))
-                            .padding(vertical = 8.dp, horizontal = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(Brush.verticalGradient(listOf(pal.samYellowBg, pal.samYellowEnd)))
+                            .border(1.dp, pal.samYellowBorder, RoundedCornerShape(11.dp))
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text("MEAN", color = pal.samYellowInk, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                         Text(
-                            text = "MEAN",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFEAB308)
-                        )
-                        Text(
-                            text = "${"%.1f".format(paper.meanPercent)}%",
-                            fontSize = 16.sp,
-                            fontFamily = FontFamily.Monospace,
+                            text = String.format(Locale.US, "%.1f%%", paper.meanPercent),
+                            color = pal.samYellowInk,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = pal.fg
+                            fontFamily = FontFamily.Monospace
                         )
                     }
                 }
             }
         }
 
-        // Floating Drag Ghost while Holding & Dragging a Month Task onto a 30-Min Slot
-        val activeDragText = draggingTaskText
-        if (activeDragText != null) {
-            val localPos = dragFingerRoot - rootTopLeft
-            val targetTime = hoveredSlotIdx?.let { paper.slots.getOrNull(it)?.time } ?: "Drop ↓"
-
-            Row(
+        // Floating Drag Ghost Chip
+        val ghost = draggingTaskText
+        if (ghost != null) {
+            Text(
+                text = "⠿ $ghost",
+                color = Color(0xFF141416),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            x = (localPos.x.roundToInt() - 90).coerceAtLeast(8),
-                            y = (localPos.y.roundToInt() - 48).coerceAtLeast(8)
-                        )
-                    }
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF181822))
-                    .border(2.dp, pal.accentGold, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(pal.accentGold)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = targetTime,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF111115)
-                    )
-                }
-                Text(
-                    text = activeDragText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 190.dp)
-                )
-            }
+                    .offset { IntOffset(dragFingerRoot.x.roundToInt() - 60, dragFingerRoot.y.roundToInt() - 90) }
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(pal.accentGold)
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            )
         }
     }
 }
 
 @Composable
-private fun CenteredPercentInputCard(
-    title: String,
+private fun CompactRateField(
+    label: String,
     value: Int,
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val pal = LocalWarMapPalette.current
-    var textState by remember(value) { mutableStateOf(value.toString()) }
-
-    Column(
+    Row(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(11.dp))
             .background(pal.bg)
-            .border(1.5.dp, pal.border, RoundedCornerShape(12.dp))
-            .padding(vertical = 8.dp, horizontal = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .border(1.dp, pal.bentoBorder, RoundedCornerShape(11.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = pal.muted)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            val charWidthDp = (textState.length.coerceAtLeast(1) * 10).dp
+        Text(label, color = pal.muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(
-                value = textState,
+                value = value.toString(),
                 onValueChange = { raw ->
-                    val digits = raw.filter { it.isDigit() }.take(3)
-                    textState = digits
-                    val num = digits.toIntOrNull()?.coerceIn(0, 100) ?: 0
+                    val num = raw.filter { it.isDigit() }.toIntOrNull()?.coerceIn(0, 100) ?: 0
                     onValueChange(num)
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 textStyle = TextStyle(
                     color = pal.fg,
-                    fontSize = 16.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.End
                 ),
-                cursorBrush = SolidColor(pal.accentGold),
-                modifier = Modifier.width(charWidthDp)
+                cursorBrush = SolidColor(pal.fg),
+                modifier = Modifier.width(26.dp)
             )
-            Text(
-                text = "%",
-                fontSize = 16.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.ExtraBold,
-                color = pal.fg
-            )
+            Text("%", color = pal.fg, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
         }
     }
 }

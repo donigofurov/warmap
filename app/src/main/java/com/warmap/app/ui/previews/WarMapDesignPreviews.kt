@@ -62,7 +62,7 @@ fun PreviewMonthDrawerPeek() {
                 .background(LocalWarMapPalette.current.bg)
                 .padding(16.dp)
         ) {
-            MonthScreen(state = st, onBackToDashboard = {}, initialSheetState = 1)
+            MonthScreen(state = st, onBackToDashboard = {})
         }
     }
 }
@@ -89,7 +89,7 @@ fun PreviewLeftDrawer() {
                 .fillMaxSize()
                 .background(LocalWarMapPalette.current.bg)
         ) {
-            WarMapLeftDrawerContent(state = st, onOpenSubpage = {})
+            WarMapLeftDrawerContent(state = st, onOpenSubpage = {}, onReplayIntro = {})
         }
     }
 }
@@ -105,7 +105,7 @@ fun PreviewStatisticsYearly() {
         }
     }
     WarMapTheme(mode = AppearanceMode.DARK) {
-        StatisticsSubpageScreen(state = st, onBack = {}, onOpenDay = {}, onOpenMonth = {})
+        StatisticsSubpageScreen(state = st, onBack = {}, onJumpToDate = {}, onJumpToMonth = {})
     }
 }
 
@@ -115,6 +115,13 @@ fun PreviewSettingsScreen() {
     val st = remember { WarMapAppState(PreviewDate).apply { appearanceMode = AppearanceMode.DARK } }
     val solar = SolarWindow.forDate(PreviewDate)
     WarMapTheme(mode = AppearanceMode.DARK, solarWindow = solar) {
-        SettingsSubpageScreen(state = st, solarWindow = solar, onBack = {})
+        SettingsSubpageScreen(
+            state = st,
+            solarWindow = solar,
+            onBack = {},
+            onConnectMockSheet = {},
+            onDisconnectSheet = {},
+            onTriggerManualSync = {}
+        )
     }
 }

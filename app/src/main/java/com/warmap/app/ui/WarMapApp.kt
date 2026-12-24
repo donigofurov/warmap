@@ -1,12 +1,15 @@
 package com.warmap.app.ui
 
-import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,11 +24,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -43,22 +46,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.warmap.app.R
 import com.warmap.app.model.AccountSubpage
 import com.warmap.app.model.WarMapAppState
 import com.warmap.app.model.WarMapSection
 import com.warmap.app.model.rememberWarMapAppState
-import com.warmap.app.ui.screens.BrandWordmark
+import com.warmap.app.ui.components.GlassPillButton
+import com.warmap.app.ui.components.RomanHelmetLogo
 import com.warmap.app.ui.screens.DailyScreen
 import com.warmap.app.ui.screens.DashboardScreen
 import com.warmap.app.ui.screens.MonthScreen
@@ -71,7 +79,6 @@ import com.warmap.app.ui.theme.SolarWindow
 import com.warmap.app.ui.theme.WarMapTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -87,29 +94,16 @@ fun WarMapApp(
     WarMapTheme(mode = state.appearanceMode, solarWindow = solar) {
         val pal = LocalWarMapPalette.current
         val scope = rememberCoroutineScope()
-        val pagerState = rememberPagerState(
-            initialPage = initialSection.index,
-            pageCount = { 3 }
-        )
+        val pagerState = rememberPagerState(initialPage = initialSection.index, pageCount = { 3 })
 
-        // Once-Per-Day Welcome Curtain (Only shown on the 1st open of each calendar day — 0ms instant skip after!)
-        val context = LocalContext.current
-        var showWelcomeCurtain by remember { mutableStateOf(false) }
-
-        LaunchedEffect(enableDailyWelcomeCheck, state.today) {
-            if (!enableDailyWelcomeCheck) return@LaunchedEffect
-            val prefs = context.getSharedPreferences("warmap_prefs", Context.MODE_PRIVATE)
-            val todayKey = state.today.toString()
-            val lastSeen = prefs.getString("last_welcome_date", null)
-            if (lastSeen != todayKey) {
-                prefs.edit().putString("last_welcome_date", todayKey).apply()
-                showWelcomeCurtain = true
-                delay(1450)
-                showWelcomeCurtain = false
+        var showIntro by remember(enableDailyWelcomeCheck) { mutableStateOf(enableDailyWelcomeCheck) }
+        LaunchedEffect(showIntro) {
+            if (showIntro) {
+                delay(3800)
+                showIntro = false
             }
         }
 
-        // Auto-hide green outbound Google Sheets sync toast
         LaunchedEffect(state.syncToastMessage) {
             if (state.syncToastMessage != null) {
                 delay(1800)
@@ -118,237 +112,196 @@ fun WarMapApp(
         }
 
         val drawerPushDp by animateFloatAsState(
-            targetValue = if (state.accountDrawerOpen) 34f else 0f,
+            targetValue = if (state.accountDrawerOpen) 56f else 0f,
+            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
             label = "drawerPush"
         )
 
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .background(pal.bg)
-                .statusBarsPadding()
-                .navigationBarsPadding()
         ) {
-            // Main App Content Layer
+            val fullWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
+            val drawerWidth = maxWidth * 0.88f
+
+            // Main App Content
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .offset { IntOffset(drawerPushDp.dp.roundToPx(), 0) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Top Header: [AG] Good afternoon, Aziz on Left · warmap. + [◐ Auto / ☀ / ☾] on Right
+                // iOS 26 Liquid Glass Top Bar
+                val isDaily = pagerState.currentPage == WarMapSection.DAILY.index
+                val activeMonthName = state.activeDate.month.getDisplayName(TextStyle.FULL, Locale.US)
+
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(4.dp, RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(pal.glassBg)
+                        .border(1.dp, pal.glassBorder, RoundedCornerShape(22.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { state.accountDrawerOpen = true },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(
+                    if (isDaily) {
+                        GlassPillButton(
+                            text = activeMonthName,
+                            leading = "‹",
+                            onClick = { scope.launch { pagerState.animateScrollToPage(WarMapSection.MONTH.index) } }
+                        )
+                    } else {
+                        Row(
                             modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(pal.surface)
-                                .border(1.dp, pal.border, RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center
+                                .weight(1f)
+                                .clickable { state.accountDrawerOpen = true }
+                                .padding(end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(Brush.verticalGradient(listOf(pal.romanClay, pal.romanClayDeep)))
+                                    .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    state.monogram(),
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Serif
+                                )
+                            }
                             Text(
-                                text = state.monogram(),
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
+                                text = state.currentMantra(),
+                                color = pal.fg,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = pal.fg
+                                fontFamily = FontFamily.Serif,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Text(
-                            text = "${state.greetingPrefix()}, ${state.firstName()}",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = pal.fg,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        BrandWordmark()
-                        Box(
-                            modifier = Modifier
-                                .height(32.dp)
-                                .clip(CircleShape)
-                                .background(pal.surface)
-                                .border(1.dp, pal.border, CircleShape)
-                                .clickable {
-                                    val modes = AppearanceMode.entries
-                                    state.appearanceMode = modes[(modes.indexOf(state.appearanceMode) + 1) % modes.size]
+                        RomanHelmetLogo(size = 34.dp)
+                        GlassPillButton(
+                            text = "◐ ${state.appearanceMode.label}",
+                            mono = true,
+                            onClick = {
+                                val next = when (state.appearanceMode) {
+                                    AppearanceMode.AUTO -> AppearanceMode.LIGHT
+                                    AppearanceMode.LIGHT -> AppearanceMode.DARK
+                                    AppearanceMode.DARK -> AppearanceMode.AUTO
                                 }
-                                .padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val iconText = when (state.appearanceMode) {
-                                AppearanceMode.AUTO -> "◐ Auto"
-                                AppearanceMode.LIGHT -> "☀"
-                                AppearanceMode.DARK -> "☾"
+                                state.appearanceMode = next
                             }
-                            Text(
-                                text = iconText,
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                                color = pal.fg
-                            )
-                        }
+                        )
                     }
                 }
 
-                // Locked-Height 3-Section HorizontalPager (Dashboard <-> Month <-> Daily)
+                // 3-Screen Horizontal Pager
                 HorizontalPager(
                     state = pagerState,
-                    userScrollEnabled = false,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                ) { pageIdx ->
-                    when (WarMapSection.fromIndex(pageIdx)) {
+                ) { page ->
+                    when (WarMapSection.fromIndex(page)) {
                         WarMapSection.DASHBOARD -> DashboardScreen(
                             state = state,
-                            onOpenMonth = { monthNum ->
-                                val yr = state.today.year
-                                state.activeDate = if (monthNum == state.today.monthValue) {
-                                    state.today
-                                } else {
-                                    LocalDate.of(yr, monthNum, 1)
-                                }
+                            onOpenMonth = { month ->
+                                state.activeDate = if (month == state.today.monthValue) state.today else state.today.withMonth(month).withDayOfMonth(1)
                                 scope.launch { pagerState.animateScrollToPage(WarMapSection.MONTH.index) }
                             },
-                            onDoubleTapDateToDaily = { dt ->
-                                state.activeDate = dt
+                            onOpenDaily = { date ->
+                                state.activeDate = date
                                 scope.launch { pagerState.animateScrollToPage(WarMapSection.DAILY.index) }
                             }
                         )
-
                         WarMapSection.MONTH -> MonthScreen(
                             state = state,
-                            onBackToDashboard = {
-                                scope.launch { pagerState.animateScrollToPage(WarMapSection.DASHBOARD.index) }
-                            }
+                            onBackToDashboard = { scope.launch { pagerState.animateScrollToPage(WarMapSection.DASHBOARD.index) } }
                         )
-
-                        WarMapSection.DAILY -> DailyScreen(
-                            state = state,
-                            onBackToMonth = {
-                                scope.launch { pagerState.animateScrollToPage(WarMapSection.MONTH.index) }
-                            }
-                        )
+                        WarMapSection.DAILY -> DailyScreen(state = state)
                     }
                 }
 
-                // Pinned Bottom 3-Section Dock (Tap OR Hold & Swipe Left/Right to Scrub!)
-                ScrubbableBottomDock(
-                    currentPage = pagerState.currentPage + pagerState.currentPageOffsetFraction,
-                    onSelectPage = { idx ->
-                        scope.launch { pagerState.animateScrollToPage(idx.coerceIn(0, 2)) }
-                    }
+                // iOS 26 Liquid Glass Bottom Navigation Dock (Tap OR Hold & Scrub)
+                LiquidGlassBottomDock(
+                    currentPage = pagerState.currentPage,
+                    pageOffsetFraction = pagerState.currentPageOffsetFraction,
+                    onSelectSection = { sec -> scope.launch { pagerState.animateScrollToPage(sec.index) } }
                 )
             }
 
-            // iPhone Left & Right Screen-Edge Swipe Gesture Strips
-            var leftEdgeDx by remember { mutableFloatStateOf(0f) }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .width(22.dp)
-                    .fillMaxHeight(0.78f)
-                    .pointerInput(pagerState.currentPage) {
-                        detectHorizontalDragGestures(
-                            onHorizontalDrag = { change, dragAmount ->
-                                change.consume()
-                                leftEdgeDx += dragAmount
-                            },
-                            onDragEnd = {
-                                if (leftEdgeDx > 55f) {
-                                    if (pagerState.currentPage == 0) {
-                                        // On Dashboard: Left-edge inward swipe opens Account/Settings Drawer!
-                                        state.accountDrawerOpen = true
-                                    } else {
-                                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
-                                    }
-                                }
-                                leftEdgeDx = 0f
-                            },
-                            onDragCancel = { leftEdgeDx = 0f }
-                        )
-                    }
-            )
+            // Left Edge Swipe Zone on Dashboard to open Drawer
+            if (pagerState.currentPage == 0 && !state.accountDrawerOpen) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .width(20.dp)
+                        .fillMaxHeight(0.7f)
+                        .pointerInput(Unit) {
+                            var dx = 0f
+                            detectHorizontalDragGestures(
+                                onDragEnd = {
+                                    if (dx > 40f) state.accountDrawerOpen = true
+                                    dx = 0f
+                                },
+                                onHorizontalDrag = { _, amount -> dx += amount }
+                            )
+                        }
+                )
+            }
 
-            var rightEdgeDx by remember { mutableFloatStateOf(0f) }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(22.dp)
-                    .fillMaxHeight(0.78f)
-                    .pointerInput(pagerState.currentPage) {
-                        detectHorizontalDragGestures(
-                            onHorizontalDrag = { change, dragAmount ->
-                                change.consume()
-                                rightEdgeDx += dragAmount
-                            },
-                            onDragEnd = {
-                                if (rightEdgeDx < -55f && pagerState.currentPage < 2) {
-                                    scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                                }
-                                rightEdgeDx = 0f
-                            },
-                            onDragCancel = { rightEdgeDx = 0f }
-                        )
-                    }
-            )
-
-            // Outbound Google Sheets Sync Pulse Pill
+            // Outbound Google Sheets Sync Toast
             AnimatedVisibility(
                 visible = state.syncToastMessage != null,
-                enter = fadeIn(),
-                exit = fadeOut(),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 52.dp, end = 18.dp)
+                    .statusBarsPadding()
+                    .padding(top = 58.dp, end = 16.dp),
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(180))
             ) {
-                Box(
+                Text(
+                    text = "✓ ${state.syncToastMessage.orEmpty()}",
+                    color = Color(0xFF4ADE80),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(Color(0xFF181822))
-                        .border(1.dp, Color(0xFF4ADE80).copy(alpha = 0.5f), CircleShape)
+                        .border(1.dp, Color(0xFF4ADE80).copy(alpha = 0.45f), CircleShape)
                         .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "✓ ${state.syncToastMessage.orEmpty()}",
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4ADE80)
-                    )
-                }
+                )
             }
 
-            // Left Drawer Scrim
+            // Drawer Scrim
             AnimatedVisibility(
                 visible = state.accountDrawerOpen,
-                enter = fadeIn(),
-                exit = fadeOut()
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(200))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.56f))
+                        .background(Color.Black.copy(alpha = 0.48f))
                         .clickable {
                             state.activeSubpage = AccountSubpage.NONE
                             state.accountDrawerOpen = false
@@ -356,54 +309,51 @@ fun WarMapApp(
                 )
             }
 
-            // Left Slide-Over Panel (Swipe left anywhere on it to close!)
+            // Left Slide-Over Drawer
             AnimatedVisibility(
                 visible = state.accountDrawerOpen,
-                enter = slideInHorizontally { -it },
-                exit = slideOutHorizontally { -it }
+                enter = slideInHorizontally(tween(280)) { -fullWidthPx.roundToInt() },
+                exit = slideOutHorizontally(tween(240)) { -fullWidthPx.roundToInt() }
             ) {
-                var closeDx by remember { mutableFloatStateOf(0f) }
-                Box(
+                var drawerDrag by remember { mutableFloatStateOf(0f) }
+                WarMapLeftDrawerContent(
+                    state = state,
+                    onOpenSubpage = { state.activeSubpage = it },
+                    onReplayIntro = {
+                        state.accountDrawerOpen = false
+                        showIntro = true
+                    },
                     modifier = Modifier
-                        .fillMaxSize()
+                        .width(drawerWidth)
                         .pointerInput(Unit) {
                             detectHorizontalDragGestures(
-                                onHorizontalDrag = { _, dragAmount -> closeDx += dragAmount },
                                 onDragEnd = {
-                                    if (closeDx < -60f) {
-                                        state.activeSubpage = AccountSubpage.NONE
-                                        state.accountDrawerOpen = false
-                                    }
-                                    closeDx = 0f
+                                    if (drawerDrag < -55f) state.accountDrawerOpen = false
+                                    drawerDrag = 0f
                                 },
-                                onDragCancel = { closeDx = 0f }
+                                onHorizontalDrag = { _, d -> drawerDrag += d }
                             )
                         }
-                ) {
-                    WarMapLeftDrawerContent(
-                        state = state,
-                        onOpenSubpage = { sub -> state.activeSubpage = sub }
-                    )
-                }
+                )
             }
 
-            // Dedicated Full-Screen Statistics Subpage
+            // Subpage 1: Statistics
             AnimatedVisibility(
                 visible = state.activeSubpage == AccountSubpage.STATISTICS,
-                enter = slideInHorizontally { it },
-                exit = slideOutHorizontally { it }
+                enter = slideInHorizontally(tween(300)) { fullWidthPx.roundToInt() } + fadeIn(tween(220)),
+                exit = slideOutHorizontally(tween(240)) { fullWidthPx.roundToInt() } + fadeOut(tween(180))
             ) {
                 StatisticsSubpageScreen(
                     state = state,
                     onBack = { state.activeSubpage = AccountSubpage.NONE },
-                    onOpenDay = { dt ->
+                    onJumpToDate = { dt ->
                         state.activeDate = dt
                         state.activeSubpage = AccountSubpage.NONE
                         state.accountDrawerOpen = false
                         scope.launch { pagerState.animateScrollToPage(WarMapSection.DAILY.index) }
                     },
-                    onOpenMonth = { monthNum ->
-                        state.activeDate = LocalDate.of(state.today.year, monthNum, 1)
+                    onJumpToMonth = { m ->
+                        state.activeDate = state.today.withMonth(m).withDayOfMonth(1)
                         state.activeSubpage = AccountSubpage.NONE
                         state.accountDrawerOpen = false
                         scope.launch { pagerState.animateScrollToPage(WarMapSection.MONTH.index) }
@@ -411,58 +361,48 @@ fun WarMapApp(
                 )
             }
 
-            // Dedicated Full-Screen Settings Subpage
+            // Subpage 2: Settings
             AnimatedVisibility(
                 visible = state.activeSubpage == AccountSubpage.SETTINGS,
-                enter = slideInHorizontally { it },
-                exit = slideOutHorizontally { it }
+                enter = slideInHorizontally(tween(300)) { fullWidthPx.roundToInt() } + fadeIn(tween(220)),
+                exit = slideOutHorizontally(tween(240)) { fullWidthPx.roundToInt() } + fadeOut(tween(180))
             ) {
                 SettingsSubpageScreen(
                     state = state,
                     solarWindow = solar,
-                    onBack = { state.activeSubpage = AccountSubpage.NONE }
+                    onBack = { state.activeSubpage = AccountSubpage.NONE },
+                    onConnectMockSheet = { title ->
+                        state.connectedSheetTitle = title
+                        state.recordSheetPush("Connected $title")
+                    },
+                    onDisconnectSheet = {
+                        state.connectedSheetTitle = null
+                        state.lastSyncStatus = "Disconnected"
+                    },
+                    onTriggerManualSync = {
+                        state.recordSheetPush("Manual 2-way sync complete")
+                    }
                 )
             }
 
-            // Once-Per-Day Welcome Curtain ("Good morning, Aziz.")
+            // Clean 3.8s Wallpaper-Only Launch Intro (Zero Text, Tap or Auto-Enter)
             AnimatedVisibility(
-                visible = showWelcomeCurtain,
-                enter = fadeIn(),
-                exit = fadeOut()
+                visible = showIntro,
+                enter = fadeIn(tween(280)),
+                exit = fadeOut(tween(380))
             ) {
-                val todayKey = state.keyForDate(state.today)
-                val dow = state.today.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
-                val mShortCap = state.today.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
-
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(pal.bg)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(pal.accentSky.copy(alpha = 0.14f), Color.Transparent)
-                            )
-                        )
-                        .clickable { showWelcomeCurtain = false },
-                    contentAlignment = Alignment.Center
+                        .background(Color(0xFF1A1612))
+                        .clickable { showIntro = false }
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        BrandWordmark()
-                        Text(
-                            text = "${state.greetingPrefix()}, ${state.firstName()}.",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = pal.fg
-                        )
-                        Text(
-                            text = "$dow, $mShortCap ${state.today.dayOfMonth} · Today's focus is ${todayKey?.name ?: "Unassigned"}.",
-                            fontSize = 13.sp,
-                            color = pal.muted
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.roman_intro_wallpaper),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
         }
@@ -470,84 +410,61 @@ fun WarMapApp(
 }
 
 @Composable
-private fun ScrubbableBottomDock(
-    currentPage: Float,
-    onSelectPage: (Int) -> Unit
+private fun LiquidGlassBottomDock(
+    currentPage: Int,
+    pageOffsetFraction: Float,
+    onSelectSection: (WarMapSection) -> Unit
 ) {
     val pal = LocalWarMapPalette.current
-    var dragT by remember { mutableStateOf<Float?>(null) }
+    val sections = WarMapSection.entries
+    val frac = (currentPage + pageOffsetFraction).coerceIn(0f, 2f)
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
+            .shadow(6.dp, CircleShape)
             .clip(CircleShape)
-            .background(pal.surface)
-            .border(1.dp, pal.border, CircleShape)
-            .padding(6.dp)
+            .background(pal.glassBg)
+            .border(1.dp, pal.glassBorder, CircleShape)
+            .padding(5.dp)
+            .pointerInput(sections.size) {
+                detectTapGestures { pos ->
+                    val idx = ((pos.x / size.width) * sections.size).toInt().coerceIn(0, 2)
+                    onSelectSection(sections[idx])
+                }
+            }
     ) {
-        val totalW = maxWidth
-        val pillW = totalW / 3f
-        val density = LocalDensity.current
-        val pillWPx = with(density) { pillW.toPx() }.coerceAtLeast(1f)
-        val displayT = (dragT ?: currentPage).coerceIn(0f, 2f)
-        val activeIdx = displayT.roundToInt().coerceIn(0, 2)
+        val pillWidth = maxWidth / 3
+        val pillOffsetX = pillWidth * frac
 
-        // Sliding Active Pill
+        // Sliding Terracotta Liquid Glass Pill
         Box(
             modifier = Modifier
-                .offset { IntOffset((displayT * pillWPx).roundToInt(), 0) }
-                .width(pillW)
+                .offset { IntOffset(pillOffsetX.roundToPx(), 0) }
+                .width(pillWidth)
                 .height(38.dp)
                 .clip(CircleShape)
-                .background(pal.ctaBg)
+                .background(Brush.verticalGradient(listOf(pal.romanClay, pal.romanClayDeep)))
+                .border(1.dp, Color.White.copy(alpha = 0.36f), CircleShape)
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(38.dp)
-                .pointerInput(pillWPx) {
-                    detectTapGestures { offset ->
-                        val slot = (offset.x / pillWPx).toInt().coerceIn(0, 2)
-                        onSelectPage(slot)
-                    }
-                }
-                .pointerInput(pillWPx) {
-                    var startSlot = 0f
-                    var totalDx = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { startOffset ->
-                            startSlot = (startOffset.x / pillWPx).toInt().coerceIn(0, 2).toFloat()
-                            totalDx = 0f
-                            dragT = startSlot
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            change.consume()
-                            totalDx += dragAmount
-                            dragT = (startSlot + totalDx / pillWPx).coerceIn(0f, 2f)
-                        },
-                        onDragEnd = {
-                            val target = (dragT ?: startSlot).roundToInt().coerceIn(0, 2)
-                            dragT = null
-                            onSelectPage(target)
-                        },
-                        onDragCancel = { dragT = null }
-                    )
-                },
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            WarMapSection.entries.forEach { sec ->
+        Row(modifier = Modifier.fillMaxWidth()) {
+            sections.forEach { sec ->
+                val isSelected = sec.index == currentPage
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
+                        .height(38.dp)
+                        .clickable { onSelectSection(sec) },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = sec.title,
-                        fontSize = 14.sp,
+                        color = if (isSelected) Color.White else pal.muted,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (activeIdx == sec.index) pal.ctaFg else pal.muted
+                        fontFamily = FontFamily.Serif,
+                        textAlign = TextAlign.Center
                     )
                 }
             }

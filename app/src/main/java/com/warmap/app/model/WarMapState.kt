@@ -46,10 +46,7 @@ data class PriorityKey(
     val hex: Color
 ) {
     val inkColor: Color
-        get() {
-            val lum = 0.299f * hex.red + 0.587f * hex.green + 0.114f * hex.blue
-            return if (lum > 0.60f) Color(0xFF141416) else Color.White
-        }
+        get() = Color(0xFF141416)
 
     val borderColor: Color
         get() = Color(
@@ -71,6 +68,29 @@ data class PriorityKey(
 data class MonthTaskItem(
     val text: String,
     val done: Boolean = false
+)
+
+data class MonthObjectiveItem(
+    val text: String,
+    val keyId: String = "delivery",
+    val done: Boolean = false
+)
+
+val MomentumMantras = listOf(
+    "Be intentional.",
+    "Progress, not perfection.",
+    "One thing at a time.",
+    "Deep work over busy work.",
+    "Embrace the challenge.",
+    "Consistency is key.",
+    "Make it happen.",
+    "Show up for yourself today.",
+    "Breathe. You've got this.",
+    "Keep going.",
+    "Command your day.",
+    "Conquer the old self.",
+    "Win the morning.",
+    "Focus beats everything."
 )
 
 data class DailySlotItem(
@@ -122,6 +142,7 @@ class WarMapAppState(
 
     var activeQuarter by mutableIntStateOf((today.monthValue - 1) / 3)
     var activeDate by mutableStateOf(today)
+    var spotlightKeyId by mutableStateOf<String?>(null)
 
     // Left panel & subpages
     var accountDrawerOpen by mutableStateOf(false)
@@ -136,21 +157,21 @@ class WarMapAppState(
         "✓ Imported Key legend + 12 Month tabs (JAN–DEC)"
     )
 
-    // Priority Keys (1 Day = 1 Priority Color on Dashboard)
+    // Priority Keys (Roman Pigment Colors — 1 Day = 1 Priority Color on Dashboard)
     val priorityKeys = mutableStateListOf(
-        PriorityKey("delivery", "Project Delivery", Color(0xFFFACC15)),
-        PriorityKey("training", "Agency Training", Color(0xFF22C55E)),
-        PriorityKey("booking", "Appt Booking", Color(0xFF3B82F6)),
-        PriorityKey("sourcing", "Lead Sourcing", Color(0xFFD946EF)),
-        PriorityKey("aos", "AOS", Color(0xFF06B6D4)),
-        PriorityKey("sales", "Sales Calls", Color(0xFFEF4444)),
-        PriorityKey("college", "College Duty", Color(0xFFD97757))
+        PriorityKey("delivery", "Project Delivery", Color(0xFFD4A024)),
+        PriorityKey("training", "Agency Training", Color(0xFF4E8A47)),
+        PriorityKey("booking", "Appt Booking", Color(0xFF2E5E99)),
+        PriorityKey("sourcing", "Lead Sourcing", Color(0xFF8B3E7E)),
+        PriorityKey("aos", "AOS", Color(0xFF2B7E84)),
+        PriorityKey("sales", "Sales Calls", Color(0xFFB93829)),
+        PriorityKey("college", "College Duty", Color(0xFFC85A32))
     )
 
     // Keyed by LocalDate
     val dayPriorities = mutableStateMapOf<LocalDate, String>()
     val monthTasks = mutableStateMapOf<LocalDate, List<MonthTaskItem>>()
-    val monthObjectives = mutableStateMapOf<Int, List<String>>()
+    val monthObjectives = mutableStateMapOf<Int, List<MonthObjectiveItem>>()
     val dailyPapers = mutableStateMapOf<LocalDate, DailyPaperData>()
 
     init {
@@ -175,6 +196,12 @@ class WarMapAppState(
         now.hour < 12 -> "Good morning"
         now.hour < 18 -> "Good afternoon"
         else -> "Good evening"
+    }
+
+    fun currentMantra(): String = MomentumMantras[today.dayOfYear % MomentumMantras.size]
+
+    fun toggleSpotlight(keyId: String?) {
+        spotlightKeyId = if (spotlightKeyId == keyId) null else keyId
     }
 
     fun keyForDate(date: LocalDate): PriorityKey? {
@@ -253,6 +280,30 @@ class WarMapAppState(
         monthTasks[target] = getMonthTasksFor(target) + moving
         activeDate = target
         recordSheetPush("Rolled ${moving.size} task(s) → ${target.month.name.take(3)} ${target.dayOfMonth}")
+    }
+
+    fun getMonthObjectivesFor(month: Int): List<MonthObjectiveItem> {
+        return monthObjectives.getOrPut(month) {
+            listOf(MonthObjectiveItem("Define campaign target", "sales", false))
+        }
+    }
+
+    fun toggleMonthObjective(month: Int, index: Int) {
+        val cur = getMonthObjectivesFor(month).toMutableList()
+        if (index !in cur.indices) return
+        val toggled = !cur[index].done
+        cur[index] = cur[index].copy(done = toggled)
+        monthObjectives[month] = cur
+        recordSheetPush("Objective ${index + 1}: ${if (toggled) "Conquered" else "Reopened"}")
+    }
+
+    fun addMonthObjective(month: Int, text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        val cur = getMonthObjectivesFor(month)
+        val cycle = listOf("sales", "booking", "delivery", "training")
+        monthObjectives[month] = cur + MonthObjectiveItem(clean, cycle[cur.size % cycle.size], false)
+        recordSheetPush("Added objective: $clean")
     }
 
     fun getPaperFor(date: LocalDate): DailyPaperData {
@@ -438,9 +489,9 @@ class WarMapAppState(
         )
 
         monthObjectives[today.monthValue] = listOf(
-            "• Close 3 new retainers before month-end",
-            "• Book 15+ qualified calls during current sprint",
-            "• Keep daily Mean Focus/Output ≥ 85%"
+            MonthObjectiveItem("Close 3 new retainers before month-end", "sales", false),
+            MonthObjectiveItem("Book 15+ qualified calls during current sprint", "booking", false),
+            MonthObjectiveItem("Keep daily Mean Focus/Output ≥ 85%", "delivery", false)
         )
 
         // Seed Daily 30-Minute Increment Papers around Today

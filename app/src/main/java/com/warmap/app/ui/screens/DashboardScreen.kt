@@ -1,6 +1,9 @@
 package com.warmap.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -15,17 +18,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,299 +35,193 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.warmap.app.model.SwatchPalette
 import com.warmap.app.model.WarMapAppState
+import com.warmap.app.ui.components.BentoCard
+import com.warmap.app.ui.components.KeyEditorForm
+import com.warmap.app.ui.components.PriorityKeyChip
 import com.warmap.app.ui.theme.LocalWarMapPalette
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.TextStyle
+import java.util.Locale
+
+private val RomanQuarters = listOf("I", "II", "III", "IV")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DashboardScreen(
     state: WarMapAppState,
     onOpenMonth: (Int) -> Unit,
-    onDoubleTapDateToDaily: (LocalDate) -> Unit,
-    modifier: Modifier = Modifier
+    onOpenDaily: (LocalDate) -> Unit
 ) {
     val pal = LocalWarMapPalette.current
-    var selectedDates by remember { mutableStateOf(setOf<LocalDate>()) }
-    var dragAnchorDate by remember { mutableStateOf<LocalDate?>(null) }
-    var dragRangeDates by remember { mutableStateOf(setOf<LocalDate>()) }
-
-    var editingKeysMode by remember { mutableStateOf(false) }
-    var creatingKeyOpen by remember { mutableStateOf(false) }
+    var selectedDays by remember { mutableStateOf<Set<LocalDate>>(emptySet()) }
+    var dragPreviewDays by remember { mutableStateOf<Set<LocalDate>>(emptySet()) }
+    var editingKeys by remember { mutableStateOf(false) }
+    var showKeyForm by remember { mutableStateOf(false) }
     var editingKeyId by remember { mutableStateOf<String?>(null) }
-    var draftKeyName by remember { mutableStateOf("") }
-    var draftKeyColor by remember { mutableStateOf(SwatchPalette.first()) }
+    var draftName by remember { mutableStateOf("") }
+    var draftColor by remember { mutableStateOf(SwatchPalette.first()) }
 
     val cellBounds = remember { mutableStateMapOf<LocalDate, Rect>() }
-    var rootOffset by remember { mutableStateOf(Offset.Zero) }
-
-    val allSelected = selectedDates + dragRangeDates
-    val quarterMonths = listOf(
-        state.activeQuarter * 3 + 1,
-        state.activeQuarter * 3 + 2,
-        state.activeQuarter * 3 + 3
-    )
-
-    fun dateAtRootOffset(pt: Offset): LocalDate? {
-        return cellBounds.entries.firstOrNull { (_, rect) -> rect.contains(pt) }?.key
+    val allSelected = selectedDays + dragPreviewDays
+    val quarterMonths = remember(state.activeQuarter) {
+        val start = state.activeQuarter * 3 + 1
+        listOf(start, start + 1, start + 2)
     }
 
-    fun clearSelection() {
-        selectedDates = emptySet()
-        dragRangeDates = emptySet()
-        creatingKeyOpen = false
-        editingKeysMode = false
-        editingKeyId = null
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .onGloballyPositioned { coords ->
-                rootOffset = coords.boundsInRoot().topLeft
-            }
-            .pointerInput(state.activeQuarter) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { startOffset ->
-                        val rootPt = rootOffset + startOffset
-                        val hit = dateAtRootOffset(rootPt)
-                        dragAnchorDate = hit
-                        if (hit != null) {
-                            dragRangeDates = setOf(hit)
-                        }
-                    },
-                    onDrag = { change, _ ->
-                        val anchor = dragAnchorDate ?: return@detectDragGesturesAfterLongPress
-                        val rootPt = rootOffset + change.position
-                        val cur = dateAtRootOffset(rootPt) ?: return@detectDragGesturesAfterLongPress
-                        change.consume()
-                        val lo = minOf(anchor, cur)
-                        val hi = maxOf(anchor, cur)
-                        val range = mutableSetOf<LocalDate>()
-                        var cursor = lo
-                        while (!cursor.isAfter(hi)) {
-                            range.add(cursor)
-                            cursor = cursor.plusDays(1)
-                        }
-                        dragRangeDates = range
-                    },
-                    onDragEnd = {
-                        selectedDates = selectedDates + dragRangeDates
-                        dragRangeDates = emptySet()
-                        dragAnchorDate = null
-                    },
-                    onDragCancel = {
-                        dragRangeDates = emptySet()
-                        dragAnchorDate = null
-                    }
-                )
-            }
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Header + Q1..Q4 Switcher
+            // Header: War Map + Roman Quarters I II III IV
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "Dashboard",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = pal.fg
-                    )
-                    Text(
-                        text = "Hold & swipe to color · Double-tap day → Daily",
-                        fontSize = 12.sp,
-                        color = pal.muted
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    (0..3).forEach { q ->
-                        val isCur = state.activeQuarter == q
-                        Box(
+                Text(
+                    text = "War Map",
+                    color = pal.fg,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = FontFamily.Serif
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    RomanQuarters.forEachIndexed { idx, numeral ->
+                        val active = state.activeQuarter == idx
+                        Text(
+                            text = numeral,
+                            color = if (active) pal.ctaFg else pal.fg,
+                            fontSize = 12.sp,
+                            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Bold,
+                            fontFamily = FontFamily.Serif,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(if (isCur) pal.ctaBg else pal.surface)
-                                .border(1.dp, if (isCur) pal.ctaBg else pal.border, CircleShape)
-                                .clickable {
-                                    cellBounds.clear()
-                                    state.activeQuarter = q
-                                }
-                                .padding(horizontal = 9.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = "Q${q + 1}",
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = if (isCur) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isCur) pal.ctaFg else pal.fg
-                            )
-                        }
+                                .background(if (active) pal.ctaBg else pal.paper)
+                                .border(1.dp, pal.bentoBorder, CircleShape)
+                                .clickable { state.activeQuarter = idx }
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
                     }
                 }
             }
 
-            // 3 Month Cards in Current Quarter (Pure Priority Colors Only — NO Yellow Today Override!)
+            // Video-Inspired Priority Spotlight Filter Strip
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                item {
+                    val allActive = state.spotlightKeyId == null
+                    Text(
+                        text = "All",
+                        color = if (allActive) pal.ctaFg else pal.muted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (allActive) pal.ctaBg else pal.paper)
+                            .border(1.dp, pal.bentoBorder, CircleShape)
+                            .clickable { state.toggleSpotlight(null) }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+                items(state.priorityKeys, key = { it.id }) { key ->
+                    PriorityKeyChip(
+                        key = key,
+                        filled = state.spotlightKeyId == key.id,
+                        onClick = { state.toggleSpotlight(key.id) }
+                    )
+                }
+            }
+
+            // Zero-Scroll 3-Month Quarter Bento Stack
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .fillMaxWidth()
+                    .pointerInput(state.activeQuarter) {
+                        var anchor: LocalDate? = null
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { offset ->
+                                val hit = cellBounds.entries.firstOrNull { it.value.contains(offset) }?.key
+                                anchor = hit
+                                if (hit != null) dragPreviewDays = setOf(hit)
+                            },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                val a = anchor ?: return@detectDragGesturesAfterLongPress
+                                val cur = cellBounds.entries.firstOrNull { it.value.contains(change.position) }?.key
+                                if (cur != null) {
+                                    val (lo, hi) = if (a <= cur) a to cur else cur to a
+                                    dragPreviewDays = generateSequence(lo) { it.plusDays(1) }
+                                        .takeWhile { it <= hi }
+                                        .toSet()
+                                }
+                            },
+                            onDragEnd = {
+                                selectedDays = selectedDays + dragPreviewDays
+                                dragPreviewDays = emptySet()
+                                anchor = null
+                            },
+                            onDragCancel = {
+                                dragPreviewDays = emptySet()
+                                anchor = null
+                            }
+                        )
+                    },
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                quarterMonths.forEach { monthNum ->
-                    val ym = YearMonth.of(state.today.year, monthNum)
-                    val firstDowMon0 = ym.atDay(1).dayOfWeek.value - 1 // Mon=0..Sun=6
-                    val mShort = ym.month.name.take(3)
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(pal.surface)
-                            .border(1.dp, pal.border, RoundedCornerShape(16.dp))
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "$mShort ${ym.year}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = pal.fg
-                            )
-                            Text(
-                                text = "Open $mShort →",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                textDecoration = TextDecoration.Underline,
-                                color = pal.muted,
-                                modifier = Modifier.clickable { onOpenMonth(monthNum) }
-                            )
-                        }
-
-                        // Monday - Sunday Header
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            listOf("M", "T", "W", "T", "F", "S", "S").forEach { dLbl ->
-                                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = dLbl,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = pal.muted
-                                    )
-                                }
-                            }
-                        }
-
-                        val totalCells = firstDowMon0 + ym.lengthOfMonth()
-                        val rows = (totalCells + 6) / 7
-                        for (r in 0 until rows) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                for (c in 0 until 7) {
-                                    val cellIdx = r * 7 + c
-                                    val dayNum = cellIdx - firstDowMon0 + 1
-                                    if (dayNum !in 1..ym.lengthOfMonth()) {
-                                        Spacer(modifier = Modifier.weight(1f).height(28.dp))
-                                    } else {
-                                        val dt = ym.atDay(dayNum)
-                                        val key = state.keyForDate(dt)
-                                        val isSel = dt in allSelected
-                                        val bg = key?.hex ?: pal.bg
-                                        val fg = key?.inkColor ?: pal.muted
-                                        val bd = if (isSel) pal.accentSky else (key?.borderColor ?: pal.border)
-
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(28.dp)
-                                                .onGloballyPositioned { coords ->
-                                                    cellBounds[dt] = coords.boundsInRoot()
-                                                }
-                                                .clip(RoundedCornerShape(7.dp))
-                                                .background(bg)
-                                                .border(
-                                                    width = if (isSel) 2.5.dp else 1.dp,
-                                                    color = bd,
-                                                    shape = RoundedCornerShape(7.dp)
-                                                )
-                                                .pointerInput(dt) {
-                                                    detectTapGestures(
-                                                        onTap = {
-                                                            selectedDates = if (dt in selectedDates) {
-                                                                selectedDates - dt
-                                                            } else {
-                                                                selectedDates + dt
-                                                            }
-                                                        },
-                                                        onDoubleTap = {
-                                                            clearSelection()
-                                                            onDoubleTapDateToDaily(dt)
-                                                        }
-                                                    )
-                                                },
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = dayNum.toString(),
-                                                fontSize = 12.sp,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontWeight = FontWeight.Bold,
-                                                color = fg
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                quarterMonths.forEach { month ->
+                    QuarterMonthCard(
+                        year = state.today.year,
+                        month = month,
+                        state = state,
+                        selectedDays = allSelected,
+                        onTapDay = { date ->
+                            selectedDays = if (date in selectedDays) selectedDays - date else selectedDays + date
+                        },
+                        onDoubleTapDay = onOpenDaily,
+                        onOpenMonth = { onOpenMonth(month) },
+                        onBounds = { date, rect -> cellBounds[date] = rect },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                Spacer(modifier = Modifier.height(if (allSelected.isNotEmpty()) 150.dp else 8.dp))
             }
         }
 
-        // Contextual Floating Color & Custom Task Action Tray
+        // D3motion Floating Multi-Select Color Tray
         AnimatedVisibility(
             visible = allSelected.isNotEmpty(),
-            enter = slideInVertically { it },
-            exit = slideOutVertically { it },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 4.dp)
+                .padding(bottom = 4.dp),
+            enter = slideInVertically(tween(340)) { it / 2 } + fadeIn(tween(240)),
+            exit = slideOutVertically(tween(200)) { it / 2 } + fadeOut(tween(160))
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF181822))
-                    .border(1.5.dp, Color(0xFF353545), RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color(0xDE181614))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(22.dp))
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -337,31 +231,25 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${allSelected.size} ${if (allSelected.size == 1) "day" else "days"} selected",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF38BDF8)
+                        "${allSelected.size} ${if (allSelected.size == 1) "day" else "days"} selected",
+                        color = pal.accentSky,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TrayHeaderButton(
-                            text = if (editingKeysMode) "Done" else "Edit",
-                            active = editingKeysMode,
-                            onClick = {
-                                editingKeysMode = !editingKeysMode
-                                if (!editingKeysMode) {
-                                    creatingKeyOpen = false
-                                    editingKeyId = null
-                                }
-                            }
-                        )
-                        TrayHeaderButton(
-                            text = "Clear",
-                            onClick = {
-                                state.colorDays(allSelected, null)
-                                clearSelection()
-                            }
-                        )
-                        TrayHeaderButton(text = "✕", onClick = { clearSelection() })
+                        TrayPill(if (editingKeys) "Done" else "Edit", active = editingKeys) {
+                            editingKeys = !editingKeys
+                            if (!editingKeys) showKeyForm = false
+                        }
+                        TrayPill("Clear") {
+                            state.colorDays(allSelected, null)
+                            selectedDays = emptySet()
+                        }
+                        TrayPill("✕") {
+                            selectedDays = emptySet()
+                            editingKeys = false
+                            showKeyForm = false
+                        }
                     }
                 }
 
@@ -369,151 +257,176 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    state.priorityKeys.forEach { pk ->
-                        Row(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(pk.hex)
-                                .border(1.dp, pk.borderColor, CircleShape)
-                                .clickable {
-                                    if (editingKeysMode) {
-                                        editingKeyId = pk.id
-                                        draftKeyName = pk.name
-                                        draftKeyColor = pk.hex
-                                        creatingKeyOpen = true
-                                    } else {
-                                        state.colorDays(allSelected, pk.id)
-                                        clearSelection()
-                                    }
+                    state.priorityKeys.forEach { key ->
+                        PriorityKeyChip(
+                            key = key,
+                            filled = true,
+                            onClick = {
+                                if (editingKeys) {
+                                    editingKeyId = key.id
+                                    draftName = key.name
+                                    draftColor = key.hex
+                                    showKeyForm = true
+                                } else {
+                                    state.colorDays(allSelected, key.id)
+                                    selectedDays = emptySet()
                                 }
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = pk.name,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = pk.inkColor
-                            )
-                            if (editingKeysMode) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.Black.copy(alpha = 0.30f))
-                                        .clickable { state.deletePriorityKey(pk.id) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text("×", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-                                }
-                            }
-                        }
-                    }
-
-                    // [+ Add Task] Pill
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.06f))
-                            .border(1.5.dp, Color(0xFF64748B), CircleShape)
-                            .clickable {
-                                editingKeyId = null
-                                draftKeyName = ""
-                                draftKeyColor = SwatchPalette[state.priorityKeys.size % SwatchPalette.size]
-                                creatingKeyOpen = !creatingKeyOpen
-                            }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = "+ Add Task",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFE2E8F0)
+                            },
+                            onDelete = if (editingKeys) {
+                                { state.deletePriorityKey(key.id) }
+                            } else null
                         )
                     }
+                    Text(
+                        "+ Add Task",
+                        color = Color(0xFFF2E9D8),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape)
+                            .clickable {
+                                editingKeyId = null
+                                draftName = ""
+                                draftColor = SwatchPalette.first()
+                                showKeyForm = true
+                            }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
                 }
 
-                if (creatingKeyOpen) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clip(CircleShape)
-                                    .background(draftKeyColor)
-                                    .border(1.dp, Color.White.copy(alpha = 0.4f), CircleShape)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFF252534))
-                                    .border(1.dp, Color(0xFF3E3E54), RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 10.dp, vertical = 7.dp)
-                            ) {
-                                if (draftKeyName.isEmpty()) {
-                                    Text("Task name (e.g. Build Kotlin App)...", fontSize = 12.sp, color = Color(0xFF888898))
-                                }
-                                BasicTextField(
-                                    value = draftKeyName,
-                                    onValueChange = { if (it.length <= 26) draftKeyName = it },
-                                    singleLine = true,
-                                    textStyle = TextStyle(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                                    cursorBrush = SolidColor(Color(0xFF38BDF8)),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                if (showKeyForm) {
+                    KeyEditorForm(
+                        name = draftName,
+                        onNameChange = { draftName = it },
+                        draftColor = draftColor,
+                        onColorChange = { draftColor = it },
+                        submitLabel = if (editingKeyId != null) "Save" else "Add & Color",
+                        onSubmit = {
+                            val id = state.addOrUpdatePriorityKey(editingKeyId, draftName, draftColor)
+                            if (id.isNotEmpty() && editingKeyId == null && allSelected.isNotEmpty()) {
+                                state.colorDays(allSelected, id)
+                                selectedDays = emptySet()
                             }
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF38BDF8))
-                                    .clickable {
-                                        if (draftKeyName.isNotBlank()) {
-                                            val savedId = state.addOrUpdatePriorityKey(editingKeyId, draftKeyName, draftKeyColor)
-                                            if (editingKeyId == null && savedId.isNotEmpty()) {
-                                                state.colorDays(allSelected, savedId)
-                                                clearSelection()
-                                            } else {
-                                                creatingKeyOpen = false
-                                                editingKeyId = null
-                                            }
-                                        }
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 7.dp)
-                            ) {
-                                Text(
-                                    text = if (editingKeyId != null) "Save" else "Add & Color",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF0B101B)
-                                )
-                            }
-                        }
+                            showKeyForm = false
+                        },
+                        onCancel = { showKeyForm = false },
+                        darkSurface = true
+                    )
+                }
+            }
+        }
+    }
+}
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SwatchPalette.forEach { sw ->
-                                val active = sw == draftKeyColor
+@Composable
+private fun QuarterMonthCard(
+    year: Int,
+    month: Int,
+    state: WarMapAppState,
+    selectedDays: Set<LocalDate>,
+    onTapDay: (LocalDate) -> Unit,
+    onDoubleTapDay: (LocalDate) -> Unit,
+    onOpenMonth: () -> Unit,
+    onBounds: (LocalDate, Rect) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val pal = LocalWarMapPalette.current
+    val ym = YearMonth.of(year, month)
+    val monthTitle = ym.month.getDisplayName(TextStyle.FULL, Locale.US)
+    val offset = ym.atDay(1).dayOfWeek.value - 1
+    val totalCells = offset + ym.lengthOfMonth()
+    val rows = (totalCells + 6) / 7
+
+    BentoCard(
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = 18.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = "$monthTitle $year",
+                color = pal.fg,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = FontFamily.Serif,
+                modifier = Modifier.clickable(onClick = onOpenMonth)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                for (r in 0 until rows) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        for (c in 0 until 7) {
+                            val idx = r * 7 + c
+                            val dayNum = idx - offset + 1
+                            if (dayNum in 1..ym.lengthOfMonth()) {
+                                val date = ym.atDay(dayNum)
+                                val key = state.keyForDate(date)
+                                val isSel = date in selectedDays
+                                val isDim = state.spotlightKeyId != null && key?.id != state.spotlightKeyId
+                                val shape = RoundedCornerShape(7.dp)
+
                                 Box(
                                     modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .background(sw)
-                                        .border(
-                                            width = if (active) 2.5.dp else 0.dp,
-                                            color = if (active) Color.White else Color.Transparent,
-                                            shape = CircleShape
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .scale(if (isSel) 0.92f else 1f)
+                                        .alpha(if (isDim) 0.24f else 1f)
+                                        .clip(shape)
+                                        .then(
+                                            if (key != null) {
+                                                Modifier
+                                                    .background(
+                                                        Brush.verticalGradient(
+                                                            listOf(key.hex.copy(alpha = 0.94f), key.hex)
+                                                        )
+                                                    )
+                                                    .border(
+                                                        width = if (isSel) 2.dp else 1.dp,
+                                                        color = if (isSel) pal.accentSky else key.borderColor,
+                                                        shape = shape
+                                                    )
+                                            } else {
+                                                Modifier
+                                                    .background(pal.bg.copy(alpha = 0.72f))
+                                                    .border(
+                                                        width = if (isSel) 2.dp else 1.dp,
+                                                        color = if (isSel) pal.accentSky else pal.fg.copy(alpha = 0.08f),
+                                                        shape = shape
+                                                    )
+                                            }
                                         )
-                                        .clickable { draftKeyColor = sw }
-                                )
+                                        .onGloballyPositioned { coords -> onBounds(date, coords.boundsInRoot()) }
+                                        .pointerInput(date) {
+                                            detectTapGestures(
+                                                onTap = { onTapDay(date) },
+                                                onDoubleTap = { onDoubleTapDay(date) }
+                                            )
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = dayNum.toString(),
+                                        color = key?.inkColor ?: pal.muted,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -524,23 +437,16 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun TrayHeaderButton(
-    text: String,
-    active: Boolean = false,
-    onClick: () -> Unit
-) {
-    Box(
+private fun TrayPill(label: String, active: Boolean = false, onClick: () -> Unit) {
+    Text(
+        text = label,
+        color = if (active) Color(0xFF0B101B) else Color(0xFFD4D4DE),
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
         modifier = Modifier
             .clip(CircleShape)
             .background(if (active) Color(0xFF38BDF8) else Color(0xFF2A2A38))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 4.dp)
-    ) {
-        Text(
-            text = text,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (active) Color(0xFF0B101B) else Color(0xFFE2E8F0)
-        )
-    }
+    )
 }
