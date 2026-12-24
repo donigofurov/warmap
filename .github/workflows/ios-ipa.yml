@@ -1,0 +1,53 @@
+name: Build Unsigned iOS IPA (KMP)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'shared/**'
+      - 'iosApp/**'
+      - '.github/workflows/ios-ipa.yml'
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build KMP iOS Framework (iosArm64)
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-daemon
+
+      - name: Generate Xcode Project & Build Unsigned .ipa
+        working-directory: iosApp
+        run: |
+          xcodegen generate
+          xcodebuild -project iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/iosApp.app Payload/
+          zip -r ../WarMap-unsigned.ipa Payload
+
+      - name: Upload WarMap-unsigned.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WarMap-unsigned-ipa
+          path: WarMap-unsigned.ipa

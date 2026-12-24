@@ -1,4 +1,4 @@
-package com.warmap.app.ui.components
+package com.warmap.shared.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -48,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -56,16 +54,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.warmap.app.R
-import com.warmap.app.model.PriorityKey
-import com.warmap.app.model.SwatchPalette
-import com.warmap.app.ui.theme.LocalWarMapPalette
-import java.time.LocalDate
-import java.time.format.TextStyle as JavaTextStyle
-import java.util.Locale
+import com.warmap.shared.model.PriorityKey
+import com.warmap.shared.model.SwatchPalette
+import com.warmap.shared.ui.theme.LocalWarMapPalette
+import com.warmap.shared.util.monthShortUpper
+import com.warmap.shared.util.plusDaysCompat
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.painterResource
+import warmap.shared.generated.resources.Res
+import warmap.shared.generated.resources.roman_helmet_logo
 import kotlin.math.roundToInt
 
-/** Dimensional Bento surface shared across Dashboard, Month, Daily, Statistics, and Settings. */
 @Composable
 fun BentoCard(
     modifier: Modifier = Modifier,
@@ -86,7 +85,6 @@ fun BentoCard(
     )
 }
 
-/** Frosted pill button for navigation & controls (iOS 26 Liquid Glass chrome). */
 @Composable
 fun GlassPillButton(
     text: String,
@@ -120,7 +118,6 @@ fun GlassPillButton(
     }
 }
 
-/** Animated side-profile Roman centurion helmet crest. */
 @Composable
 fun RomanHelmetLogo(size: Dp = 36.dp, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "helmetFloat")
@@ -134,7 +131,7 @@ fun RomanHelmetLogo(size: Dp = 36.dp, modifier: Modifier = Modifier) {
         label = "helmetDy"
     )
     Image(
-        painter = painterResource(id = R.drawable.roman_helmet_logo),
+        painter = painterResource(Res.drawable.roman_helmet_logo),
         contentDescription = "War Map",
         contentScale = ContentScale.Fit,
         modifier = modifier
@@ -143,7 +140,6 @@ fun RomanHelmetLogo(size: Dp = 36.dp, modifier: Modifier = Modifier) {
     )
 }
 
-/** Luminous shaded Priority Key chip used in Spotlight filters, Color Trays & Settings. */
 @Composable
 fun PriorityKeyChip(
     key: PriorityKey,
@@ -155,12 +151,7 @@ fun PriorityKeyChip(
     val pal = LocalWarMapPalette.current
     val shape = CircleShape
     val bgBrush = if (filled) {
-        Brush.verticalGradient(
-            listOf(
-                key.hex.copy(alpha = 0.92f),
-                key.hex
-            )
-        )
+        Brush.verticalGradient(listOf(key.hex.copy(alpha = 0.92f), key.hex))
     } else {
         Brush.verticalGradient(listOf(pal.paper, pal.paper))
     }
@@ -181,12 +172,7 @@ fun PriorityKeyChip(
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         if (!filled) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(key.hex)
-            )
+            Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(key.hex))
         }
         Text(
             text = key.name,
@@ -209,7 +195,6 @@ fun PriorityKeyChip(
     }
 }
 
-/** Shared horizontal swipeable header card for MonthScreen and DailyScreen. */
 @Composable
 fun SwipeableDateBar(
     onStep: (Int) -> Unit,
@@ -291,7 +276,6 @@ private fun NavStepArrow(symbol: String, onClick: () -> Unit) {
     }
 }
 
-/** Shared floating Roll-to-Date glass tray used by both MonthScreen & DailyScreen. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RollToDateTray(
@@ -345,18 +329,18 @@ fun RollToDateTray(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                listOf(1L, 2L, 3L).forEach { offset ->
-                    val target = baseDate.plusDays(offset)
-                    val mon = target.month.getDisplayName(JavaTextStyle.SHORT, Locale.US)
-                    val label = if (offset == 1L) "→ Tomorrow ($mon ${target.dayOfMonth})" else "$mon ${target.dayOfMonth}"
+                listOf(1, 2, 3).forEach { offset ->
+                    val target = baseDate.plusDaysCompat(offset)
+                    val mon = monthShortUpper(target.monthNumber)
+                    val label = if (offset == 1) "→ Tomorrow ($mon ${target.dayOfMonth})" else "$mon ${target.dayOfMonth}"
                     Text(
                         label,
-                        color = if (offset == 1L) Color(0xFF111115) else Color.White,
+                        color = if (offset == 1) Color(0xFF111115) else Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (offset == 1L) Color.White else Color(0xFF2A2A38))
+                            .background(if (offset == 1) Color.White else Color(0xFF2A2A38))
                             .clickable { onRollTo(target) }
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     )
@@ -366,7 +350,6 @@ fun RollToDateTray(
     }
 }
 
-/** Shared inline Add / Rename / Recolor Priority Key form (Dashboard tray & Settings). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KeyEditorForm(

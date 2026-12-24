@@ -20,4 +20,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "WarMap"
-include(":app")
+include(":app", ":shared")

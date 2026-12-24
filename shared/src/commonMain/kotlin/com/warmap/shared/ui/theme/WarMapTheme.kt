@@ -1,4 +1,4 @@
-package com.warmap.app.ui.theme
+package com.warmap.shared.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -8,8 +8,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import java.time.LocalDate
-import java.time.LocalTime
+import com.warmap.shared.util.currentTime
+import com.warmap.shared.util.dayOfYearCompat
+import com.warmap.shared.util.todayDate
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlin.math.PI
 import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -104,7 +108,7 @@ data class SolarWindow(
     fun formatSunrise(): String = formatMinutes(sunriseMinutes)
     fun formatSunset(): String = formatMinutes(sunsetMinutes)
 
-    fun isDarkAt(time: LocalTime = LocalTime.now()): Boolean {
+    fun isDarkAt(time: LocalTime = currentTime()): Boolean {
         val cur = time.hour * 60 + time.minute
         return cur < sunriseMinutes || cur >= sunsetMinutes
     }
@@ -117,18 +121,15 @@ data class SolarWindow(
             return "$hh:$mm"
         }
 
-        /**
-         * Seasonal NOAA Astronomical Sunrise & Sunset Calculator (Light at Sunrise -> Dark at Sunset).
-         */
-        fun forDate(date: LocalDate = LocalDate.now(), latitudeDeg: Double = 41.3): SolarWindow {
-            val doy = date.dayOfYear
-            val rad = Math.PI / 180.0
+        fun forDate(date: LocalDate = todayDate(), latitudeDeg: Double = 41.3): SolarWindow {
+            val doy = date.dayOfYearCompat()
+            val rad = PI / 180.0
             val lat = latitudeDeg * rad
-            val decl = -23.44 * rad * cos((2.0 * Math.PI / 365.0) * (doy + 10))
+            val decl = -23.44 * rad * cos((2.0 * PI / 365.0) * (doy + 10))
             val cosH = (sin(-0.833 * rad) - sin(lat) * sin(decl)) / (cos(lat) * cos(decl))
             val clamped = cosH.coerceIn(-1.0, 1.0)
             val halfDayMin = ((acos(clamped) / rad) / 15.0) * 60.0
-            val b = (2.0 * Math.PI / 365.0) * (doy - 81)
+            val b = (2.0 * PI / 365.0) * (doy - 81)
             val eotMin = 9.87 * sin(2 * b) - 7.53 * cos(b) - 1.5 * sin(b)
             val solarNoonMin = 12 * 60 + 23 - eotMin
             return SolarWindow(

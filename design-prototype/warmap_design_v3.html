@@ -3605,8 +3605,33 @@
       }
       if (activeSubpage === 'stats') renderStatisticsView();
       syncGreetingTexts();
+      saveWarmapState();
     }
 
+    const STORAGE_KEY_V3 = 'warmap_state_v3';
+    function saveWarmapState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
+          prioMap, monthWarTasks, monthObjectives, dailyPapers, keyList, keyMeta, themeMode
+        }));
+      } catch (_) {}
+    }
+    function loadWarmapState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_V3);
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s.prioMap) { Object.keys(prioMap).forEach(k => delete prioMap[k]); Object.assign(prioMap, s.prioMap); }
+        if (s.monthWarTasks) Object.assign(monthWarTasks, s.monthWarTasks);
+        if (s.monthObjectives) Object.assign(monthObjectives, s.monthObjectives);
+        if (s.dailyPapers) Object.assign(dailyPapers, s.dailyPapers);
+        if (Array.isArray(s.keyList) && s.keyList.length) { keyList.length = 0; keyList.push(...s.keyList); }
+        if (s.keyMeta) Object.assign(keyMeta, s.keyMeta);
+        if (s.themeMode) themeMode = s.themeMode;
+      } catch (_) {}
+    }
+
+    loadWarmapState();
     applyThemeMode(true);
     render();
   </script>

@@ -1,4 +1,4 @@
-package com.warmap.app.ui.screens
+package com.warmap.shared.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -48,16 +48,17 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.warmap.app.model.SwatchPalette
-import com.warmap.app.model.WarMapAppState
-import com.warmap.app.ui.components.BentoCard
-import com.warmap.app.ui.components.KeyEditorForm
-import com.warmap.app.ui.components.PriorityKeyChip
-import com.warmap.app.ui.theme.LocalWarMapPalette
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.TextStyle
-import java.util.Locale
+import com.warmap.shared.model.SwatchPalette
+import com.warmap.shared.model.WarMapAppState
+import com.warmap.shared.ui.components.BentoCard
+import com.warmap.shared.ui.components.KeyEditorForm
+import com.warmap.shared.ui.components.PriorityKeyChip
+import com.warmap.shared.ui.theme.LocalWarMapPalette
+import com.warmap.shared.util.daysInMonthCompat
+import com.warmap.shared.util.dowIsoNumber
+import com.warmap.shared.util.monthFullName
+import com.warmap.shared.util.plusDaysCompat
+import kotlinx.datetime.LocalDate
 
 private val RomanQuarters = listOf("I", "II", "III", "IV")
 
@@ -89,7 +90,6 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Header: War Map + Roman Quarters I II III IV
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -122,7 +122,6 @@ fun DashboardScreen(
                 }
             }
 
-            // Video-Inspired Priority Spotlight Filter Strip
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -152,7 +151,6 @@ fun DashboardScreen(
                 }
             }
 
-            // Zero-Scroll 3-Month Quarter Bento Stack
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -171,7 +169,7 @@ fun DashboardScreen(
                                 val cur = cellBounds.entries.firstOrNull { it.value.contains(change.position) }?.key
                                 if (cur != null) {
                                     val (lo, hi) = if (a <= cur) a to cur else cur to a
-                                    dragPreviewDays = generateSequence(lo) { it.plusDays(1) }
+                                    dragPreviewDays = generateSequence(lo) { it.plusDaysCompat(1) }
                                         .takeWhile { it <= hi }
                                         .toSet()
                                 }
@@ -207,12 +205,9 @@ fun DashboardScreen(
             }
         }
 
-        // D3motion Floating Multi-Select Color Tray
         AnimatedVisibility(
             visible = allSelected.isNotEmpty(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 4.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
             enter = slideInVertically(tween(340)) { it / 2 } + fadeIn(tween(240)),
             exit = slideOutVertically(tween(200)) { it / 2 } + fadeOut(tween(160))
         ) {
@@ -272,9 +267,7 @@ fun DashboardScreen(
                                     selectedDays = emptySet()
                                 }
                             },
-                            onDelete = if (editingKeys) {
-                                { state.deletePriorityKey(key.id) }
-                            } else null
+                            onDelete = if (editingKeys) { { state.deletePriorityKey(key.id) } } else null
                         )
                     }
                     Text(
@@ -287,10 +280,7 @@ fun DashboardScreen(
                             .background(Color.White.copy(alpha = 0.08f))
                             .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape)
                             .clickable {
-                                editingKeyId = null
-                                draftName = ""
-                                draftColor = SwatchPalette.first()
-                                showKeyForm = true
+                                editingKeyId = null; draftName = ""; draftColor = SwatchPalette.first(); showKeyForm = true
                             }
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     )
@@ -333,20 +323,14 @@ private fun QuarterMonthCard(
     modifier: Modifier = Modifier
 ) {
     val pal = LocalWarMapPalette.current
-    val ym = YearMonth.of(year, month)
-    val monthTitle = ym.month.getDisplayName(TextStyle.FULL, Locale.US)
-    val offset = ym.atDay(1).dayOfWeek.value - 1
-    val totalCells = offset + ym.lengthOfMonth()
-    val rows = (totalCells + 6) / 7
+    val daysCount = daysInMonthCompat(year, month)
+    val monthTitle = monthFullName(month)
+    val offset = LocalDate(year, month, 1).dowIsoNumber() - 1
+    val rows = (offset + daysCount + 6) / 7
 
-    BentoCard(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = 18.dp
-    ) {
+    BentoCard(modifier = modifier.fillMaxWidth(), cornerRadius = 18.dp) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
@@ -357,22 +341,13 @@ private fun QuarterMonthCard(
                 fontFamily = FontFamily.Serif,
                 modifier = Modifier.clickable(onClick = onOpenMonth)
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 for (r in 0 until rows) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                    Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (c in 0 until 7) {
-                            val idx = r * 7 + c
-                            val dayNum = idx - offset + 1
-                            if (dayNum in 1..ym.lengthOfMonth()) {
-                                val date = ym.atDay(dayNum)
+                            val dayNum = r * 7 + c - offset + 1
+                            if (dayNum in 1..daysCount) {
+                                val date = LocalDate(year, month, dayNum)
                                 val key = state.keyForDate(date)
                                 val isSel = date in selectedDays
                                 val isDim = state.spotlightKeyId != null && key?.id != state.spotlightKeyId
@@ -388,32 +363,17 @@ private fun QuarterMonthCard(
                                         .then(
                                             if (key != null) {
                                                 Modifier
-                                                    .background(
-                                                        Brush.verticalGradient(
-                                                            listOf(key.hex.copy(alpha = 0.94f), key.hex)
-                                                        )
-                                                    )
-                                                    .border(
-                                                        width = if (isSel) 2.dp else 1.dp,
-                                                        color = if (isSel) pal.accentSky else key.borderColor,
-                                                        shape = shape
-                                                    )
+                                                    .background(Brush.verticalGradient(listOf(key.hex.copy(alpha = 0.94f), key.hex)))
+                                                    .border(if (isSel) 2.dp else 1.dp, if (isSel) pal.accentSky else key.borderColor, shape)
                                             } else {
                                                 Modifier
                                                     .background(pal.bg.copy(alpha = 0.72f))
-                                                    .border(
-                                                        width = if (isSel) 2.dp else 1.dp,
-                                                        color = if (isSel) pal.accentSky else pal.fg.copy(alpha = 0.08f),
-                                                        shape = shape
-                                                    )
+                                                    .border(if (isSel) 2.dp else 1.dp, if (isSel) pal.accentSky else pal.fg.copy(alpha = 0.08f), shape)
                                             }
                                         )
                                         .onGloballyPositioned { coords -> onBounds(date, coords.boundsInRoot()) }
                                         .pointerInput(date) {
-                                            detectTapGestures(
-                                                onTap = { onTapDay(date) },
-                                                onDoubleTap = { onDoubleTapDay(date) }
-                                            )
+                                            detectTapGestures(onTap = { onTapDay(date) }, onDoubleTap = { onDoubleTapDay(date) })
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
