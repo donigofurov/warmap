@@ -151,14 +151,8 @@
       animation: crestFloat 3.2s ease-in-out infinite;
     }
     @keyframes helmetCrestMotion {
-      0%, 100% { transform: translateY(0px) rotate(-2.2deg); }
-      50%      { transform: translateY(-2px) rotate(2.2deg); }
-    }
-    @keyframes helmetSheen {
-      0%, 52%  { background-position: -140% 0; opacity: 0; }
-      64%      { opacity: 0.72; }
-      90%      { background-position: 220% 0; opacity: 0.72; }
-      100%     { background-position: 220% 0; opacity: 0; }
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-1.5px); }
     }
     .roman-helmet-slot {
       position: relative;
@@ -174,8 +168,7 @@
       justify-content: center;
       width: 100%;
       height: 100%;
-      animation: helmetCrestMotion 2.9s ease-in-out infinite;
-      transform-origin: 50% 58%;
+      animation: helmetCrestMotion 4.2s ease-in-out infinite;
       backface-visibility: hidden;
     }
     .roman-helmet-img {
@@ -183,24 +176,6 @@
       height: 100%;
       object-fit: contain;
       display: block;
-      image-rendering: -webkit-optimize-contrast;
-    }
-    .roman-helmet-wrap::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(115deg, transparent 36%, rgba(255, 248, 220, 0.82) 50%, transparent 64%);
-      background-size: 220% 100%;
-      -webkit-mask-image: url('./assets/roman-helmet-v4-256.png');
-      -webkit-mask-size: contain;
-      -webkit-mask-repeat: no-repeat;
-      -webkit-mask-position: center;
-      mask-image: url('./assets/roman-helmet-v4-256.png');
-      mask-size: contain;
-      mask-repeat: no-repeat;
-      mask-position: center;
-      animation: helmetSheen 3.4s ease-in-out infinite;
     }
     /* iPhone Left & Right Screen-Edge Swipe Zones */
     .screen-edge-zone {
@@ -454,12 +429,13 @@
     input[type=number] { -moz-appearance: textfield; }
     .no-sel { user-select: none; }
 
-    /* Spotify Mobile Left-Swipe Account & Settings Drawer */
+    /* iOS 26 Liquid Glass Left-Swipe Account & Settings Drawer */
     #acct-scrim {
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.58);
-      backdrop-filter: blur(2px);
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       z-index: 75;
       opacity: 0;
       pointer-events: none;
@@ -471,8 +447,11 @@
       bottom: 0;
       left: 0;
       width: 88%;
-      background: var(--bg);
-      border-right: 1px solid var(--bd);
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border-right: 1px solid var(--glass-bd);
+      box-shadow: 12px 0 36px rgba(0, 0, 0, 0.36);
       z-index: 80;
       transform: translateX(-102%);
       will-change: transform;
@@ -486,13 +465,24 @@
       inset: 0;
       background: var(--bg);
       z-index: 84;
-      transform: translateX(102%);
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateX(102%) scale(0.98);
+      opacity: 0;
+      transition: transform 0.38s cubic-bezier(0.22, 1.04, 0.36, 1), opacity 0.24s ease;
       display: flex;
       flex-direction: column;
     }
     .drawer-subpage.subpage-open {
-      transform: translateX(0%);
+      transform: translateX(0%) scale(1);
+      opacity: 1;
+    }
+    .settings-nav-btn {
+      transition: transform 0.22s cubic-bezier(0.22, 1.08, 0.36, 1), box-shadow 0.22s ease;
+    }
+    .settings-nav-btn:hover {
+      transform: translateY(-1px);
+    }
+    .settings-nav-btn:active {
+      transform: scale(0.97);
     }
     #app-push-wrap {
       will-change: transform;
@@ -657,22 +647,22 @@
             <div class="flex items-center gap-2">
               <span class="roman-helmet-slot w-10 h-10">
                 <span class="roman-helmet-wrap">
-                  <img src="./assets/roman-helmet-v4-256.png"
-                       srcset="./assets/roman-helmet-v4-128.png 1x, ./assets/roman-helmet-v4-256.png 2x, ./assets/roman-helmet-v4-512.png 3x"
+                  <img src="./assets/roman-helmet-v5-256.png"
+                       srcset="./assets/roman-helmet-v5-128.png 1x, ./assets/roman-helmet-v5-256.png 2x, ./assets/roman-helmet-v5-512.png 3x"
                        alt="War Map" class="roman-helmet-img" />
                 </span>
               </span>
               <span class="roman-serif text-base font-extrabold tracking-tight">War Map</span>
             </div>
-            <span class="font-mono px-2 py-0.5 rounded-md font-bold" style="background:var(--paper); border:1.5px solid var(--fg); color:var(--fg);">2026 · Q4</span>
+            <span class="bento-card font-mono px-2.5 py-0.5 rounded-full text-[11px] font-bold" style="color:var(--muted);">2026 · Q4</span>
           </div>
 
-          <!-- Signature warmap. Identity Card (Wax-seal badge + editable name + Today's Priority + Year progress line) -->
-          <div class="paper-sheet rounded-2xl p-4 space-y-3" style="border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
+          <!-- Signature War Map Identity Card (Bento Dimensional Surface) -->
+          <div class="bento-card rounded-[22px] p-4 space-y-3">
             <div class="flex items-center gap-3">
               <div id="drawer-avatar"
-                   class="w-11 h-11 rounded-2xl roman-serif font-bold text-base flex items-center justify-center shrink-0 relative"
-                   style="background:#C85A32; color:#FFFFFF; border:1.8px solid var(--fg); box-shadow:1.5px 2px 0px var(--fg);">
+                   class="w-11 h-11 rounded-[14px] roman-serif font-bold text-base flex items-center justify-center shrink-0 relative"
+                   style="background:linear-gradient(180deg, #D96B43 0%, #B84B24 100%); color:#FFFFFF; border:1px solid rgba(255,255,255,0.35); box-shadow:0 4px 12px rgba(200,90,50,0.35), inset 0 1px 0 rgba(255,255,255,0.4);">
                 AG
               </div>
               <div class="min-w-0 flex-1">
@@ -684,7 +674,7 @@
             </div>
 
             <!-- Live Today Focus & Year Progress Strip -->
-            <div class="pt-2.5 border-t space-y-2" style="border-color:var(--bd);">
+            <div class="pt-2.5 border-t space-y-2" style="border-color:var(--bento-bd);">
               <div class="flex items-center justify-between">
                 <span id="drawer-today-focus" class="inline-flex items-center gap-1.5 font-bold">
                   <i class="w-2 h-2 rounded-full inline-block" style="background:#3B82F6;"></i>
@@ -693,19 +683,18 @@
                 <span id="drawer-doy-lbl" class="font-mono" style="color:var(--muted);">Day 349/365</span>
               </div>
               <div class="h-1.5 w-full rounded-full overflow-hidden" style="background:var(--surface);">
-                <div id="drawer-doy-bar" class="h-full rounded-full" style="width:95.6%; background:#C85A32;"></div>
+                <div id="drawer-doy-bar" class="h-full rounded-full" style="width:95.6%; background:linear-gradient(90deg, #D96B43 0%, #F3C94C 100%);"></div>
               </div>
             </div>
           </div>
 
-          <!-- Clean 2-Item warmap. Navigation (Comic-Ink Cards — Zero Clutter!) -->
+          <!-- Clean 2-Item Navigation (Bento Cards + Spring Feedback) -->
           <nav class="space-y-2.5">
             <button onclick="openDrawerSubpage('stats')"
-              class="w-full rounded-2xl p-3.5 flex items-center justify-between text-left transition active:scale-[0.99]"
-              style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
+              class="settings-nav-btn bento-card w-full rounded-[20px] p-3.5 flex items-center justify-between text-left">
               <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                     style="background:#F3C94C; color:#1C1612; border:1.5px solid var(--fg);">
+                <div class="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0"
+                     style="background:radial-gradient(circle at 30% 20%, #FCE38A 0%, #E3B32D 100%); color:#1F1914; border:1px solid rgba(255,255,255,0.45); box-shadow:0 3px 10px rgba(212,160,36,0.28);">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M4 19h16"></path>
                     <path d="M6 15l4-5 4 3 4-6"></path>
@@ -717,18 +706,17 @@
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <span id="drawer-live-mean" class="px-2 py-0.5 rounded-lg font-mono font-extrabold"
-                      style="background:#F3C94C; color:#1C1612; border:1.5px solid var(--fg);">86.1%</span>
+                <span id="drawer-live-mean" class="px-2 py-0.5 rounded-full font-mono font-extrabold text-[11px]"
+                      style="background:radial-gradient(circle at 30% 20%, #FCE38A 0%, #E3B32D 100%); color:#1F1914; box-shadow:inset 0 1px 0 rgba(255,255,255,0.55);">86.1%</span>
                 <span class="font-bold text-sm" style="color:var(--muted);">›</span>
               </div>
             </button>
 
             <button onclick="openDrawerSubpage('settings')"
-              class="w-full rounded-2xl p-3.5 flex items-center justify-between text-left transition active:scale-[0.99]"
-              style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
+              class="settings-nav-btn bento-card w-full rounded-[20px] p-3.5 flex items-center justify-between text-left">
               <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                     style="background:var(--bg); border:1.5px solid var(--fg);">
+                <div class="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0"
+                     style="background:var(--surface); border:1px solid var(--bento-bd); box-shadow:inset 0 1px 0 rgba(255,255,255,0.18);">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                     <line x1="4" y1="7" x2="20" y2="7"></line>
                     <circle cx="9" cy="7" r="2" fill="currentColor"></circle>
@@ -747,52 +735,50 @@
         </div>
 
         <!-- Subtle Bottom Swipe Hint -->
-        <div class="flex items-center justify-between pt-3 border-t" style="border-color:var(--bd); color:var(--muted);">
+        <div class="flex items-center justify-between pt-3 border-t" style="border-color:var(--bento-bd); color:var(--muted);">
           <span>Swipe left to close</span>
           <div class="flex items-center gap-2 font-mono">
-            <button type="button" onclick="replaySeparatedIntro()" class="underline font-bold" style="color:var(--fg);">Replay Intro</button>
-            <span>· v3</span>
+            <button type="button" onclick="replaySeparatedIntro()" class="px-2.5 py-0.5 rounded-full font-bold transition active:scale-95" style="background:var(--surface); color:var(--fg); border:1px solid var(--bento-bd);">Replay Intro</button>
+            <span>v3</span>
           </div>
         </div>
       </aside>
 
-      <!-- DEDICATED FULL-SCREEN SUBPAGE 1: STATISTICS (Weekly · Monthly · Yearly Mean, Focus & Output!) -->
+      <!-- DEDICATED FULL-SCREEN SUBPAGE 1: STATISTICS (iOS 26 Liquid Glass + Bento Cards) -->
       <section id="subpage-stats" class="drawer-subpage p-5 gap-2.5 text-xs">
         <div class="flex items-center justify-between shrink-0">
-          <button onclick="closeDrawerSubpage('stats')" class="px-3 py-1.5 rounded-full font-bold flex items-center gap-1"
-            style="background:var(--paper); border:1.5px solid var(--fg); box-shadow:1.5px 2px 0px var(--fg);">
+          <button onclick="closeDrawerSubpage('stats')" class="ios-glass-panel px-3 py-1.5 rounded-full font-bold flex items-center gap-1 transition active:scale-95">
             <span>‹</span><span>Back</span>
           </button>
           <span class="roman-serif text-base font-bold tracking-tight">Statistics</span>
           <span class="w-16"></span>
         </div>
 
-        <!-- Clean Full-Width 3-Horizon Switcher: Weekly · Monthly · Yearly -->
-        <div class="rounded-full p-1 grid grid-cols-3 text-center font-bold shrink-0"
-          style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
-          <button id="st-rng-weekly" onclick="setStatsHorizon('weekly')" class="py-1.5 rounded-full cta">Weekly</button>
-          <button id="st-rng-monthly" onclick="setStatsHorizon('monthly')" class="py-1.5 rounded-full" style="color:var(--muted);">Monthly</button>
-          <button id="st-rng-yearly" onclick="setStatsHorizon('yearly')" class="py-1.5 rounded-full" style="color:var(--muted);">Yearly</button>
+        <!-- Clean Full-Width 3-Horizon Switcher (iOS 26 Liquid Glass Capsule) -->
+        <div class="ios-glass-panel rounded-full p-1 grid grid-cols-3 text-center font-bold shrink-0">
+          <button id="st-rng-weekly" onclick="setStatsHorizon('weekly')" class="py-1.5 rounded-full cta transition">Weekly</button>
+          <button id="st-rng-monthly" onclick="setStatsHorizon('monthly')" class="py-1.5 rounded-full transition" style="color:var(--muted);">Monthly</button>
+          <button id="st-rng-yearly" onclick="setStatsHorizon('yearly')" class="py-1.5 rounded-full transition" style="color:var(--muted);">Yearly</button>
         </div>
 
         <!-- 3 Live Average Cards (Mean, Focus, Output) -->
         <div class="grid grid-cols-3 gap-2 text-center shrink-0">
-          <div class="rounded-2xl py-2 px-2" style="background:#F3C94C; border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg); color:#1C1612;">
-            <div class="font-bold">MEAN AVG</div>
+          <div class="rounded-[18px] py-2 px-2" style="background:radial-gradient(circle at 30% 18%, #FCE38A 0%, #E3B32D 100%); border:1px solid rgba(31,25,20,0.22); box-shadow:0 4px 14px rgba(212,160,36,0.28), inset 0 1px 0 rgba(255,255,255,0.65); color:#1C1612;">
+            <div class="font-bold text-[10px] tracking-wide">MEAN AVG</div>
             <div id="stats-avg-mean" class="font-mono text-lg font-extrabold mt-0.5">86.1%</div>
           </div>
-          <div class="rounded-2xl py-2 px-2" style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
-            <div class="font-bold" style="color:#2E5E99;">FOCUS AVG</div>
+          <div class="bento-card rounded-[18px] py-2 px-2">
+            <div class="font-bold text-[10px] tracking-wide" style="color:#38BDF8;">FOCUS AVG</div>
             <div id="stats-avg-focus" class="font-mono text-lg font-extrabold mt-0.5">84.9%</div>
           </div>
-          <div class="rounded-2xl py-2 px-2" style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
-            <div class="font-bold" style="color:#4E8A47;">OUTPUT AVG</div>
+          <div class="bento-card rounded-[18px] py-2 px-2">
+            <div class="font-bold text-[10px] tracking-wide" style="color:#4E8A47;">OUTPUT AVG</div>
             <div id="stats-avg-output" class="font-mono text-lg font-extrabold mt-0.5">87.3%</div>
           </div>
         </div>
 
         <!-- Interactive SVG Chart of Previous Mean, Focus & Output -->
-        <div class="s-card rounded-2xl p-3.5 space-y-2 shrink-0">
+        <div class="bento-card rounded-[20px] p-3.5 space-y-2 shrink-0">
           <div class="flex items-center justify-between">
             <div id="stats-inspect-lbl" class="font-extrabold">DEC 14 · Mean 85.0%</div>
             <div class="flex items-center gap-2 font-semibold" style="font-size:11px;">
@@ -802,7 +788,7 @@
             </div>
           </div>
           <div id="stats-svg-wrap" class="w-full"></div>
-          <div id="stats-inspect-sub" class="flex items-center justify-between pt-1 border-t" style="border-color:var(--bd); color:var(--muted);"></div>
+          <div id="stats-inspect-sub" class="flex items-center justify-between pt-1 border-t" style="border-color:var(--bento-bd); color:var(--muted);"></div>
         </div>
 
         <!-- Breakdown History List (Days on Weekly/Monthly, Months on Yearly) -->
@@ -812,73 +798,81 @@
         </div>
       </section>
 
-      <!-- DEDICATED FULL-SCREEN SUBPAGE 2: SETTINGS -->
+      <!-- DEDICATED FULL-SCREEN SUBPAGE 2: SETTINGS (iOS 26 Liquid Glass + Bento Cards) -->
       <section id="subpage-settings" class="drawer-subpage p-5 gap-3 text-xs justify-between">
         <div class="space-y-3 overflow-y-auto clean-scroll pr-0.5">
           <div class="flex items-center justify-between">
-            <button onclick="closeDrawerSubpage('settings')" class="px-3 py-1.5 rounded-full font-bold flex items-center gap-1"
-              style="background:var(--paper); border:1.5px solid var(--fg); box-shadow:1.5px 2px 0px var(--fg);">
+            <button onclick="closeDrawerSubpage('settings')" class="ios-glass-panel px-3 py-1.5 rounded-full font-bold flex items-center gap-1 transition active:scale-95">
               <span>‹</span><span>Back</span>
             </button>
             <span class="roman-serif text-base font-bold tracking-tight">Settings</span>
             <span class="w-14"></span>
           </div>
 
-          <div class="space-y-2 pt-1">
-            <div class="rounded-2xl px-3.5 py-3 space-y-2" style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
+          <div class="space-y-2.5 pt-1">
+            <!-- Appearance Card -->
+            <div class="bento-card rounded-[20px] px-3.5 py-3 space-y-2">
               <div class="flex items-center justify-between">
-                <span class="font-semibold">◐ Appearance</span>
-                <div class="rounded-full p-0.5 flex items-center gap-0.5 font-bold" style="background:var(--bg); border:1.5px solid var(--fg);">
-                  <button type="button" id="th-opt-auto" onclick="setThemeMode('auto')" class="px-2.5 py-1 rounded-full transition">Auto</button>
-                  <button type="button" id="th-opt-light" onclick="setThemeMode('light')" class="px-2.5 py-1 rounded-full transition">Light</button>
-                  <button type="button" id="th-opt-dark" onclick="setThemeMode('dark')" class="px-2.5 py-1 rounded-full transition">Dark</button>
+                <span class="inline-flex items-center gap-2 font-bold">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+                  <span>Appearance</span>
+                </span>
+                <div class="rounded-full p-0.5 flex items-center gap-0.5 font-bold" style="background:var(--bg); border:1px solid var(--bento-bd);">
+                  <button type="button" id="th-opt-auto" onclick="setThemeMode('auto')" class="px-2.5 py-1 rounded-full transition active:scale-95">Auto</button>
+                  <button type="button" id="th-opt-light" onclick="setThemeMode('light')" class="px-2.5 py-1 rounded-full transition active:scale-95">Light</button>
+                  <button type="button" id="th-opt-dark" onclick="setThemeMode('dark')" class="px-2.5 py-1 rounded-full transition active:scale-95">Dark</button>
                 </div>
               </div>
               <div id="set-theme-sub" class="text-[11px] font-mono" style="color:var(--muted);">Auto: Sunrise 07:42 → Sunset 16:54</div>
             </div>
 
-            <div class="rounded-2xl px-3.5 py-3 space-y-2.5" style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
-              <div class="flex items-center justify-between font-semibold">
+            <!-- Priority Keys Card -->
+            <div class="bento-card rounded-[20px] px-3.5 py-3 space-y-2.5">
+              <div class="flex items-center justify-between font-bold">
                 <div class="flex items-center gap-2">
-                  <span>🎨 Priority Keys</span>
-                  <span id="set-keys-cnt" class="font-mono text-xs" style="color:var(--muted);">7</span>
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"></path></svg>
+                  <span>Priority Keys</span>
+                  <span id="set-keys-cnt" class="font-mono text-xs px-1.5 py-0.2 rounded-full" style="background:var(--surface); color:var(--muted);">7</span>
                 </div>
                 <button type="button" onclick="toggleSettingsKeysEdit()" id="set-edit-keys-btn"
                   class="px-2.5 py-0.5 rounded-full font-bold text-xs transition active:scale-95"
-                  style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);">Edit</button>
+                  style="background:var(--surface); border:1px solid var(--bento-bd); color:var(--fg);">Edit</button>
               </div>
 
               <div id="drawer-keys-preview" class="flex flex-wrap gap-1.5"></div>
 
-              <!-- Inline Add / Rename / Recolor Form inside Settings (Matches Dashboard 1:1!) -->
-              <form id="set-key-form" onsubmit="saveSettingsKey(event)" class="hidden pt-2.5 border-t space-y-2 text-xs" style="border-color:var(--bd);">
+              <!-- Inline Add / Rename / Recolor Form inside Settings -->
+              <form id="set-key-form" onsubmit="saveSettingsKey(event)" class="hidden pt-2.5 border-t space-y-2 text-xs" style="border-color:var(--bento-bd);">
                 <div class="flex items-center gap-1.5">
-                  <span id="set-key-dot" class="w-4 h-4 rounded-full shrink-0 border" style="background:#8B5CF6; border-color:var(--bd);"></span>
+                  <span id="set-key-dot" class="w-4 h-4 rounded-full shrink-0 border" style="background:#8B5CF6; border-color:var(--bento-bd);"></span>
                   <input id="set-key-name" type="text" maxlength="26" placeholder="Task / priority name..."
                     class="flex-1 px-2.5 py-1.5 rounded-xl text-xs focus:outline-none"
-                    style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" />
+                    style="background:var(--bg); border:1px solid var(--bento-bd); color:var(--fg);" />
                 </div>
                 <div class="flex items-center justify-between gap-2">
                   <div id="set-key-swatches" class="flex items-center gap-1.5 flex-wrap"></div>
                   <label class="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer shrink-0 border"
-                         style="border-color:var(--bd); background:conic-gradient(#EF4444,#FACC15,#22C55E,#06B6D4,#3B82F6,#D946EF,#EF4444);"
+                         style="border-color:var(--bento-bd); background:conic-gradient(#EF4444,#FACC15,#22C55E,#06B6D4,#3B82F6,#D946EF,#EF4444);"
                          title="Custom color picker">
                     <input id="set-key-picker" type="color" value="#8B5CF6" oninput="pickSettingsSwatch(this.value)" class="opacity-0 w-0 h-0 absolute" />
                   </label>
                 </div>
                 <div class="flex items-center justify-end gap-1.5 pt-0.5">
-                  <button type="button" onclick="closeSettingsKeyForm()" class="px-2.5 py-1 rounded-full font-semibold" style="background:var(--bg); border:1px solid var(--bd);">Cancel</button>
+                  <button type="button" onclick="closeSettingsKeyForm()" class="px-2.5 py-1 rounded-full font-semibold" style="background:var(--surface); border:1px solid var(--bento-bd);">Cancel</button>
                   <button type="submit" id="set-key-submit" class="px-3 py-1 rounded-full font-extrabold cta">Add Task</button>
                 </div>
               </form>
             </div>
 
-            <!-- Connect Existing Google Sheets War Map (Picker / Link Paste + 2-Way Sync!) -->
-            <div class="rounded-2xl px-3.5 py-3 space-y-2.5" style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
+            <!-- Connect Existing Google Sheets War Map Card -->
+            <div class="bento-card rounded-[20px] px-3.5 py-3 space-y-2.5">
               <div class="flex items-center justify-between">
-                <span class="font-semibold">📊 Google Sheets Sync</span>
-                <span id="gs-status-pill" class="px-2.5 py-0.5 rounded-full font-mono font-bold"
-                      style="background:var(--bg); color:var(--muted);">Not connected</span>
+                <span class="inline-flex items-center gap-2 font-bold">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M9 21V9"></path></svg>
+                  <span>Google Sheets Sync</span>
+                </span>
+                <span id="gs-status-pill" class="px-2.5 py-0.5 rounded-full font-mono font-bold text-[11px]"
+                      style="background:var(--surface); color:var(--muted);">Not connected</span>
               </div>
 
               <div id="gs-connect-box" class="space-y-2">
@@ -939,8 +933,8 @@
         <div class="flex items-center gap-2.5 shrink-0">
           <span class="roman-helmet-slot w-9 h-9" title="warmap.">
             <span class="roman-helmet-wrap">
-              <img src="./assets/roman-helmet-v4-256.png"
-                   srcset="./assets/roman-helmet-v4-128.png 1x, ./assets/roman-helmet-v4-256.png 2x, ./assets/roman-helmet-v4-512.png 3x"
+              <img src="./assets/roman-helmet-v5-256.png"
+                   srcset="./assets/roman-helmet-v5-128.png 1x, ./assets/roman-helmet-v5-256.png 2x, ./assets/roman-helmet-v5-512.png 3x"
                    alt="warmap." class="roman-helmet-img" />
             </span>
           </span>
