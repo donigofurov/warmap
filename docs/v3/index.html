@@ -53,6 +53,11 @@
       --cta-fg: #FAF4E4;
       --roman-gold: #C48A28;
       --roman-clay: #C85A32;
+      --glass-bg: rgba(250, 244, 228, 0.72);
+      --glass-bd: rgba(255, 255, 255, 0.68);
+      --glass-shadow: 0 8px 26px rgba(31, 25, 20, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px rgba(31, 25, 20, 0.10);
+      --bento-bd: rgba(31, 25, 20, 0.12);
+      --bento-shadow: 0 4px 14px rgba(31, 25, 20, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.78);
     }
     .th-dark {
       --bg: #12100E;
@@ -66,6 +71,49 @@
       --cta-fg: #12100E;
       --roman-gold: #D4AF37;
       --roman-clay: #D96B43;
+      --glass-bg: rgba(28, 24, 20, 0.74);
+      --glass-bd: rgba(242, 233, 216, 0.18);
+      --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 248, 235, 0.20), 0 0 0 1px rgba(242, 233, 216, 0.08);
+      --bento-bd: rgba(242, 233, 216, 0.12);
+      --bento-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 248, 235, 0.08);
+    }
+
+    /* iOS 26 Liquid Glass (Strictly for Navigation & Floating Controls) */
+    .ios-glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-bd);
+      box-shadow: var(--glass-shadow);
+    }
+    /* Dimensional Bento Framing (Content Surfaces) */
+    .bento-card {
+      background: var(--paper);
+      border: 1px solid var(--bento-bd);
+      box-shadow: var(--bento-shadow);
+    }
+    /* Priority Spotlight Filtering (Video 00:04) */
+    .spotlight-dim {
+      opacity: 0.22 !important;
+      transform: scale(0.94);
+      filter: saturate(0.4);
+    }
+    .spotlight-hit {
+      transform: scale(1.03);
+      z-index: 4;
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .ios-glass-panel, .float-palette {
+        background: var(--paper) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
 
     .phone-locked {
@@ -192,15 +240,16 @@
       left: 5px;
       width: calc((100% - 10px) / 3);
       border-radius: 999px;
-      background: #C85A32;
-      border: 1.5px solid var(--fg);
-      box-shadow: 0 2px 0 rgba(28, 22, 18, 0.25);
+      background: linear-gradient(180deg, #D96B43 0%, #B84B24 100%);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      box-shadow: 0 4px 14px rgba(200, 90, 50, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.45);
       will-change: transform;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+      transition: transform 0.36s cubic-bezier(0.22, 1.12, 0.36, 1), box-shadow 0.22s ease, filter 0.22s ease;
       z-index: 1;
     }
     .nav-pill-lifted {
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 8px 24px rgba(200, 90, 50, 0.50), inset 0 1.5px 0 rgba(255, 255, 255, 0.68);
+      filter: brightness(1.08);
     }
     .nav-dock-lbl {
       position: relative;
@@ -248,7 +297,7 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
 
     /* Single High-Priority Key Colors */
-    .c-none     { background: var(--bg); border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent); color: var(--muted); }
+    .c-none     { background: color-mix(in srgb, var(--bg) 72%, transparent); border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent); color: var(--muted); }
     .c-delivery { background: #FACC15; border: 1px solid #CA8A04; color: #141414; }
     .c-training { background: #22C55E; border: 1px solid #15803D; color: #141414; }
     .c-booking  { background: #3B82F6; border: 1px solid #1D4ED8; color: #FFFFFF; }
@@ -262,18 +311,18 @@
       z-index: 5;
       font-weight: 900;
     }
-    /* Sam Ovens Month-Only Yellow Current Day Highlight (Gold-Leaf Roman Comic Style!) */
+    /* Sam Ovens Month-Only Yellow Current Day Highlight (Luminous Gold-Leaf Bento Tile) */
     .month-sam-yellow {
-      background: linear-gradient(180deg, #F7D76A 0%, #E3B32D 100%) !important;
+      background: radial-gradient(circle at 30% 18%, #FCE38A 0%, #E7B72E 100%) !important;
       color: #1F1914 !important;
-      border: 2px solid #1F1914 !important;
-      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.22), 2px 3px 0px #1F1914;
+      border: 1.5px solid rgba(31, 25, 20, 0.55) !important;
+      box-shadow: 0 4px 12px rgba(212, 160, 36, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.72);
     }
     .th-dark .month-sam-yellow {
-      background: linear-gradient(180deg, #E2B136 0%, #BA8818 100%) !important;
+      background: radial-gradient(circle at 30% 18%, #F0C446 0%, #B88416 100%) !important;
       color: #12100E !important;
-      border: 2px solid #F2E9D8 !important;
-      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.28), 2px 3px 0px #F2E9D8;
+      border: 1.5px solid rgba(255, 245, 215, 0.65) !important;
+      box-shadow: 0 4px 14px rgba(212, 160, 36, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
     }
     /* iPhone Photos Multi-Day Selection Ring */
     .day-multi-sel {
@@ -287,11 +336,13 @@
       box-shadow: inset 0 0 0 1px #38BDF8;
     }
     .float-palette {
-      background: #181822;
+      background: rgba(24, 22, 20, 0.82);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
       color: #FFFFFF;
-      border: 1.5px solid #353545;
-      box-shadow: 0 -10px 28px rgba(0,0,0,0.45);
-      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      border: 1px solid rgba(255, 248, 235, 0.20);
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.22);
+      transition: transform 0.28s cubic-bezier(0.22, 1.08, 0.36, 1), opacity 0.2s ease;
     }
     .palette-hidden {
       transform: translateY(115%);
@@ -871,18 +922,17 @@
         </div>
       </section>
 
-      <!-- WARMAP TOP BAR (v2 Step 1 — Option A: Roman Wax-Seal Monogram & Comic-Ink Frame) -->
-      <div class="rounded-2xl px-3 py-1.5 min-h-[48px] flex items-center justify-between shrink-0"
-           style="background: var(--paper); border: 2px solid var(--fg); box-shadow: 2px 3px 0px var(--fg);">
+      <!-- WARMAP TOP BAR (iOS 26 Liquid Glass Chrome) -->
+      <div class="ios-glass-panel rounded-[22px] px-3 py-1.5 min-h-[48px] flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2 min-w-0">
           <button id="top-back-month-btn" onclick="goScr('month')"
                   class="hidden px-2.5 h-7 rounded-full text-xs font-bold flex items-center gap-1 shrink-0 transition active:scale-95"
-                  style="background: var(--surface); border: 1.5px solid var(--fg); box-shadow: 1px 1.5px 0px var(--fg);" title="Back to Month">
+                  style="background: var(--surface); border: 1px solid var(--bento-bd); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);" title="Back to Month">
             <span>‹</span><span id="back-month-lbl">December</span>
           </button>
           <button id="top-greet-btn" onclick="snapAccountDrawer(true)" class="flex items-center gap-2 text-left transition active:scale-95 min-w-0" title="Open Panel">
             <span id="top-avatar-btn" class="w-7 h-7 rounded-full roman-serif text-xs font-extrabold flex items-center justify-center shrink-0 text-white"
-                  style="background: #C85A32; border: 1.8px solid var(--fg);">AG</span>
+                  style="background: linear-gradient(180deg, #D96B43 0%, #B84B24 100%); border: 1px solid rgba(255,255,255,0.35); box-shadow: 0 2px 6px rgba(200,90,50,0.35);">AG</span>
             <span id="top-greet-lbl" class="roman-serif text-sm font-extrabold tracking-tight truncate max-w-[190px]">Be intentional.</span>
           </button>
         </div>
@@ -896,7 +946,7 @@
           </span>
           <button id="top-theme-btn" onclick="cycleThemeMode()"
                   class="px-2.5 h-7 rounded-full text-xs font-mono font-bold flex items-center justify-center gap-1 transition active:scale-90"
-                  style="background: var(--surface); border: 1.5px solid var(--fg);" title="Cycle Auto / Light / Dark">◐ Auto</button>
+                  style="background: var(--surface); border: 1px solid var(--bento-bd); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);" title="Cycle Auto / Light / Dark">◐ Auto</button>
         </div>
       </div>
 
@@ -904,17 +954,20 @@
       <div class="pager-viewport">
         <div id="pager-track" class="pager-track" style="transform: translateX(0%);">
 
-          <!-- ==================== PAGE 0: DASHBOARD (Zero-Scroll 3-Month Quarter Fit!) ==================== -->
-          <div class="pager-screen gap-2 relative">
+          <!-- ==================== PAGE 0: DASHBOARD (Zero-Scroll 3-Month Quarter + Priority Spotlight!) ==================== -->
+          <div class="pager-screen gap-1.5 relative">
             <div class="flex items-center justify-between shrink-0">
               <h1 class="roman-serif text-2xl font-extrabold tracking-tight leading-none">War Map</h1>
               <div class="flex gap-1 text-xs roman-serif">
-                <button onclick="setQ(0)" id="q-0" class="px-2.5 py-0.5 rounded-full font-bold" style="background:var(--paper); border:1.5px solid var(--fg);">I</button>
-                <button onclick="setQ(1)" id="q-1" class="px-2.5 py-0.5 rounded-full font-bold" style="background:var(--paper); border:1.5px solid var(--fg);">II</button>
-                <button onclick="setQ(2)" id="q-2" class="px-2.5 py-0.5 rounded-full font-bold" style="background:var(--paper); border:1.5px solid var(--fg);">III</button>
-                <button onclick="setQ(3)" id="q-3" class="px-2.5 py-0.5 rounded-full cta font-extrabold" style="border:1.5px solid var(--fg);">IV</button>
+                <button onclick="setQ(0)" id="q-0" class="px-2.5 py-0.5 rounded-full font-bold" style="background:var(--paper); border:1px solid var(--bento-bd);">I</button>
+                <button onclick="setQ(1)" id="q-1" class="px-2.5 py-0.5 rounded-full font-bold" style="background:var(--paper); border:1px solid var(--bento-bd);">II</button>
+                <button onclick="setQ(2)" id="q-2" class="px-2.5 py-0.5 rounded-full font-bold" style="background:var(--paper); border:1px solid var(--bento-bd);">III</button>
+                <button onclick="setQ(3)" id="q-3" class="px-2.5 py-0.5 rounded-full cta font-extrabold" style="border:1px solid var(--bento-bd);">IV</button>
               </div>
             </div>
+
+            <!-- Video-Inspired Priority Spotlight Filter Strip (Tap to isolate matching days!) -->
+            <div id="dash-spotlight-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 py-0.5"></div>
 
             <div id="dash-months-stack" class="flex-1 min-h-0 grid grid-rows-3 gap-1.5 overflow-hidden no-sel"></div>
 
@@ -961,25 +1014,22 @@
             <!-- Calendar Layer stretches 100% of screen height when drawer is hidden! -->
             <div id="month-cal-layer" class="flex-1 min-h-0 flex flex-col gap-1.5">
               <div class="flex items-center justify-between text-xs shrink-0">
-                <button onclick="goScr('dash')" class="px-2.5 py-1 rounded-full font-bold flex items-center gap-1 transition active:scale-95"
-                        style="background:var(--paper); border:1.5px solid var(--fg); box-shadow:1px 1.5px 0px var(--fg);">
+                <button onclick="goScr('dash')" class="bento-card px-2.5 py-1 rounded-full font-bold flex items-center gap-1 transition active:scale-95">
                   <span>‹</span><span>War Map</span>
                 </button>
-                <button onclick="openMonthObjectivesPeek()" class="px-2.5 py-1 rounded-full font-bold text-xs transition active:scale-95"
-                        style="background:var(--paper); border:1.5px solid var(--fg); box-shadow:1px 1.5px 0px var(--fg);">
+                <button onclick="openMonthObjectivesPeek()" class="bento-card px-2.5 py-1 rounded-full font-bold text-xs transition active:scale-95">
                   Objectives
                 </button>
               </div>
 
-              <!-- Compact Swipeable Month Strip -->
-              <div id="month-sp-box" class="spotify-box shrink-0"
-                   style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 2.5px 0px var(--fg);">
+              <!-- Compact iOS 26 Liquid Glass Swipeable Month Strip -->
+              <div id="month-sp-box" class="spotify-box ios-glass-panel shrink-0" style="border-radius:18px;">
                 <button onpointerdown="event.stopPropagation()" onclick="stepMonthBtn(-1)"
                   class="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold transition active:scale-90"
-                  style="background:var(--surface); border:1.5px solid var(--fg); color:var(--fg);" title="Previous Month">‹</button>
+                  style="background:var(--surface); border:1px solid var(--bento-bd); color:var(--fg);" title="Previous Month">‹</button>
                 <button onpointerdown="event.stopPropagation()" onclick="stepMonthBtn(1)"
                   class="absolute right-1.5 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold transition active:scale-90"
-                  style="background:var(--surface); border:1.5px solid var(--fg); color:var(--fg);" title="Next Month">›</button>
+                  style="background:var(--surface); border:1px solid var(--bento-bd); color:var(--fg);" title="Next Month">›</button>
 
                 <div id="month-sp-track" class="sp-track" style="transform: translateX(-33.3333%);">
                   <div id="m-slide-prev" class="sp-slide px-9 py-1.5 flex items-center justify-between"></div>
@@ -999,9 +1049,9 @@
             <!-- Dim/Blur Scrim over Calendar when Sheet goes Full Screen -->
             <div id="month-dim-scrim" class="absolute inset-0 z-20 rounded-2xl" onclick="snapMonthSheet(1)"></div>
 
-            <!-- 3-STATE MONTH TASKS & OBJECTIVES SHEET: 0 = Hidden (105%) | 1 = Peek (50%) | 2 = Full (0px) -->
-            <div id="month-tasks-drawer" class="rounded-2xl px-2.5 pb-3 pt-1 flex flex-col justify-between text-xs"
-                 style="top: 700px; background:var(--paper); border:2.2px solid var(--fg); box-shadow:0 -8px 26px rgba(0,0,0,0.35);">
+            <!-- 3-STATE MONTH TASKS & OBJECTIVES SHEET (iOS 26 Liquid Glass Sheet) -->
+            <div id="month-tasks-drawer" class="ios-glass-panel rounded-[22px] px-2.5 pb-3 pt-1 flex flex-col justify-between text-xs"
+                 style="top: 700px;">
               <!-- Top Edge Drag Handle + Header -->
               <div id="month-sheet-grab" class="sheet-grab-bar shrink-0">
                 <div class="w-full flex justify-center py-1">
@@ -1078,9 +1128,9 @@
           <!-- ==================== PAGE 2: DAILY 30m PAPER + SPOTIFY ROUNDED DATE BOX ==================== -->
           <div class="pager-screen gap-1.5">
 
-            <!-- SPOTIFY MINI-PLAYER ROUNDED-EDGE SWIPEABLE DATE BAR (Comic-Ink Framed!) -->
+            <!-- SPOTIFY MINI-PLAYER ROUNDED-EDGE SWIPEABLE DATE BAR (Concentric Specular Framing) -->
             <div id="day-sp-box" class="spotify-box shrink-0"
-                 style="background:#4A3D14; background-image:linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.22) 100%); color:#FFFFFF; border:2px solid var(--fg); box-shadow:inset 0 -2px 0 rgba(0,0,0,0.25), 2px 3px 0px var(--fg);">
+                 style="background:#4A3D14; background-image:radial-gradient(circle at 25% 15%, rgba(255,255,255,0.14), transparent 60%), linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.24) 100%); color:#FFFFFF; border:1px solid rgba(255,255,255,0.22); box-shadow:0 6px 18px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.28);">
               <button onpointerdown="event.stopPropagation()" onclick="stepDayBtn(-1)"
                 class="absolute left-1.5 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full flex items-center justify-center text-base font-bold transition hover:bg-white/20 active:scale-90"
                 style="background:rgba(255,255,255,0.12); color:#FFFFFF;" title="Previous Day">‹</button>
@@ -1099,14 +1149,13 @@
               </div>
             </div>
 
-            <!-- Continuous Full-Day 30-Minute Schedule (Maximum Height, Clean Borders) -->
-            <div class="rounded-2xl p-1.5 flex-1 min-h-0 flex flex-col gap-1 relative overflow-hidden"
-                 style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
+            <!-- Continuous Full-Day 30-Minute Schedule (Dimensional Bento Card, Maximum Height) -->
+            <div class="bento-card rounded-[20px] p-1.5 flex-1 min-h-0 flex flex-col gap-1 relative overflow-hidden">
               <!-- Compact Single-Row Month Tasks Strip (Hold & drag directly into 30m!) -->
               <div id="daily-month-bridge" class="rounded-xl px-2 py-1 text-xs shrink-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar"
-                   style="background:var(--bg); border:1px solid var(--bd);"></div>
+                   style="background:var(--bg); border:1px solid var(--bento-bd);"></div>
 
-              <div id="paper-30m-rows" class="flex-1 min-h-0 overflow-y-auto clean-scroll rounded-xl text-xs" style="border:1.5px solid color-mix(in srgb, var(--fg) 42%, transparent); background:var(--bg);"></div>
+              <div id="paper-30m-rows" class="flex-1 min-h-0 overflow-y-auto clean-scroll rounded-[14px] text-xs" style="border:1px solid var(--bento-bd); background:var(--bg);"></div>
 
               <!-- Contextual Roll-to-Date Tray for Selected Daily 30m Tasks -->
               <div id="daily-roll-tray" class="float-palette palette-hidden absolute left-2 right-2 bottom-2 rounded-2xl p-2.5 space-y-1.5 z-30 text-xs">
@@ -1118,12 +1167,11 @@
               </div>
             </div>
 
-            <!-- Slim Single-Row End-of-Day Rating Strip (Frees Vertical Space for 30m Increments) -->
-            <div class="rounded-xl p-1 text-xs shrink-0"
-                 style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 2.5px 0px var(--fg);">
+            <!-- Slim Single-Row End-of-Day Rating Strip (Dimensional Bento Card) -->
+            <div class="bento-card rounded-[16px] p-1 text-xs shrink-0">
               <div class="grid grid-cols-3 gap-1.5 text-center">
-                <label class="num-box rounded-lg py-1 px-2 cursor-text flex items-center justify-between"
-                       style="border:1.5px solid color-mix(in srgb, var(--fg) 42%, transparent);">
+                <label class="num-box rounded-[11px] py-1 px-2 cursor-text flex items-center justify-between"
+                       style="border:1px solid var(--bento-bd);">
                   <span style="color:var(--muted);" class="font-bold text-[10px] tracking-wide">FOCUS</span>
                   <div class="inline-flex items-center font-mono font-extrabold text-sm">
                     <input id="df-input" type="number" inputmode="numeric" min="0" max="100" value="82"
@@ -1134,8 +1182,8 @@
                   </div>
                 </label>
 
-                <label class="num-box rounded-lg py-1 px-2 cursor-text flex items-center justify-between"
-                       style="border:1.5px solid color-mix(in srgb, var(--fg) 42%, transparent);">
+                <label class="num-box rounded-[11px] py-1 px-2 cursor-text flex items-center justify-between"
+                       style="border:1px solid var(--bento-bd);">
                   <span style="color:var(--muted);" class="font-bold text-[10px] tracking-wide">OUTPUT</span>
                   <div class="inline-flex items-center font-mono font-extrabold text-sm">
                     <input id="do-input" type="number" inputmode="numeric" min="0" max="100" value="88"
@@ -1146,8 +1194,8 @@
                   </div>
                 </label>
 
-                <div class="rounded-lg py-1 px-2 flex items-center justify-between"
-                     style="background:#F3C94C; color:#1F1914; border:1.5px solid var(--fg);">
+                <div class="rounded-[11px] py-1 px-2 flex items-center justify-between"
+                     style="background:radial-gradient(circle at 30% 18%, #FCE38A 0%, #E7B72E 100%); color:#1F1914; border:1px solid rgba(31,25,20,0.28); box-shadow:inset 0 1px 0 rgba(255,255,255,0.65);">
                   <span class="font-extrabold text-[10px] tracking-wide">MEAN</span>
                   <strong id="dmean-val" class="font-mono text-sm font-extrabold">85.0%</strong>
                 </div>
@@ -1159,9 +1207,8 @@
         </div>
       </div>
 
-      <!-- PINNED BOTTOM 3-SECTION DOCK (Tap OR Hold & Swipe Left/Right!) -->
-      <div id="bottom-nav-dock" class="bottom-scrub-dock p-1.5 rounded-full grid grid-cols-3 shrink-0"
-           style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
+      <!-- PINNED BOTTOM 3-SECTION DOCK (iOS 26 Liquid Glass Capsule — Tap OR Hold & Swipe!) -->
+      <div id="bottom-nav-dock" class="bottom-scrub-dock ios-glass-panel p-1.5 rounded-full grid grid-cols-3 shrink-0">
         <div id="nav-sliding-pill" style="transform: translateX(0%);"></div>
         <div id="nav-dash" class="nav-dock-lbl roman-serif py-2.5 rounded-full font-bold text-sm text-center" style="color:#FFFFFF;">Dashboard</div>
         <div id="nav-month" class="nav-dock-lbl roman-serif py-2.5 rounded-full font-bold text-sm text-center" style="color:var(--muted);">Month</div>
@@ -2547,6 +2594,12 @@
       dock.addEventListener('pointercancel', finish);
     })();
 
+    let spotlightKey = null;
+    function toggleSpotlightKey(k) {
+      spotlightKey = (spotlightKey === k) ? null : k;
+      render();
+    }
+
     function setQ(q) {
       curQ = q;
       [0,1,2,3].forEach(i => {
@@ -2557,7 +2610,7 @@
           ? 'px-2.5 py-0.5 rounded-full cta font-extrabold'
           : 'px-2.5 py-0.5 rounded-full font-bold';
         el.style.background = active ? '' : 'var(--paper)';
-        el.style.border = '1.5px solid var(--fg)';
+        el.style.border = '1px solid var(--bento-bd)';
       });
       render();
     }
@@ -3149,7 +3202,29 @@
         topGreetBtn.classList.toggle('hidden', isDaily);
       }
 
-      // 1. DASHBOARD (Clean Select-First + Contextual Floating Color Tray)
+      // 1. DASHBOARD (Priority Spotlight Filter + Dimensional Bento Quarter Grid)
+      const spotBar = document.getElementById('dash-spotlight-bar');
+      if (spotBar) {
+        spotBar.innerHTML = `
+          <button type="button" onclick="toggleSpotlightKey(null)"
+            class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 transition active:scale-95 ${spotlightKey === null ? 'cta' : ''}"
+            style="${spotlightKey === null ? '' : 'background:var(--paper); color:var(--muted); border:1px solid var(--bento-bd);'}">All</button>
+          ${keyList.map(k => {
+            const m = keyMeta[k];
+            if (!m) return '';
+            const active = spotlightKey === k;
+            return `<button type="button" onclick="toggleSpotlightKey('${k}')"
+              class="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 inline-flex items-center gap-1 transition active:scale-95"
+              style="${active
+                ? `background:${m.hex}; color:#141416; border:1px solid rgba(255,255,255,0.45); box-shadow:0 3px 10px ${m.hex}66, inset 0 1px 0 rgba(255,255,255,0.5);`
+                : `background:var(--paper); color:var(--fg); border:1px solid var(--bento-bd);`}">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${m.hex};"></span>
+              <span>${m.name}</span>
+            </button>`;
+          }).join('')}
+        `;
+      }
+
       const selDoys = allSelectedDoys();
       const qMonths = [curQ * 3, curQ * 3 + 1, curQ * 3 + 2];
       document.getElementById('dash-months-stack').innerHTML = qMonths.map(m => {
@@ -3161,18 +3236,20 @@
           const pk = keyMeta[rawPk] ? rawPk : 'none';
           const doy = dayOfYear(m, d);
           const isSel = selDoys.has(doy);
+          const isDim = spotlightKey !== null && pk !== spotlightKey;
+          const isHit = spotlightKey !== null && pk === spotlightKey;
           const st = pk === 'none' ? '' : pillInlineStyle(pk);
           const cls = pk === 'none' ? 'c-none' : '';
-          // Dashboard stays 100% pure project colors — NO Yellow Today highlight here!
+          // Luminous Dimensional Shading on colored priority tiles
           const shadeStyle = pk === 'none'
             ? ''
-            : 'border: 1.5px solid var(--fg); background-image: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(0,0,0,0.12) 100%); box-shadow: inset 0 -1.5px 0 rgba(0,0,0,0.22), 1px 1.5px 0px var(--fg); text-shadow: 0 1px 0 rgba(255,255,255,0.24);';
+            : 'border: 1px solid rgba(0,0,0,0.22); background-image: radial-gradient(circle at 28% 18%, rgba(255,255,255,0.34), transparent 62%), linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(0,0,0,0.16) 100%); box-shadow: 0 2px 6px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.42);';
           cells += `<div data-doy="${doy}" style="${st}; ${shadeStyle}"
-            class="h-full min-h-[18px] rounded-[6px] flex items-center justify-center text-[11px] font-mono font-extrabold leading-none cursor-pointer transition ${cls} ${isSel ? 'day-multi-sel' : ''}">
+            class="h-full min-h-[18px] rounded-[8px] flex items-center justify-center text-[11px] font-mono font-extrabold leading-none cursor-pointer transition-all duration-200 ${cls} ${isSel ? 'day-multi-sel' : ''} ${isDim ? 'spotlight-dim' : ''} ${isHit ? 'spotlight-hit' : ''}">
             ${d}
           </div>`;
         }
-        return `<div class="h-full flex flex-col justify-between rounded-2xl px-2.5 py-1.5 gap-1" style="background:var(--paper); border:2px solid var(--fg); box-shadow:2px 3px 0px var(--fg);">
+        return `<div class="bento-card h-full flex flex-col justify-between rounded-[20px] px-2.5 py-1.5 gap-1">
           <div class="flex items-center justify-between text-xs shrink-0">
             <button onpointerdown="event.stopPropagation()" onclick="activeM=${m}; activeD=(${m}===REAL_TODAY_M?REAL_TODAY_D:1); goScr('month');" class="roman-serif font-extrabold text-xs tracking-tight text-left hover:underline">${mFull[m]} ${2026}</button>
           </div>
@@ -3242,20 +3319,22 @@
         const isSel = d === activeD && monthSheetState > 0;
         const isYellowToday = (activeM === REAL_TODAY_M && d === REAL_TODAY_D);
         const hasTasks = previews.length > 0;
+        const isDim = spotlightKey !== null && pk !== spotlightKey;
+        const isHit = spotlightKey !== null && pk === spotlightKey;
         const borderStyle = isYellowToday
           ? ''
           : (hasTasks
-              ? `border: 1.6px solid var(--fg); box-shadow: inset 0 -1.5px 0 rgba(0,0,0,0.08), 1px 1.5px 0px color-mix(in srgb, var(--fg) 32%, transparent);`
-              : `border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent);`);
+              ? `border: 1px solid var(--bento-bd); box-shadow: 0 3px 10px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.18);`
+              : `border: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);`);
         const lines = previews.map(x => `
           <div class="truncate text-[10px] leading-[1.15] ${x.done ? (isYellowToday ? 'line-through opacity-55' : 'line-through opacity-45') : 'font-semibold'}">${x.text}</div>
         `).join('');
 
-        sq += `<div onclick="selectMonthDay(${d})" style="${borderStyle}; ${isYellowToday ? '' : 'background:var(--paper);'}"
-          class="h-full rounded-[11px] p-1 flex flex-col justify-start gap-0.5 cursor-pointer overflow-hidden transition ${isYellowToday ? 'month-sam-yellow' : ''} ${isSel ? 'today-outline' : ''}">
+        sq += `<div onclick="selectMonthDay(${d})" style="${borderStyle}; ${isYellowToday ? '' : (hasTasks ? 'background:var(--paper);' : 'background:color-mix(in srgb, var(--paper) 55%, transparent);')}"
+          class="h-full rounded-[12px] p-1 flex flex-col justify-start gap-0.5 cursor-pointer overflow-hidden transition-all duration-200 ${isYellowToday ? 'month-sam-yellow' : ''} ${isSel ? 'today-outline' : ''} ${isDim ? 'spotlight-dim' : ''} ${isHit ? 'spotlight-hit' : ''}">
           <div class="flex items-center justify-between leading-none shrink-0">
             <span class="text-[12px] font-extrabold">${d}</span>
-            ${pk !== 'none' ? `<span class="w-2.5 h-2.5 rounded-full" style="background:${keyMeta[pk].hex}; border:1.2px solid var(--fg);"></span>` : ''}
+            ${pk !== 'none' ? `<span class="w-2.5 h-2.5 rounded-full" style="background:${keyMeta[pk].hex}; box-shadow:0 1px 4px ${keyMeta[pk].hex}88, inset 0 1px 0 rgba(255,255,255,0.45);"></span>` : ''}
           </div>
           <div class="space-y-0.5 overflow-hidden">${lines}</div>
         </div>`;
