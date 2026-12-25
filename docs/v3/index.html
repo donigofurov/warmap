@@ -953,6 +953,18 @@
                   <button type="button" onclick="triggerManualSheetSync()" class="px-2.5 py-1 rounded-full font-bold cta">Sync ↻</button>
                 </div>
                 <div id="gs-push-log" class="rounded-xl p-2 font-mono text-[11px] space-y-1" style="background:var(--bg); border:1px solid var(--bd); color:var(--muted);"></div>
+                <form onsubmit="saveWebhookUrl(event)" class="space-y-1.5 pt-1">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold" style="color:var(--muted);">App → Sheet 2-Way Webhook</span>
+                    <a href="./apps-script.gs" target="_blank" class="underline font-mono" style="color:var(--muted);">Script ↗</a>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input id="gs-webhook-inp" type="text" placeholder="Paste script.google.com/macros/s/.../exec"
+                      class="flex-1 px-2.5 py-1.5 rounded-xl font-mono text-[11px] focus:outline-none"
+                      style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" />
+                    <button type="submit" class="px-2.5 py-1.5 rounded-xl font-bold text-[11px]" style="background:var(--bg); border:1px solid var(--bd);">Save</button>
+                  </div>
+                </form>
                 <div class="flex items-center justify-between">
                   <button type="button" onclick="disconnectGoogleSheet()" class="underline font-semibold" style="color:var(--muted);">Disconnect sheet</button>
                   <button type="button" onclick="openFirstInstallSetupPreview()" class="underline font-semibold" style="color:var(--muted);">Preview New-User Setup</button>
@@ -1733,8 +1745,9 @@
     let settingsKeyFormOpen = false;
     let settingsEditId = null;
     let settingsDraftHex = '#8B5CF6';
-    let gsConnectedTitle = 'War Map 2026';
+    let gsConnectedTitle = 'War Map 2027';
     let gsConnectedSheetId = null;
+    let gsWebhookUrl = '';
     let gsSyncLabel = 'App ⇄ Google Sheet 2-way live';
     let gsRecentPushes = [
       '✓ Imported Key legend + 12 Month tabs (JAN–DEC)'
@@ -2030,13 +2043,35 @@
       return count;
     }
 
-    function pushChangeToGoogleSheet(summaryMsg) {
+    function saveWebhookUrl(e) {
+      e.preventDefault();
+      const inp = document.getElementById('gs-webhook-inp');
+      gsWebhookUrl = (inp ? inp.value : '').trim();
+      saveWarmapState();
+      gsSyncLabel = gsWebhookUrl ? '2-way auto-sync active (App ⇄ Sheet)' : 'Read-only auto-sync active (Sheet → App)';
+      render();
+    }
+
+    function pushChangeToGoogleSheet(summaryMsg, payload) {
       if (!gsConnectedTitle) return;
       const now = new Date();
       const ts = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
-      gsSyncLabel = `Last pushed to ${gsConnectedTitle} at ${ts}`;
+      gsSyncLabel = gsWebhookUrl
+        ? `2-way synced at ${ts}`
+        : `Auto-syncing Sheet → App (read-only)`;
       gsRecentPushes.unshift(`✓ ${ts} · ${summaryMsg}`);
       if (gsRecentPushes.length > 3) gsRecentPushes.pop();
+
+      if (gsWebhookUrl && payload) {
+        try {
+          fetch(gsWebhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          }).catch(() => {});
+        } catch (_) {}
+      }
 
       const toast = document.getElementById('live-sheet-push-toast');
       const txt = document.getElementById('live-sheet-push-txt');
@@ -2155,25 +2190,37 @@
 
     let lastAutoSyncAt = 0;
     let autoSyncInFlight = false;
-    async function maybeAutoSyncOnResume() {
+    function getSyncFingerprint() {
+      return JSON.stringify({ monthWarTasks, monthObjectives, prioMap, keyList });
+    }
+    async function maybeAutoSyncOnResume(silentToast) {
       if (!gsConnectedSheetId || autoSyncInFlight) return;
+      const activeEl = document.activeElement;
+      if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) return;
       const now = Date.now();
-      if (now - lastAutoSyncAt < 5000) return;
+      if (now - lastAutoSyncAt < 6000) return;
       autoSyncInFlight = true;
       lastAutoSyncAt = now;
+      const beforeFp = getSyncFingerprint();
       try {
         await syncGoogleSheetById(gsConnectedSheetId, null, true);
-        render();
+        if (getSyncFingerprint() !== beforeFp) {
+          render();
+          if (silentToast) pushChangeToGoogleSheet('Updated from Google Sheet');
+        }
       } catch (_) {
-        // Silent on background resume; manual Sync Now surfaces errors
+        // Silent on background poll; manual Sync Now surfaces errors
       } finally {
         autoSyncInFlight = false;
       }
     }
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') maybeAutoSyncOnResume();
+      if (document.visibilityState === 'visible') maybeAutoSyncOnResume(true);
     });
-    window.addEventListener('focus', maybeAutoSyncOnResume);
+    window.addEventListener('focus', () => maybeAutoSyncOnResume(true));
+    setInterval(() => {
+      if (document.visibilityState === 'visible') maybeAutoSyncOnResume(true);
+    }, 8000);
 
     async function triggerManualSheetSync() {
       if (gsConnectedSheetId) {
@@ -2553,7 +2600,9 @@
       const v = inp ? inp.value.trim() : '';
       if (!v) { render(); return; }
       getMonthTasks(activeM, activeD).push({ text: v, done: false });
-      pushChangeToGoogleSheet(`${mShort[activeM]} ${activeD}: Added "${v}"`);
+      pushChangeToGoogleSheet(`${mShort[activeM]} ${activeD}: Added "${v}"`, {
+        action: 'addTask', month: activeM, monthShort: mShort[activeM], day: activeD, text: v
+      });
       render();
     }
 
@@ -2895,7 +2944,9 @@
       const cycleKeys = ['sales', 'booking', 'delivery', 'training'];
       list.push({ text: v, key: cycleKeys[list.length % cycleKeys.length], done: false });
       inp.value = '';
-      pushChangeToGoogleSheet(`${mShort[activeM]} Objective added: "${v}"`);
+      pushChangeToGoogleSheet(`${mShort[activeM]} Objective added: "${v}"`, {
+        action: 'addObjective', month: activeM, text: v
+      });
       render();
     }
 
@@ -3128,7 +3179,14 @@
       });
       if (count > 0) {
         const lbl = keyName === 'none' ? 'Cleared' : (keyMeta[keyName] ? keyMeta[keyName].name : keyName);
-        pushChangeToGoogleSheet(`Dashboard: ${count}d → ${lbl}`);
+        const daysPayload = Array.from(sel).map(doy => {
+          const { m, d } = fromDayOfYear(doy);
+          return { m, day: d };
+        });
+        const hexVal = keyName === 'none' ? '#ffffff' : (keyMeta[keyName] ? keyMeta[keyName].hex : '#ffffff');
+        pushChangeToGoogleSheet(`Dashboard: ${count}d → ${lbl}`, {
+          action: 'colorDays', days: daysPayload, hex: hexVal
+        });
       }
       cancelDaySelection();
     }
@@ -3385,7 +3443,9 @@
     function toggleStandaloneMonthTask(idx) {
       const list = getMonthTasks(activeM, activeD);
       list[idx].done = !list[idx].done;
-      pushChangeToGoogleSheet(`${mShort[activeM]} ${activeD}: ${list[idx].done ? 'Strikethrough' : 'Unchecked'}`);
+      pushChangeToGoogleSheet(`${mShort[activeM]} ${activeD}: ${list[idx].done ? 'Strikethrough' : 'Unchecked'}`, {
+        action: 'toggleTask', month: activeM, monthShort: mShort[activeM], day: activeD, text: list[idx].text, done: list[idx].done
+      });
       render();
     }
 
@@ -3396,7 +3456,9 @@
       if (!v) return;
       getMonthTasks(activeM, activeD).push({ text: v, done: false });
       inp.value = '';
-      pushChangeToGoogleSheet(`Added task on ${mShort[activeM]} ${activeD}`);
+      pushChangeToGoogleSheet(`Added task on ${mShort[activeM]} ${activeD}`, {
+        action: 'addTask', month: activeM, monthShort: mShort[activeM], day: activeD, text: v
+      });
       render();
     }
 
@@ -4050,6 +4112,8 @@
         gsPill.style.color = isConn ? '#22C55E' : 'var(--muted)';
         if (isConn) {
           document.getElementById('gs-sheet-title').textContent = gsConnectedTitle;
+          const whInp = document.getElementById('gs-webhook-inp');
+          if (whInp && document.activeElement !== whInp) whInp.value = gsWebhookUrl || '';
           document.getElementById('gs-last-sync').textContent = gsSyncLabel;
           const logEl = document.getElementById('gs-push-log');
           if (logEl) logEl.innerHTML = gsRecentPushes.map(line => `<div class="truncate">${line}</div>`).join('');
@@ -4065,7 +4129,7 @@
       try {
         localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
           prioMap, monthWarTasks, monthObjectives, dailyPapers, keyList, keyMeta, themeMode,
-          gsConnectedSheetId, gsConnectedTitle, gsSyncLabel, activeYear
+          gsConnectedSheetId, gsConnectedTitle, gsWebhookUrl, gsSyncLabel, activeYear
         }));
       } catch (_) {}
     }
@@ -4084,6 +4148,7 @@
         if (s.themeMode) themeMode = s.themeMode;
         if ('gsConnectedSheetId' in s) gsConnectedSheetId = s.gsConnectedSheetId;
         if ('gsConnectedTitle' in s) gsConnectedTitle = s.gsConnectedTitle;
+        if ('gsWebhookUrl' in s) gsWebhookUrl = s.gsWebhookUrl || '';
         if (s.gsSyncLabel) gsSyncLabel = s.gsSyncLabel;
       } catch (_) {}
     }
