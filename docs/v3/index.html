@@ -1859,14 +1859,25 @@
         if (lbl) sheetKeys.push(lbl);
       }
       const savedNone = keyMeta.none || { name: 'None', hex: 'transparent', barBg: 'var(--surface)' };
-      keyList.length = 0;
-      Object.keys(keyMeta).forEach(k => delete keyMeta[k]);
-      keyMeta.none = savedNone;
-      sheetKeys.forEach((lbl, idx) => {
-        const kid = 'sheet_key_' + idx;
-        keyList.push(kid);
-        keyMeta[kid] = { name: lbl, hex: SWATCH_PALETTE[idx % SWATCH_PALETTE.length], barBg: SWATCH_PALETTE[idx % SWATCH_PALETTE.length] + '26' };
-      });
+      if (!keepView) {
+        keyList.length = 0;
+        Object.keys(keyMeta).forEach(k => delete keyMeta[k]);
+        keyMeta.none = savedNone;
+      } else if (!keyMeta.none) {
+        keyMeta.none = savedNone;
+      }
+      // Read Dashboard Key labels (col 26 / AA, rows 5..14)
+      for (let r = 4; r < Math.min(dashRows.length, 15); r++) {
+        const lbl = (dashRows[r] && dashRows[r][26] ? dashRows[r][26].trim() : '');
+        if (!lbl) continue;
+        const existingId = keyList.find(k => keyMeta[k] && keyMeta[k].name === lbl);
+        if (!existingId) {
+          const kid = 'sheet_key_' + (r - 4);
+          const hex = SWATCH_PALETTE[(r - 4) % SWATCH_PALETTE.length];
+          keyList.push(kid);
+          keyMeta[kid] = { name: lbl, hex, barBg: hex + '26' };
+        }
+      }
 
       let importedTasks = 0;
       let importedObjs = 0;
@@ -2253,11 +2264,11 @@
       return JSON.stringify({ monthWarTasks, monthObjectives, prioMap, keyList });
     }
     async function maybeAutoSyncOnResume(silentToast) {
-      if (!gsConnectedSheetId || autoSyncInFlight) return;
+      if (!gsConnectedSheetId || autoSyncInFlight || painting || swipeSelecting) return;
       const activeEl = document.activeElement;
       if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) return;
       const now = Date.now();
-      if (now - lastAutoSyncAt < 6000) return;
+      if (now - lastAutoSyncAt < 25000) return;
       autoSyncInFlight = true;
       lastAutoSyncAt = now;
       const beforeFp = getSyncFingerprint();
@@ -2279,7 +2290,7 @@
     window.addEventListener('focus', () => maybeAutoSyncOnResume(false));
     setInterval(() => {
       if (document.visibilityState === 'visible') maybeAutoSyncOnResume(false);
-    }, 8000);
+    }, 30000);
 
     async function triggerManualSheetSync() {
       if (gsConnectedSheetId) {
