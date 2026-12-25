@@ -18,15 +18,16 @@
   <script>
     (function () {
       const p = new URLSearchParams(location.search);
+      const wantsOnboarding = p.get('onboarding') === '1' || p.get('fresh') === '1';
       if (p.get('fresh') === '1') {
         try {
           localStorage.removeItem('warmap_state_v3');
           localStorage.removeItem('warmap_onboarded_v3');
         } catch (_) {}
       }
-      if (!p.has('entered') && p.get('onboarding') !== '1' && p.get('fresh') !== '1') {
-        const isProto = location.pathname.endsWith('warmap_design_v3.html');
-        location.replace(isProto ? './warmap_intro_v3.html' : './intro.html');
+      if (p.has('fresh') || p.has('onboarding') || p.has('entered')) {
+        window.__WARMAP_OPEN_ONBOARDING__ = wantsOnboarding;
+        try { history.replaceState(null, '', location.pathname); } catch (_) {}
       }
     })();
   </script>
@@ -1907,14 +1908,126 @@
         }
       });
 
+      // Sync Dashboard day cell background colors (e.g. pink holidays) via htmlview
+      let importedColors = 0;
+      try {
+        importedColors = await syncDashboardColorsFromHtmlView(sheetId);
+      } catch (_) {}
+
       gsConnectedSheetId = sheetId;
       gsConnectedTitle = sheetTitle;
-      gsSyncLabel = `Synced ${importedTasks} tasks · ${importedObjs} objectives`;
-      gsRecentPushes.unshift(`✓ Live synced ${sheetTitle} (${importedTasks} tasks)`);
+      gsSyncLabel = `Synced ${importedTasks} tasks · ${importedObjs} objectives${importedColors ? ` · ${importedColors} colored days` : ''}`;
+      gsRecentPushes.unshift(`✓ Live synced ${sheetTitle} (${importedTasks} tasks${importedColors ? `, ${importedColors} colors` : ''})`);
       if (gsRecentPushes.length > 3) gsRecentPushes.pop();
       saveWarmapState();
       showStatus(`✓ Synced "${sheetTitle}" (${importedTasks} tasks, ${importedObjs} objectives)`, false);
-      return { sheetTitle, importedTasks, importedObjs };
+      return { sheetTitle, importedTasks, importedObjs, importedColors };
+    }
+
+    async function syncDashboardColorsFromHtmlView(sheetId) {
+      const bust = Date.now();
+      const baseRes = await fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/htmlview?_t=${bust}`, { cache: 'no-store' });
+      if (!baseRes.ok) return 0;
+      const baseHtml = await baseRes.text();
+      const tabRe = /items\.push\(\{name:\s*"([^"]+)"[^}]*gid:\s*"(\d+)"/g;
+      let dashGid = null, m;
+      while ((m = tabRe.exec(baseHtml)) !== null) {
+        if (/^(dashboard|yearly)$/i.test(m[1])) { dashGid = m[2]; break; }
+      }
+      if (!dashGid) return 0;
+
+      const sheetRes = await fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/htmlview/sheet?gid=${dashGid}&_t=${bust}`, { cache: 'no-store' });
+      if (!sheetRes.ok) return 0;
+      const html = await sheetRes.text();
+
+      const classBg = {};
+      const styleRe = /\.(s\d+)\{[^}]*background-color:\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})/g;
+      let sm;
+      while ((sm = styleRe.exec(html)) !== null) {
+        classBg[sm[1]] = sm[2].toLowerCase();
+      }
+
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const table = doc.querySelector('table.waffle');
+      if (!table) return 0;
+
+      const grid = [];
+      const occupied = [];
+      const trs = table.querySelectorAll('tbody > tr');
+      trs.forEach((tr, r) => {
+        if (!grid[r]) grid[r] = [];
+        if (!occupied[r]) occupied[r] = [];
+        let c = 0;
+        tr.querySelectorAll('td').forEach(td => {
+          while (occupied[r][c]) c++;
+          const cs = parseInt(td.getAttribute('colspan') || '1', 10);
+          const rs = parseInt(td.getAttribute('rowspan') || '1', 10);
+          const txt = (td.textContent || '').trim();
+          let bg = null;
+          for (const cls of td.classList) {
+            if (classBg[cls]) { bg = classBg[cls]; break; }
+          }
+          if (!bg && td.style && td.style.backgroundColor) {
+            const rgbM = td.style.backgroundColor.match(/\d+/g);
+            if (rgbM && rgbM.length >= 3) {
+              bg = '#' + rgbM.slice(0, 3).map(x => Number(x).toString(16).padStart(2, '0')).join('');
+            }
+          }
+          for (let dr = 0; dr < rs; dr++) {
+            for (let dc = 0; dc < cs; dc++) {
+              if (!grid[r + dr]) grid[r + dr] = [];
+              if (!occupied[r + dr]) occupied[r + dr] = [];
+              occupied[r + dr][c + dc] = true;
+              grid[r + dr][c + dc] = { text: dr === 0 && dc === 0 ? txt : '', bg };
+            }
+          }
+          c += cs;
+        });
+      });
+
+      const swatchLabelByHex = {};
+      for (let r = 4; r <= 14 && r < grid.length; r++) {
+        const sw = grid[r] && grid[r][25];
+        const lb = grid[r] && grid[r][26];
+        if (sw && sw.bg && lb && lb.text) {
+          swatchLabelByHex[sw.bg] = lb.text;
+        }
+      }
+
+      const hexToKeyId = {};
+      keyList.forEach(k => {
+        if (keyMeta[k] && keyMeta[k].hex) hexToKeyId[keyMeta[k].hex.toLowerCase()] = k;
+      });
+
+      function ensureKeyForHex(hex) {
+        if (hexToKeyId[hex]) return hexToKeyId[hex];
+        const idx = keyList.length;
+        const kid = 'sheet_color_' + idx;
+        const niceName = swatchLabelByHex[hex] || (hex === '#ff006e' ? 'Holiday' : `Highlight ${idx + 1}`);
+        keyList.push(kid);
+        keyMeta[kid] = { name: niceName, hex, barBg: hex + '26' };
+        hexToKeyId[hex] = kid;
+        return kid;
+      }
+
+      let count = 0;
+      const qRows = [4, 11, 18, 25];
+      const ignoreBg = new Set(['#ffffff', '#d9d9d9', '#000000', '#f0f0f0']);
+      qRows.forEach((startR, qIdx) => {
+        for (let r = startR; r < startR + 6 && r < grid.length; r++) {
+          for (let c = 3; c <= 23; c++) {
+            const cell = grid[r] && grid[r][c];
+            if (!cell || !cell.text || !cell.bg || ignoreBg.has(cell.bg)) continue;
+            const dNum = parseInt(cell.text, 10);
+            if (isNaN(dNum) || dNum < 1 || dNum > 31 || String(dNum) !== cell.text) continue;
+            const mIdx = qIdx * 3 + Math.floor((c - 3) / 7);
+            const kid = ensureKeyForHex(cell.bg);
+            prioMap[`${mIdx}-${dNum}`] = kid;
+            count++;
+          }
+        }
+      });
+      return count;
     }
 
     function pushChangeToGoogleSheet(summaryMsg) {
@@ -2005,11 +2118,7 @@
     }
 
     function maybeShowNewUserOnboarding() {
-      const params = new URLSearchParams(location.search);
-      const force = params.get('onboarding') === '1' || params.get('fresh') === '1';
-      let done = false;
-      try { done = localStorage.getItem('warmap_onboarded_v3') === '1'; } catch (_) {}
-      if (force || !done) {
+      if (window.__WARMAP_OPEN_ONBOARDING__) {
         const el = document.getElementById('first-install-setup');
         if (el) el.classList.remove('hidden');
       }
