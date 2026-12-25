@@ -2334,12 +2334,13 @@
     function getSyncFingerprint() {
       return JSON.stringify({ monthWarTasks, monthObjectives, prioMap, keyList });
     }
-    async function maybeAutoSyncOnResume(silentToast) {
+    async function maybeAutoSyncOnResume(silentToast, isFocusEvent) {
       if (!gsConnectedSheetId || autoSyncInFlight || painting || swipeSelecting) return;
       const activeEl = document.activeElement;
       if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) return;
       const now = Date.now();
-      if (now - lastAutoSyncAt < 25000) return;
+      const minGap = isFocusEvent ? 3000 : 10000;
+      if (now - lastAutoSyncAt < minGap) return;
       autoSyncInFlight = true;
       lastAutoSyncAt = now;
       const beforeFp = getSyncFingerprint();
@@ -2356,12 +2357,12 @@
       }
     }
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') maybeAutoSyncOnResume(false);
+      if (document.visibilityState === 'visible') maybeAutoSyncOnResume(false, true);
     });
-    window.addEventListener('focus', () => maybeAutoSyncOnResume(false));
+    window.addEventListener('focus', () => maybeAutoSyncOnResume(false, true));
     setInterval(() => {
-      if (document.visibilityState === 'visible') maybeAutoSyncOnResume(false);
-    }, 30000);
+      if (document.visibilityState === 'visible') maybeAutoSyncOnResume(false, false);
+    }, 12000);
 
     async function triggerManualSheetSync() {
       if (gsConnectedSheetId) {
