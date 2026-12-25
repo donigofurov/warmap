@@ -1819,12 +1819,14 @@
         const lbl = (dashRows[r] && dashRows[r][26] ? dashRows[r][26].trim() : '');
         if (lbl) sheetKeys.push(lbl);
       }
+      const savedNone = keyMeta.none || { name: 'None', hex: 'transparent', barBg: 'var(--surface)' };
       keyList.length = 0;
       Object.keys(keyMeta).forEach(k => delete keyMeta[k]);
+      keyMeta.none = savedNone;
       sheetKeys.forEach((lbl, idx) => {
         const kid = 'sheet_key_' + idx;
         keyList.push(kid);
-        keyMeta[kid] = { name: lbl, hex: SWATCH_PALETTE[idx % SWATCH_PALETTE.length] };
+        keyMeta[kid] = { name: lbl, hex: SWATCH_PALETTE[idx % SWATCH_PALETTE.length], barBg: SWATCH_PALETTE[idx % SWATCH_PALETTE.length] + '26' };
       });
 
       let importedTasks = 0;
@@ -3551,6 +3553,17 @@
     }
 
     function render() {
+      [0,1,2,3].forEach(i => {
+        const el = document.getElementById('q-' + i);
+        if (!el) return;
+        const active = (i === curQ);
+        el.className = active
+          ? 'px-2.5 py-0.5 rounded-full cta font-extrabold'
+          : 'px-2.5 py-0.5 rounded-full font-bold';
+        el.style.background = active ? '' : 'var(--paper)';
+        el.style.border = '1px solid var(--bento-bd)';
+      });
+
       const drawerYQ = document.getElementById('drawer-year-q');
       if (drawerYQ) drawerYQ.textContent = `${activeYear} · Q${curQ + 1}`;
       const topBackBtn = document.getElementById('top-back-month-btn');
@@ -3756,7 +3769,7 @@
 
       const romanNums = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
       document.getElementById('obj-list').innerHTML = objs.map((o, idx) => {
-        const meta = keyMeta[o.key] || keyMeta.delivery;
+        const meta = keyMeta[o.key] || keyMeta.delivery || { hex: '#8B5CF6', name: 'Objective' };
         const rn = romanNums[idx] || (idx + 1);
         return `<div onclick="toggleMonthObjective(${idx})"
           class="rounded-xl p-2.5 flex items-start gap-2.5 cursor-pointer transition active:scale-[0.99]"
@@ -3782,7 +3795,7 @@
       const rawDailyPk = prioMap[`${activeM}-${activeD}`] || 'none';
       const pk = keyMeta[rawDailyPk] ? rawDailyPk : 'none';
 
-      document.getElementById('day-sp-box').style.background = keyMeta[pk].barBg;
+      document.getElementById('day-sp-box').style.background = (keyMeta[pk] && keyMeta[pk].barBg) || 'var(--surface)';
       const prevC = peekCoord(activeM, activeD, -1);
       const nextC = peekCoord(activeM, activeD, 1);
       document.getElementById('d-slide-prev').innerHTML = dayBarSlideHtml(prevC.m, prevC.d);
