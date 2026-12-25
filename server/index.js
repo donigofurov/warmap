@@ -155,18 +155,22 @@ app.post('/api/sheet/write', async (req, res) => {
 
       const colLetter = String.fromCharCode(64 + targetC);
       if (action === 'addTask' && targetR < 44) {
+        const cleanNew = String(text || '').trim();
+        let alreadyExists = false;
+        let firstEmptyR = -1;
         for (let offset = 1; offset <= 7; offset++) {
           const rIdx = targetR + offset;
           const curVal = ((rows[rIdx - 1] || [])[targetC - 1] || '').trim();
-          if (!curVal) {
-            await sheets.spreadsheets.values.update({
-              spreadsheetId: sheetId,
-              range: `${tabName}!${colLetter}${rIdx}`,
-              valueInputOption: 'USER_ENTERED',
-              requestBody: { values: [[text || '']] },
-            });
-            break;
-          }
+          if (curVal === cleanNew && cleanNew) { alreadyExists = true; break; }
+          if (!curVal && firstEmptyR === -1) firstEmptyR = rIdx;
+        }
+        if (!alreadyExists && firstEmptyR !== -1 && cleanNew) {
+          await sheets.spreadsheets.values.update({
+            spreadsheetId: sheetId,
+            range: `${tabName}!${colLetter}${firstEmptyR}`,
+            valueInputOption: 'USER_ENTERED',
+            requestBody: { values: [[cleanNew]] },
+          });
         }
       } else if (action === 'toggleTask' && targetR < 44) {
         const meta = await sheets.spreadsheets.get({ spreadsheetId: sheetId });

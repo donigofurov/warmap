@@ -2119,6 +2119,7 @@
           const me = await fetch('/api/auth/me', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}));
           gsBackendEmail = me.email || '';
           gsSyncLabel = `2-way Google OAuth active${gsBackendEmail ? ` (${gsBackendEmail})` : ''}`;
+          flushLocalEditsToSheet();
         }
         const box = document.getElementById('gs-oauth-box');
         const btn = document.getElementById('gs-oauth-btn');
@@ -2132,6 +2133,67 @@
           }
         }
         render();
+      } catch (_) {}
+    }
+
+    async function flushLocalEditsToSheet() {
+      if (!gsBackendSignedIn || !gsConnectedSheetId) return;
+      const keys = Object.keys(localEditGuard || {});
+      if (!keys.length) return;
+      const colorByHex = {};
+      const taskKeys = [];
+      const objMonths = [];
+      keys.forEach(tag => {
+        if (tag.startsWith('prio:')) {
+          const md = tag.slice(5);
+          const [mStr, dStr] = md.split('-');
+          const m = parseInt(mStr, 10), day = parseInt(dStr, 10);
+          if (isNaN(m) || isNaN(day)) return;
+          const pk = prioMap[md];
+          const hex = (pk && keyMeta[pk] && keyMeta[pk].hex && keyMeta[pk].hex !== 'transparent') ? keyMeta[pk].hex : '#ffffff';
+          if (!colorByHex[hex]) colorByHex[hex] = [];
+          colorByHex[hex].push({ m, day });
+        } else if (tag.startsWith('task:')) {
+          taskKeys.push(tag.slice(5));
+        } else if (tag.startsWith('obj:')) {
+          objMonths.push(parseInt(tag.slice(4), 10));
+        }
+      });
+      try {
+        for (const [hex, days] of Object.entries(colorByHex)) {
+          await fetch('/api/sheet/write', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sheetId: gsConnectedSheetId, action: 'colorDays', days, hex })
+          });
+        }
+        for (const md of taskKeys) {
+          const [mStr, dStr] = md.split('-');
+          const m = parseInt(mStr, 10), day = parseInt(dStr, 10);
+          const list = monthWarTasks[md] || [];
+          for (const item of list) {
+            if (!item || !item.text) continue;
+            await fetch('/api/sheet/write', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ sheetId: gsConnectedSheetId, action: 'addTask', month: m, monthShort: mShort[m], day, text: item.text })
+            });
+          }
+        }
+        for (const m of objMonths) {
+          if (isNaN(m)) continue;
+          const objs = monthObjectives[m] || [];
+          for (const o of objs) {
+            if (!o || !o.text) continue;
+            await fetch('/api/sheet/write', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ sheetId: gsConnectedSheetId, action: 'addObjective', month: m, text: o.text })
+            });
+          }
+        }
+        localEditGuard = {};
+        scheduleSaveWarmapState();
       } catch (_) {}
     }
     detectRailwayBackend();
