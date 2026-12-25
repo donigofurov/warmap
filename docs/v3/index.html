@@ -1966,17 +1966,22 @@
       return { sheetTitle, importedTasks, importedObjs, importedColors };
     }
 
+    const cachedDashGidBySheet = {};
     async function syncDashboardColorsFromHtmlView(sheetId) {
       const bust = Date.now();
-      const baseRes = await fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/htmlview?_t=${bust}`, { cache: 'no-store' });
-      if (!baseRes.ok) return 0;
-      const baseHtml = await baseRes.text();
-      const tabRe = /items\.push\(\{name:\s*"([^"]+)"[^}]*gid:\s*"(\d+)"/g;
-      let dashGid = null, m;
-      while ((m = tabRe.exec(baseHtml)) !== null) {
-        if (/^(dashboard|yearly)$/i.test(m[1])) { dashGid = m[2]; break; }
+      let dashGid = cachedDashGidBySheet[sheetId] || null;
+      if (!dashGid) {
+        const baseRes = await fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/htmlview?_t=${bust}`, { cache: 'no-store' });
+        if (!baseRes.ok) return 0;
+        const baseHtml = await baseRes.text();
+        const tabRe = /items\.push\(\{name:\s*"([^"]+)"[^}]*gid:\s*"(\d+)"/g;
+        let m;
+        while ((m = tabRe.exec(baseHtml)) !== null) {
+          if (/^(dashboard|yearly)$/i.test(m[1])) { dashGid = m[2]; break; }
+        }
+        if (!dashGid) return 0;
+        cachedDashGidBySheet[sheetId] = dashGid;
       }
-      if (!dashGid) return 0;
 
       const sheetRes = await fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/htmlview/sheet?gid=${dashGid}&_t=${bust}`, { cache: 'no-store' });
       if (!sheetRes.ok) return 0;
@@ -4208,10 +4213,15 @@
       }
       if (activeSubpage === 'stats') renderStatisticsView();
       syncGreetingTexts();
-      saveWarmapState();
+      scheduleSaveWarmapState();
     }
 
     const STORAGE_KEY_V3 = 'warmap_state_v3_2027';
+    let saveStateTimer = null;
+    function scheduleSaveWarmapState() {
+      clearTimeout(saveStateTimer);
+      saveStateTimer = setTimeout(saveWarmapState, 250);
+    }
     function saveWarmapState() {
       try {
         localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
@@ -4255,7 +4265,9 @@
       render();
     }
     if (gsConnectedSheetId) {
-      syncGoogleSheetById(gsConnectedSheetId, null, hadSavedState).then(() => render()).catch(() => {});
+      setTimeout(() => {
+        syncGoogleSheetById(gsConnectedSheetId, null, hadSavedState).then(() => render()).catch(() => {});
+      }, hadSavedState ? 450 : 0);
     }
     maybeShowNewUserOnboarding();
   </script>
