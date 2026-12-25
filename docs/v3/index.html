@@ -953,6 +953,14 @@
                   <button type="button" onclick="triggerManualSheetSync()" class="px-2.5 py-1 rounded-full font-bold cta">Sync ↻</button>
                 </div>
                 <div id="gs-push-log" class="rounded-xl p-2 font-mono text-[11px] space-y-1" style="background:var(--bg); border:1px solid var(--bd); color:var(--muted);"></div>
+                <div id="gs-oauth-box" class="hidden pt-1 space-y-1.5">
+                  <a id="gs-oauth-btn" href="/api/auth/google"
+                     class="w-full py-2 px-3 rounded-xl font-extrabold flex items-center justify-between cta transition active:scale-[0.99]">
+                    <span>Continue with Google (2-Way Sync)</span>
+                    <span>→</span>
+                  </a>
+                  <div id="gs-oauth-user" class="hidden text-[11px] font-mono" style="color:#4E8A47;"></div>
+                </div>
                 <form onsubmit="saveWebhookUrl(event)" class="space-y-1.5 pt-1">
                   <div class="flex items-center justify-between text-[11px]">
                     <span class="font-bold" style="color:var(--muted);">App → Sheet 2-Way Webhook</span>
@@ -2077,6 +2085,37 @@
       render();
     }
 
+    let gsBackendOAuth = false;
+    let gsBackendSignedIn = false;
+    let gsBackendEmail = '';
+    async function detectRailwayBackend() {
+      try {
+        const res = await fetch('/api/health', { cache: 'no-store' });
+        if (!res.ok) return;
+        const h = await res.json();
+        gsBackendOAuth = Boolean(h.oauthConfigured);
+        gsBackendSignedIn = Boolean(h.signedIn);
+        if (gsBackendSignedIn) {
+          const me = await fetch('/api/auth/me', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}));
+          gsBackendEmail = me.email || '';
+          gsSyncLabel = `2-way Google OAuth active${gsBackendEmail ? ` (${gsBackendEmail})` : ''}`;
+        }
+        const box = document.getElementById('gs-oauth-box');
+        const btn = document.getElementById('gs-oauth-btn');
+        const usr = document.getElementById('gs-oauth-user');
+        if (box && gsBackendOAuth) {
+          box.classList.remove('hidden');
+          if (btn) btn.classList.toggle('hidden', gsBackendSignedIn);
+          if (usr) {
+            usr.classList.toggle('hidden', !gsBackendSignedIn);
+            usr.textContent = gsBackendSignedIn ? `✓ Signed in as ${gsBackendEmail || 'Google User'} · 2-Way Active` : '';
+          }
+        }
+        render();
+      } catch (_) {}
+    }
+    detectRailwayBackend();
+
     function pushChangeToGoogleSheet(summaryMsg, payload) {
       if (!gsConnectedTitle) return;
       const now = new Date();
@@ -2087,7 +2126,15 @@
       gsRecentPushes.unshift(`✓ ${ts} · ${summaryMsg}`);
       if (gsRecentPushes.length > 3) gsRecentPushes.pop();
 
-      if (gsWebhookUrl && payload) {
+      if (gsBackendSignedIn && gsConnectedSheetId && payload) {
+        try {
+          fetch('/api/sheet/write', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sheetId: gsConnectedSheetId, ...payload })
+          }).catch(() => {});
+        } catch (_) {}
+      } else if (gsWebhookUrl && payload) {
         try {
           fetch(gsWebhookUrl, {
             method: 'POST',

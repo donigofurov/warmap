@@ -15,3 +15,6 @@ captures/
 # Local scratch / video assets not part of Android source
 demo1/
 *.mp4
+
+node_modules/
+
