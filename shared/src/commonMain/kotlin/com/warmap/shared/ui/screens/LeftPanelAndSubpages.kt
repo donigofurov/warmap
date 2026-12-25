@@ -278,7 +278,8 @@ fun SettingsSubpageScreen(
     state: WarMapAppState,
     solarWindow: SolarWindow,
     onBack: () -> Unit,
-    onConnectMockSheet: (String) -> Unit,
+    onConnectGoogle: () -> Unit,
+    onLinkSheetUrl: (String) -> Unit,
     onDisconnectSheet: () -> Unit,
     onTriggerManualSync: () -> Unit
 ) {
@@ -353,26 +354,29 @@ fun SettingsSubpageScreen(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("Google Sheets Sync", color = pal.fg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text(if (state.connectedSheetTitle != null) "2-Way Live" else "Not connected",
-                            color = if (state.connectedSheetTitle != null) pal.accentGreen else pal.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                        Text(if (state.isSignedIn) "2-Way Active" else "Sign in needed",
+                            color = if (state.isSignedIn) pal.accentGreen else pal.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    }
+                    if (!state.isSignedIn) {
+                        Text("Continue with Google (2-Way Sync) →", color = pal.ctaFg, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(pal.ctaBg).clickable(onClick = onConnectGoogle).padding(horizontal = 12.dp, vertical = 10.dp))
+                    } else {
+                        Text("✓ Signed in as ${state.authEmail.ifBlank { "Google User" }}", color = pal.accentGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(pal.bg).border(1.dp, pal.bentoBorder, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 7.dp)) {
+                            if (sheetUrlInput.isEmpty()) Text("Paste Google Sheet URL or ID...", color = pal.muted, fontSize = 11.sp)
+                            BasicTextField(value = sheetUrlInput, onValueChange = { sheetUrlInput = it }, singleLine = true, textStyle = TextStyle(color = pal.fg, fontSize = 11.sp, fontFamily = FontFamily.Monospace), cursorBrush = SolidColor(pal.fg), modifier = Modifier.fillMaxWidth())
+                        }
+                        Text("Link", color = pal.fg, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(pal.surface).clickable {
+                                if (sheetUrlInput.isNotBlank()) { onLinkSheetUrl(sheetUrlInput); sheetUrlInput = "" }
+                            }.padding(horizontal = 12.dp, vertical = 7.dp))
                     }
                     val sheet = state.connectedSheetTitle
-                    if (sheet == null) {
-                        Text("Connect War Map 2026 →", color = pal.ctaFg, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(pal.ctaBg).clickable { onConnectMockSheet("War Map ${state.today.year}") }.padding(horizontal = 12.dp, vertical = 10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(pal.bg).border(1.dp, pal.bentoBorder, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 7.dp)) {
-                                if (sheetUrlInput.isEmpty()) Text("Or paste Google Sheet link...", color = pal.muted, fontSize = 11.sp)
-                                BasicTextField(value = sheetUrlInput, onValueChange = { sheetUrlInput = it }, singleLine = true, textStyle = TextStyle(color = pal.fg, fontSize = 11.sp, fontFamily = FontFamily.Monospace), cursorBrush = SolidColor(pal.fg), modifier = Modifier.fillMaxWidth())
-                            }
-                            Text("Link", color = pal.fg, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(pal.surface).clickable {
-                                    if (sheetUrlInput.isNotBlank()) { onConnectMockSheet("Linked War Map"); sheetUrlInput = "" }
-                                }.padding(horizontal = 12.dp, vertical = 7.dp))
-                        }
-                    } else {
+                    if (sheet != null) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(sheet, color = pal.fg, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
                                 Text(state.lastSyncStatus, color = pal.muted, fontSize = 11.sp)
                             }

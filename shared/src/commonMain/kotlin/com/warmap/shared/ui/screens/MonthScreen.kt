@@ -280,6 +280,7 @@ fun MonthScreen(
                                     ) {
                                         Checkbox(checked = item.done, onCheckedChange = { state.toggleMonthTask(state.activeDate, idx) }, colors = CheckboxDefaults.colors(checkedColor = pal.ctaBg, checkmarkColor = pal.ctaFg), modifier = Modifier.size(20.dp))
                                         Text(item.text, color = pal.fg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textDecoration = if (item.done) TextDecoration.LineThrough else null, modifier = Modifier.weight(1f).alpha(if (item.done) 0.45f else 1f))
+                                        Text("×", color = pal.muted, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { state.deleteMonthTask(state.activeDate, idx) }.padding(horizontal = 4.dp))
                                     }
                                 }
                             }

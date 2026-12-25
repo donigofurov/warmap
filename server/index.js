@@ -49,6 +49,12 @@ function getOAuthClient(req) {
 }
 
 function getSessionTokens(req) {
+  const authHdr = req.headers && req.headers.authorization;
+  if (authHdr && authHdr.startsWith('Bearer ')) {
+    const bearer = authHdr.slice(7).trim();
+    const unsealed = unsealSession(bearer);
+    if (unsealed) return unsealed;
+  }
   const raw = req.cookies && req.cookies.warmap_sess;
   return unsealSession(raw);
 }
@@ -66,9 +72,11 @@ app.get('/api/auth/google', (req, res) => {
   if (!oauth2) {
     return res.status(501).send('Google OAuth not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in Railway Variables.');
   }
+  const isMobile = req.query.mobile === '1';
   const url = oauth2.generateAuthUrl({
     access_type: 'offline',
     prompt: 'consent',
+    state: isMobile ? 'mobile' : 'web',
     scope: [
       'https://www.googleapis.com/auth/spreadsheets',
       'https://www.googleapis.com/auth/drive.file',
@@ -91,6 +99,9 @@ app.get('/api/auth/google/callback', async (req, res) => {
       email = info.data.email || '';
     } catch (_) {}
     const sealed = sealSession({ tokens, email });
+    if (req.query.state === 'mobile') {
+      return res.redirect(`warmap://auth?token=${encodeURIComponent(sealed)}&email=${encodeURIComponent(email)}`);
+    }
     res.cookie('warmap_sess', sealed, {
       httpOnly: true,
       sameSite: 'lax',

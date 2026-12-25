@@ -63,6 +63,7 @@ import com.warmap.shared.model.AccountSubpage
 import com.warmap.shared.model.WarMapAppState
 import com.warmap.shared.model.WarMapSection
 import com.warmap.shared.model.rememberWarMapAppState
+import com.warmap.shared.sync.AuthDeepLinkBus
 import com.warmap.shared.ui.components.GlassPillButton
 import com.warmap.shared.ui.components.RomanHelmetLogo
 import com.warmap.shared.ui.screens.DailyScreen
@@ -102,6 +103,25 @@ fun WarMapApp(
             if (showIntro) {
                 delay(3800)
                 showIntro = false
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            AuthDeepLinkBus.incomingAuth.collect { cb ->
+                if (cb != null) {
+                    state.completeMobileAuth(cb.token, cb.email)
+                    AuthDeepLinkBus.incomingAuth.value = null
+                }
+            }
+        }
+
+        LaunchedEffect(state.isSignedIn, state.connectedSheetId) {
+            if (state.isSignedIn && state.connectedSheetId != null) {
+                state.syncFromSheet(keepView = false)
+                while (true) {
+                    delay(8000)
+                    state.syncFromSheet(keepView = true)
+                }
             }
         }
 
@@ -253,9 +273,10 @@ fun WarMapApp(
             AnimatedVisibility(visible = state.activeSubpage == AccountSubpage.SETTINGS, enter = slideInHorizontally(tween(300)) { fullWidthPx.roundToInt() } + fadeIn(tween(220)), exit = slideOutHorizontally(tween(240)) { fullWidthPx.roundToInt() } + fadeOut(tween(180))) {
                 SettingsSubpageScreen(
                     state = state, solarWindow = solar, onBack = { state.activeSubpage = AccountSubpage.NONE },
-                    onConnectMockSheet = { title -> state.connectedSheetTitle = title; state.recordSheetPush("Connected $title") },
-                    onDisconnectSheet = { state.connectedSheetTitle = null; state.lastSyncStatus = "Disconnected" },
-                    onTriggerManualSync = { state.recordSheetPush("Manual 2-way sync complete") }
+                    onConnectGoogle = { state.startGoogleSignIn() },
+                    onLinkSheetUrl = { url -> state.linkSheetUrl(url) },
+                    onDisconnectSheet = { state.disconnectSheet() },
+                    onTriggerManualSync = { state.syncFromSheet(keepView = true) }
                 )
             }
 
