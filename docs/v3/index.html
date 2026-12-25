@@ -1748,6 +1748,7 @@
     let gsConnectedTitle = 'War Map 2027';
     let gsConnectedSheetId = '1bgS-lLmbpe9rVQZx3sL0jBaY3VcRAXehc0KRwtfEYKo';
     let gsWebhookUrl = '';
+    let localEditGuard = {};
     let gsSyncLabel = 'App ⇄ Google Sheet 2-way live';
     let gsRecentPushes = [
       '✓ Imported Key legend + 12 Month tabs (JAN–DEC)'
@@ -1811,14 +1812,30 @@
         monthTabCandidates.map(cands => fetchSheetTabCsv(sheetId, cands))
       );
 
-      // Clear all built-in demo data so the synced sheet is the source of truth
-      Object.keys(prioMap).forEach(k => delete prioMap[k]);
-      Object.keys(monthWarTasks).forEach(k => delete monthWarTasks[k]);
-      Object.keys(monthObjectives).forEach(k => delete monthObjectives[k]);
-      Object.keys(dailyPapers).forEach(k => delete dailyPapers[k]);
+      // Only do a full wipe on explicit initial link/sync (keepView === false).
+      // On background auto-poll (keepView === true), preserve locally-edited days/tasks so app edits are never erased!
+      const nowMs = Date.now();
+      const isProtected = (tag) => {
+        if (!keepView) return false;
+        const ts = localEditGuard[tag];
+        if (!ts) return false;
+        return !gsWebhookUrl || (nowMs - ts < 30000);
+      };
+
+      const savedPrio = { ...prioMap };
+      const savedTasks = { ...monthWarTasks };
+      const savedObjs = { ...monthObjectives };
+
+      Object.keys(prioMap).forEach(k => { if (!isProtected('prio:' + k)) delete prioMap[k]; });
+      Object.keys(monthWarTasks).forEach(k => { if (!isProtected('task:' + k)) delete monthWarTasks[k]; });
+      Object.keys(monthObjectives).forEach(k => { if (!isProtected('obj:' + k)) delete monthObjectives[k]; });
+      if (!keepView) {
+        Object.keys(dailyPapers).forEach(k => delete dailyPapers[k]);
+        localEditGuard = {};
+      }
       if (typeof recentlyColoredDoys !== 'undefined') recentlyColoredDoys.clear();
       if (typeof selectedDashDoys !== 'undefined') selectedDashDoys.clear();
-      spotlightKey = null;
+      if (!keepView) spotlightKey = null;
 
       // Update year, leap-year days & calendar offsets from Dashboard title (e.g. "2027 Dashboard", "2028 Dashboard")
       const yearMatch = sheetTitle.match(/\b(20\d{2})\b/);
@@ -1847,7 +1864,8 @@
       let importedObjs = 0;
 
       allMonthRows.forEach((rows, mIdx) => {
-        monthObjectives[mIdx] = [];
+        const objProtected = isProtected('obj:' + mIdx);
+        if (!objProtected) monthObjectives[mIdx] = [];
         let activeDayForCol = {};
         let inObjectives = false;
 
@@ -1870,11 +1888,13 @@
           }
 
           if (inObjectives) {
-            for (let c = 4; c <= 7; c++) {
-              const val = rowText[c];
-              if (val) {
-                monthObjectives[mIdx].push({ text: val, key: keyList[0] || 'delivery', done: false });
-                importedObjs++;
+            if (!objProtected) {
+              for (let c = 4; c <= 7; c++) {
+                const val = rowText[c];
+                if (val) {
+                  monthObjectives[mIdx].push({ text: val, key: keyList[0] || 'delivery', done: false });
+                  importedObjs++;
+                }
               }
             }
             continue;
@@ -1913,8 +1933,10 @@
             const taskText = rowText[c] || rowText[c + 1];
             if (taskText) {
               const key = `${mIdx}-${dNum}`;
-              if (!monthWarTasks[key]) monthWarTasks[key] = [];
-              monthWarTasks[key].push({ text: taskText, done: false });
+              if (!isProtected('task:' + key)) {
+                if (!monthWarTasks[key]) monthWarTasks[key] = [];
+                monthWarTasks[key].push({ text: taskText, done: false });
+              }
               importedTasks++;
             }
           });
@@ -2034,8 +2056,11 @@
             const dNum = parseInt(cell.text, 10);
             if (isNaN(dNum) || dNum < 1 || dNum > 31 || String(dNum) !== cell.text) continue;
             const mIdx = qIdx * 3 + Math.floor((c - 3) / 7);
+            const pKey = `${mIdx}-${dNum}`;
+            const pTs = localEditGuard['prio:' + pKey];
+            if (pTs && (!gsWebhookUrl || (Date.now() - pTs < 30000))) continue;
             const kid = ensureKeyForHex(cell.bg);
-            prioMap[`${mIdx}-${dNum}`] = kid;
+            prioMap[pKey] = kid;
             count++;
           }
         }
@@ -2587,6 +2612,7 @@
       const v = inp ? inp.value.trim() : '';
       if (!v) { render(); return; }
       getMonthTasks(activeM, activeD).push({ text: v, done: false });
+      localEditGuard[`task:${activeM}-${activeD}`] = Date.now();
       pushChangeToGoogleSheet(`${mShort[activeM]} ${activeD}: Added "${v}"`, {
         action: 'addTask', month: activeM, monthShort: mShort[activeM], day: activeD, text: v
       });
@@ -2930,6 +2956,7 @@
       const list = getMonthObjectivesList(activeM);
       const cycleKeys = ['sales', 'booking', 'delivery', 'training'];
       list.push({ text: v, key: cycleKeys[list.length % cycleKeys.length], done: false });
+      localEditGuard[`obj:${activeM}`] = Date.now();
       inp.value = '';
       pushChangeToGoogleSheet(`${mShort[activeM]} Objective added: "${v}"`, {
         action: 'addObjective', month: activeM, text: v
@@ -3161,6 +3188,7 @@
       recentlyColoredTimer = setTimeout(() => { recentlyColoredDoys.clear(); }, 320);
       sel.forEach(doy => {
         const { m, d } = fromDayOfYear(doy);
+        localEditGuard[`prio:${m}-${d}`] = Date.now();
         if (keyName === 'none') delete prioMap[`${m}-${d}`];
         else prioMap[`${m}-${d}`] = keyName;
       });
@@ -3438,6 +3466,7 @@
     function toggleStandaloneMonthTask(idx) {
       const list = getMonthTasks(activeM, activeD);
       list[idx].done = !list[idx].done;
+      localEditGuard[`task:${activeM}-${activeD}`] = Date.now();
       pushChangeToGoogleSheet(`${mShort[activeM]} ${activeD}: ${list[idx].done ? 'Strikethrough' : 'Unchecked'}`, {
         action: 'toggleTask', month: activeM, monthShort: mShort[activeM], day: activeD, text: list[idx].text, done: list[idx].done
       });
@@ -3450,6 +3479,7 @@
       const v = inp.value.trim();
       if (!v) return;
       getMonthTasks(activeM, activeD).push({ text: v, done: false });
+      localEditGuard[`task:${activeM}-${activeD}`] = Date.now();
       inp.value = '';
       pushChangeToGoogleSheet(`Added task on ${mShort[activeM]} ${activeD}`, {
         action: 'addTask', month: activeM, monthShort: mShort[activeM], day: activeD, text: v
@@ -4124,7 +4154,7 @@
       try {
         localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
           prioMap, monthWarTasks, monthObjectives, dailyPapers, keyList, keyMeta, themeMode,
-          gsConnectedSheetId, gsConnectedTitle, gsWebhookUrl, gsSyncLabel, activeYear
+          gsConnectedSheetId, gsConnectedTitle, gsWebhookUrl, gsSyncLabel, activeYear, localEditGuard
         }));
       } catch (_) {}
     }
@@ -4144,6 +4174,7 @@
         if ('gsConnectedSheetId' in s) gsConnectedSheetId = s.gsConnectedSheetId;
         if ('gsConnectedTitle' in s) gsConnectedTitle = s.gsConnectedTitle;
         if ('gsWebhookUrl' in s) gsWebhookUrl = s.gsWebhookUrl || '';
+        if (s.localEditGuard) localEditGuard = s.localEditGuard;
         if (s.gsSyncLabel) gsSyncLabel = s.gsSyncLabel;
       } catch (_) {}
     }
@@ -4152,7 +4183,8 @@
     applyThemeMode(true);
     render();
     if (gsConnectedSheetId) {
-      syncGoogleSheetById(gsConnectedSheetId, null, false).then(() => render()).catch(() => {});
+      const hasLocalEdits = Object.keys(localEditGuard).length > 0;
+      syncGoogleSheetById(gsConnectedSheetId, null, hasLocalEdits).then(() => render()).catch(() => {});
     }
     maybeShowNewUserOnboarding();
   </script>
