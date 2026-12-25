@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>War Map — New User Onboarding</title>
+  <script>
+    try {
+      localStorage.removeItem('warmap_state_v3');
+      localStorage.removeItem('warmap_onboarded_v3');
+    } catch (_) {}
+    location.replace('./index.html?fresh=1&onboarding=1');
+  </script>
+</head>
+<body></body>
+</html>

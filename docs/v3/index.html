@@ -16,10 +16,19 @@
   <link rel="icon" type="image/png" media="(prefers-color-scheme: light)" href="./assets/app-icon-light-180.png" />
   <link rel="icon" type="image/png" media="(prefers-color-scheme: dark)" href="./assets/app-icon-dark-180.png" />
   <script>
-    if (!new URLSearchParams(location.search).has('entered')) {
-      const isProto = location.pathname.endsWith('warmap_design_v3.html');
-      location.replace(isProto ? './warmap_intro_v3.html' : './intro.html');
-    }
+    (function () {
+      const p = new URLSearchParams(location.search);
+      if (p.get('fresh') === '1') {
+        try {
+          localStorage.removeItem('warmap_state_v3');
+          localStorage.removeItem('warmap_onboarded_v3');
+        } catch (_) {}
+      }
+      if (!p.has('entered') && p.get('onboarding') !== '1' && p.get('fresh') !== '1') {
+        const isProto = location.pathname.endsWith('warmap_design_v3.html');
+        location.replace(isProto ? './warmap_intro_v3.html' : './intro.html');
+      }
+    })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1990,7 +1999,7 @@
 
     function maybeShowNewUserOnboarding() {
       const params = new URLSearchParams(location.search);
-      const force = params.get('onboarding') === '1';
+      const force = params.get('onboarding') === '1' || params.get('fresh') === '1';
       let done = false;
       try { done = localStorage.getItem('warmap_onboarded_v3') === '1'; } catch (_) {}
       if (force || !done) {
