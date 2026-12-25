@@ -1810,6 +1810,7 @@
       showStatus('⏳ Reading Dashboard + 12 Month tabs...', false);
       let sheetTitle = '';
       let allMonthRows = [];
+      let allMonthDone = null;
       let apiKeys = null;
       let apiColoredDays = null;
 
@@ -1821,6 +1822,7 @@
             if (apiJson && apiJson.ok) {
               sheetTitle = apiJson.sheetTitle || `Sheet (${sheetId.slice(0, 6)}…)`;
               allMonthRows = apiJson.months || [];
+              allMonthDone = apiJson.monthsDone || null;
               apiKeys = apiJson.keys || [];
               apiColoredDays = apiJson.coloredDays || [];
             }
@@ -1957,9 +1959,11 @@
             const taskText = rowText[c] || rowText[c + 1];
             if (taskText) {
               const key = `${mIdx}-${dNum}`;
+              const doneRow = allMonthDone && allMonthDone[mIdx] && allMonthDone[mIdx][r];
+              const isDone = Boolean(doneRow && (rowText[c] ? doneRow[c] : doneRow[c + 1]));
               if (!isProtected('task:' + key)) {
                 if (!monthWarTasks[key]) monthWarTasks[key] = [];
-                monthWarTasks[key].push({ text: taskText, done: false });
+                monthWarTasks[key].push({ text: taskText, done: isDone });
               }
               importedTasks++;
             }

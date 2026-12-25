@@ -137,25 +137,21 @@ app.get('/api/sheet/read', async (req, res) => {
   const tabNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
   try {
-    const [dashMeta, monthVals] = await Promise.all([
-      sheets.spreadsheets.get({
-        spreadsheetId: sheetId,
-        ranges: ['Dashboard!A1:AA31'],
-        includeGridData: true,
-        fields: 'properties.title,sheets(properties.title,data.rowData.values(formattedValue,effectiveFormat.backgroundColor))',
-      }),
-      sheets.spreadsheets.values.batchGet({
-        spreadsheetId: sheetId,
-        ranges: tabNames.map(t => `${t}!A1:N50`),
-      }),
-    ]);
+    const allRanges = ['Dashboard!A1:AA31', ...tabNames.map(t => `${t}!A1:N50`)];
+    const meta = await sheets.spreadsheets.get({
+      spreadsheetId: sheetId,
+      ranges: allRanges,
+      includeGridData: true,
+      fields: 'properties.title,sheets(properties.title,data.rowData.values(formattedValue,effectiveFormat(backgroundColor,textFormat.strikethrough)))',
+    });
 
-    const dashSheet = (dashMeta.data.sheets || []).find(s => /^(dashboard|yearly)$/i.test(s.properties.title)) || (dashMeta.data.sheets || [])[0];
+    const allSheets = meta.data.sheets || [];
+    const dashSheet = allSheets.find(s => /^(dashboard|yearly)$/i.test(s.properties.title)) || allSheets[0];
     const rowData = (dashSheet && dashSheet.data && dashSheet.data[0] && dashSheet.data[0].rowData) || [];
     const cellAt = (r0, c0) => (rowData[r0] && rowData[r0].values && rowData[r0].values[c0]) || null;
 
     const a1Cell = cellAt(0, 0);
-    const sheetTitle = (a1Cell && a1Cell.formattedValue ? a1Cell.formattedValue.trim() : '') || (dashMeta.data.properties && dashMeta.data.properties.title) || 'War Map 2027';
+    const sheetTitle = (a1Cell && a1Cell.formattedValue ? a1Cell.formattedValue.trim() : '') || (meta.data.properties && meta.data.properties.title) || 'War Map 2027';
 
     const keys = [];
     for (let r = 4; r <= 14; r++) {
@@ -187,8 +183,22 @@ app.get('/api/sheet/read', async (req, res) => {
       }
     });
 
-    const months = (monthVals.data.valueRanges || []).map(vr => vr.values || []);
-    res.json({ ok: true, sheetTitle, keys, coloredDays, months });
+    const months = [];
+    const monthsDone = [];
+    for (const tName of tabNames) {
+      const mSheet = allSheets.find(s => s.properties.title.toUpperCase() === tName);
+      const mRowsData = (mSheet && mSheet.data && mSheet.data[0] && mSheet.data[0].rowData) || [];
+      const valGrid = [];
+      const doneGrid = [];
+      for (let r = 0; r < mRowsData.length; r++) {
+        const vals = (mRowsData[r] && mRowsData[r].values) || [];
+        valGrid.push(vals.map(v => (v && v.formattedValue) || ''));
+        doneGrid.push(vals.map(v => Boolean(v && v.effectiveFormat && v.effectiveFormat.textFormat && v.effectiveFormat.textFormat.strikethrough)));
+      }
+      months.push(valGrid);
+      monthsDone.push(doneGrid);
+    }
+    res.json({ ok: true, sheetTitle, keys, coloredDays, months, monthsDone });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
