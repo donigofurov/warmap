@@ -5,14 +5,38 @@ const cookieParser = require('cookie-parser');
 const { google } = require('googleapis');
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const COOKIE_KEY = crypto.createHash('sha256').update(SESSION_SECRET).digest();
 
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser(SESSION_SECRET));
 
-// In-memory token store keyed by signed session cookie (swap to Redis/DB for multi-replica)
-const sessions = new Map();
+// Stateless AES-256-GCM encrypted cookie session so logins survive Railway redeploys
+function sealSession(obj) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', COOKIE_KEY, iv);
+  const enc = Buffer.concat([cipher.update(JSON.stringify(obj), 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return Buffer.concat([iv, tag, enc]).toString('base64url');
+}
+
+function unsealSession(token) {
+  if (!token || typeof token !== 'string') return null;
+  try {
+    const buf = Buffer.from(token, 'base64url');
+    const iv = buf.subarray(0, 12);
+    const tag = buf.subarray(12, 28);
+    const enc = buf.subarray(28);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', COOKIE_KEY, iv);
+    decipher.setAuthTag(tag);
+    const json = Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8');
+    return JSON.parse(json);
+  } catch (_) {
+    return null;
+  }
+}
 
 function getOAuthClient(req) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -25,8 +49,8 @@ function getOAuthClient(req) {
 }
 
 function getSessionTokens(req) {
-  const sid = req.signedCookies && req.signedCookies.warmap_sid;
-  return sid ? sessions.get(sid) || null : null;
+  const raw = req.cookies && req.cookies.warmap_sess;
+  return unsealSession(raw);
 }
 
 app.get('/api/health', (req, res) => {
@@ -66,11 +90,9 @@ app.get('/api/auth/google/callback', async (req, res) => {
       const info = await oauth2Api.userinfo.get();
       email = info.data.email || '';
     } catch (_) {}
-    const sid = crypto.randomBytes(24).toString('hex');
-    sessions.set(sid, { tokens, email });
-    res.cookie('warmap_sid', sid, {
+    const sealed = sealSession({ tokens, email });
+    res.cookie('warmap_sess', sealed, {
       httpOnly: true,
-      signed: true,
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       maxAge: 30 * 24 * 60 * 60 * 1000,
@@ -87,8 +109,7 @@ app.get('/api/auth/me', (req, res) => {
 });
 
 app.post('/api/auth/logout', (req, res) => {
-  const sid = req.signedCookies && req.signedCookies.warmap_sid;
-  if (sid) sessions.delete(sid);
+  res.clearCookie('warmap_sess');
   res.clearCookie('warmap_sid');
   res.json({ ok: true });
 });
