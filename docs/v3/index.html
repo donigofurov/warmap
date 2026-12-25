@@ -1264,7 +1264,13 @@
     const mFull  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     const mShort = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
     const mDays  = [31,28,31,30,31,30,31,31,30,31,30,31];
-    const mMonOffset = [3, 6, 6, 2, 4, 0, 2, 5, 1, 3, 6, 1];
+    let activeYear = 2026;
+    function getMonOffsets(y) {
+      return y === 2027
+        ? [4, 0, 0, 3, 5, 1, 3, 6, 2, 4, 0, 2]
+        : [3, 6, 6, 2, 4, 0, 2, 5, 1, 3, 6, 1];
+    }
+    let mMonOffset = getMonOffsets(activeYear);
     const dows = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 
     const SWATCH_PALETTE = ['#8B5CF6','#F97316','#14B8A6','#EC4899','#84CC16','#3B82F6','#EF4444','#FACC15','#22C55E','#06B6D4'];
@@ -1784,6 +1790,28 @@
       Object.keys(monthWarTasks).forEach(k => delete monthWarTasks[k]);
       Object.keys(monthObjectives).forEach(k => delete monthObjectives[k]);
       Object.keys(dailyPapers).forEach(k => delete dailyPapers[k]);
+      if (typeof recentlyColoredDoys !== 'undefined') recentlyColoredDoys.clear();
+      if (typeof selectedDashDoys !== 'undefined') selectedDashDoys.clear();
+      spotlightKey = null;
+
+      // Update year & calendar offsets from Dashboard title (e.g. "2027 Dashboard")
+      const yearMatch = sheetTitle.match(/\b(202[5-9])\b/);
+      activeYear = yearMatch ? parseInt(yearMatch[1], 10) : 2027;
+      mMonOffset = getMonOffsets(activeYear);
+
+      // Parse Dashboard Key labels (col 26 / AA, rows 5..14); if all blank, clear old demo keys!
+      const sheetKeys = [];
+      for (let r = 4; r < Math.min(dashRows.length, 15); r++) {
+        const lbl = (dashRows[r] && dashRows[r][26] ? dashRows[r][26].trim() : '');
+        if (lbl) sheetKeys.push(lbl);
+      }
+      keyList.length = 0;
+      Object.keys(keyMeta).forEach(k => delete keyMeta[k]);
+      sheetKeys.forEach((lbl, idx) => {
+        const kid = 'sheet_key_' + idx;
+        keyList.push(kid);
+        keyMeta[kid] = { name: lbl, hex: SWATCH_PALETTE[idx % SWATCH_PALETTE.length] };
+      });
 
       let importedTasks = 0;
       let importedObjs = 0;
@@ -3522,7 +3550,7 @@
         }
         return `<div class="bento-card h-full flex flex-col justify-between rounded-[20px] px-2.5 py-1.5 gap-1">
           <div class="flex items-center justify-between text-xs shrink-0">
-            <button onpointerdown="event.stopPropagation()" onclick="activeM=${m}; activeD=(${m}===REAL_TODAY_M?REAL_TODAY_D:1); goScr('month');" class="roman-serif font-extrabold text-xs tracking-tight text-left hover:underline">${mFull[m]} ${2026}</button>
+            <button onpointerdown="event.stopPropagation()" onclick="activeM=${m}; activeD=(${m}===REAL_TODAY_M?REAL_TODAY_D:1); goScr('month');" class="roman-serif font-extrabold text-xs tracking-tight text-left hover:underline">${mFull[m]} ${activeYear}</button>
           </div>
           <div class="flex-1 min-h-0 grid grid-cols-7 auto-rows-fr gap-1">${cells}</div>
         </div>`;
@@ -3854,7 +3882,7 @@
       try {
         localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
           prioMap, monthWarTasks, monthObjectives, dailyPapers, keyList, keyMeta, themeMode,
-          gsConnectedSheetId, gsConnectedTitle, gsSyncLabel
+          gsConnectedSheetId, gsConnectedTitle, gsSyncLabel, activeYear
         }));
       } catch (_) {}
     }
@@ -3867,8 +3895,9 @@
         if (s.monthWarTasks) { Object.keys(monthWarTasks).forEach(k => delete monthWarTasks[k]); Object.assign(monthWarTasks, s.monthWarTasks); }
         if (s.monthObjectives) { Object.keys(monthObjectives).forEach(k => delete monthObjectives[k]); Object.assign(monthObjectives, s.monthObjectives); }
         if (s.dailyPapers) { Object.keys(dailyPapers).forEach(k => delete dailyPapers[k]); Object.assign(dailyPapers, s.dailyPapers); }
-        if (Array.isArray(s.keyList) && s.keyList.length) { keyList.length = 0; keyList.push(...s.keyList); }
-        if (s.keyMeta) Object.assign(keyMeta, s.keyMeta);
+        if (s.keyList) { keyList.length = 0; keyList.push(...s.keyList); }
+        if (s.keyMeta) { Object.keys(keyMeta).forEach(k => delete keyMeta[k]); Object.assign(keyMeta, s.keyMeta); }
+        if (s.activeYear) { activeYear = s.activeYear; mMonOffset = getMonOffsets(activeYear); }
         if (s.themeMode) themeMode = s.themeMode;
         if ('gsConnectedSheetId' in s) gsConnectedSheetId = s.gsConnectedSheetId;
         if ('gsConnectedTitle' in s) gsConnectedTitle = s.gsConnectedTitle;
