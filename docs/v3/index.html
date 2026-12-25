@@ -4216,7 +4216,8 @@
       try {
         localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
           prioMap, monthWarTasks, monthObjectives, dailyPapers, keyList, keyMeta, themeMode,
-          gsConnectedSheetId, gsConnectedTitle, gsWebhookUrl, gsSyncLabel, activeYear, localEditGuard
+          gsConnectedSheetId, gsConnectedTitle, gsWebhookUrl, gsSyncLabel, activeYear, localEditGuard,
+          screen, curQ, activeM, activeD
         }));
       } catch (_) {}
     }
@@ -4231,7 +4232,11 @@
         if (s.dailyPapers) { Object.keys(dailyPapers).forEach(k => delete dailyPapers[k]); Object.assign(dailyPapers, s.dailyPapers); }
         if (s.keyList) { keyList.length = 0; keyList.push(...s.keyList); }
         if (s.keyMeta) { Object.keys(keyMeta).forEach(k => delete keyMeta[k]); Object.assign(keyMeta, s.keyMeta); }
-        if (s.activeYear) { activeYear = s.activeYear; mDays = getMonthDays(activeYear); mMonOffset = getMonOffsets(activeYear); syncTodayAnchorToYear(true); }
+        if (s.activeYear) { activeYear = s.activeYear; mDays = getMonthDays(activeYear); mMonOffset = getMonOffsets(activeYear); syncTodayAnchorToYear(false); }
+        if (typeof s.curQ === 'number') curQ = s.curQ;
+        if (typeof s.activeM === 'number') activeM = s.activeM;
+        if (typeof s.activeD === 'number') activeD = s.activeD;
+        if (s.screen && (s.screen === 'dash' || s.screen === 'month' || s.screen === 'daily')) screen = s.screen;
         if (s.themeMode) themeMode = s.themeMode;
         if ('gsConnectedSheetId' in s) gsConnectedSheetId = s.gsConnectedSheetId;
         if ('gsConnectedTitle' in s) gsConnectedTitle = s.gsConnectedTitle;
@@ -4241,12 +4246,16 @@
       } catch (_) {}
     }
 
+    const hadSavedState = Boolean(localStorage.getItem(STORAGE_KEY_V3));
     loadWarmapState();
     applyThemeMode(true);
-    render();
+    if (screen !== 'dash') {
+      goScr(screen);
+    } else {
+      render();
+    }
     if (gsConnectedSheetId) {
-      const hasLocalEdits = Object.keys(localEditGuard).length > 0;
-      syncGoogleSheetById(gsConnectedSheetId, null, hasLocalEdits).then(() => render()).catch(() => {});
+      syncGoogleSheetById(gsConnectedSheetId, null, hadSavedState).then(() => render()).catch(() => {});
     }
     maybeShowNewUserOnboarding();
   </script>
