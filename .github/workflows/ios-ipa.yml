@@ -9,6 +9,9 @@ on:
       - 'iosApp/**'
       - '.github/workflows/ios-ipa.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build-ios-ipa:
     runs-on: macos-latest
@@ -51,3 +54,11 @@ jobs:
         with:
           name: WarMap-unsigned-ipa
           path: WarMap-unsigned.ipa
+
+      - name: Publish to GitHub Releases (No GitHub Login Needed)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3-latest
+          name: "War Map v3 (iOS Unsigned IPA)"
+          body: "Download `WarMap-unsigned.ipa` and install on iPhone with Sideloadly or AltStore using a free Apple ID."
+          files: WarMap-unsigned.ipa
