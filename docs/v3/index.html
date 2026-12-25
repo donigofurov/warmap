@@ -2052,7 +2052,7 @@
         keyMeta.none = savedNone;
         sheetKeysFromHtml.forEach(sk => {
           keyList.push(sk.kid);
-          keyMeta[sk.kid] = { name: sk.name, hex: sk.hex, barBg: sk.hex + '26' };
+          keyMeta[sk.kid] = buildKeyStyle(sk.name, sk.hex);
         });
       }
 
@@ -2068,7 +2068,7 @@
         const kid = 'sheet_color_' + idx;
         const niceName = swatchLabelByHex[norm] || (norm === '#ff006e' ? 'Holiday' : `Highlight ${idx + 1}`);
         keyList.push(kid);
-        keyMeta[kid] = { name: niceName, hex: norm, barBg: norm + '26' };
+        keyMeta[kid] = buildKeyStyle(niceName, norm);
         hexToKeyId[norm] = kid;
         return kid;
       }
