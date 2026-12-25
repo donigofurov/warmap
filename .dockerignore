@@ -1,0 +1,9 @@
+node_modules
+.git
+.gradle
+build
+iosApp
+shared
+composeApp
+androidApp
+gradle
