@@ -615,47 +615,59 @@
         <span id="right-edge-pill" class="edge-pill-bar"></span>
       </div>
 
-      <!-- First-Time New User Setup Screen (Connect Existing War Map Google Sheet OR Start Fresh — shown once on 1st install!) -->
+      <!-- First-Time New User Onboarding (Design v3 Bento Style — shown once on 1st open or ?onboarding=1) -->
       <div id="first-install-setup"
            class="hidden absolute inset-0 z-[88] p-6 flex flex-col justify-between text-xs"
            style="background:var(--bg);">
-        <div class="space-y-1.5 pt-2">
-          <div class="font-mono uppercase tracking-widest" style="color:var(--muted);">First-Time Setup</div>
-          <div class="text-2xl font-extrabold tracking-tight">Welcome to warmap<span style="color:#EF4444;">.</span></div>
-          <div style="color:var(--muted);">Enter your name and connect your existing Google Sheets War Map for instant 2-way sync:</div>
+        <div class="space-y-2 pt-2">
+          <div class="flex items-center gap-2.5">
+            <span class="roman-helmet-slot w-10 h-10">
+              <span class="roman-helmet-wrap">
+                <img src="./assets/roman-helmet-v5-256.png"
+                     srcset="./assets/roman-helmet-v5-128.png 1x, ./assets/roman-helmet-v5-256.png 2x, ./assets/roman-helmet-v5-512.png 3x"
+                     alt="War Map" class="roman-helmet-img" />
+              </span>
+            </span>
+            <div>
+              <div class="font-mono uppercase tracking-widest text-[10px]" style="color:var(--muted);">First-Time Setup</div>
+              <div class="roman-serif text-2xl font-extrabold tracking-tight leading-none">Welcome to War Map</div>
+            </div>
+          </div>
+          <div class="pt-1" style="color:var(--muted);">Enter your name and optionally link your existing Google Sheets War Map for 2-way sync:</div>
         </div>
 
         <div class="space-y-3">
-          <div class="s-card rounded-2xl p-3.5 space-y-1.5">
+          <div class="bento-card rounded-[20px] p-3.5 space-y-1.5">
             <label class="font-bold block" style="color:var(--muted);">Your Name</label>
             <input id="setup-name-inp" type="text" value="Aziz Gofurov" maxlength="24"
               oninput="updateProfileName(this.value)"
               class="w-full px-3 py-2 rounded-xl text-sm font-extrabold focus:outline-none"
-              style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" />
+              style="background:var(--bg); border:1px solid var(--bento-bd); color:var(--fg);" />
           </div>
 
-          <div class="s-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="bento-card rounded-[20px] p-3.5 space-y-2.5">
             <div class="font-extrabold text-sm">Have an existing War Map on Google Sheets?</div>
             <button type="button" onclick="finishFirstSetupWithSheet('War Map 2026')"
               class="w-full py-2.5 px-3.5 rounded-xl font-extrabold flex items-center justify-between cta transition active:scale-[0.99]">
               <span class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded flex items-center justify-center font-mono text-xs" style="background:#22C55E; color:#111115;">⊞</span>
+                <span class="w-5 h-5 rounded flex items-center justify-center font-mono text-xs" style="background:#4E8A47; color:#FFFFFF;">⊞</span>
                 <span>Connect Google Sheet (2-Way Sync)</span>
               </span>
               <span>→</span>
             </button>
             <form onsubmit="finishFirstSetupWithUrl(event)" class="flex items-center gap-1.5">
-              <input id="setup-sheet-url" type="text" placeholder="Or paste docs.google.com/spreadsheets/..."
+              <input id="setup-sheet-url" type="text" placeholder="Paste docs.google.com/spreadsheets/d/..."
                 class="flex-1 px-2.5 py-2 rounded-xl font-mono text-xs focus:outline-none"
-                style="background:var(--bg); border:1px solid var(--bd); color:var(--fg);" />
-              <button type="submit" class="px-3 py-2 rounded-xl font-bold" style="background:var(--bg); border:1px solid var(--bd);">Sync</button>
+                style="background:var(--bg); border:1px solid var(--bento-bd); color:var(--fg);" />
+              <button type="submit" class="px-3 py-2 rounded-xl font-bold" style="background:var(--surface); border:1px solid var(--bento-bd);">Sync</button>
             </form>
+            <div id="setup-sync-status" class="hidden font-mono text-[11px]" style="color:#4E8A47;"></div>
           </div>
         </div>
 
         <button type="button" onclick="finishFirstSetupFresh()"
-          class="w-full py-2.5 rounded-xl font-bold s-card text-center transition active:scale-[0.99]">
-          Start Fresh (Auto-create a new War Map Sheet later)
+          class="bento-card w-full py-3 rounded-2xl font-bold text-center transition active:scale-[0.99]">
+          Start Fresh (Use Locally · Connect Sheet Later)
         </button>
       </div>
 
@@ -1737,10 +1749,10 @@
     }
 
     function finishFirstSetupWithSheet(title) {
-      try { localStorage.setItem('warmap_onboarded_v1', '1'); } catch (_) {}
+      try { localStorage.setItem('warmap_onboarded_v3', '1'); } catch (_) {}
       document.getElementById('first-install-setup').classList.add('hidden');
       connectGoogleSheetMock(title || 'War Map 2026');
-      pushChangeToGoogleSheet('Linked War Map 2026 (2-way)');
+      pushChangeToGoogleSheet(`Linked ${title || 'War Map 2026'} (2-way)`);
     }
 
     function finishFirstSetupWithUrl(e) {
@@ -1748,15 +1760,36 @@
       const inp = document.getElementById('setup-sheet-url');
       const v = (inp.value || '').trim();
       if (!v) { inp.focus(); return; }
-      inp.value = '';
-      finishFirstSetupWithSheet('War Map 2026');
+      const m = v.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      const idLabel = m ? `Sheet (${m[1].slice(0, 6)}…)` : 'Linked War Map Sheet';
+      const stEl = document.getElementById('setup-sync-status');
+      if (stEl) {
+        stEl.classList.remove('hidden');
+        stEl.textContent = `✓ Scanning ${idLabel} · Dashboard + 12 Month tabs...`;
+      }
+      setTimeout(() => {
+        inp.value = '';
+        if (stEl) stEl.classList.add('hidden');
+        finishFirstSetupWithSheet(idLabel);
+      }, 650);
     }
 
     function finishFirstSetupFresh() {
-      try { localStorage.setItem('warmap_onboarded_v1', '1'); } catch (_) {}
+      try { localStorage.setItem('warmap_onboarded_v3', '1'); } catch (_) {}
       document.getElementById('first-install-setup').classList.add('hidden');
       gsConnectedTitle = null;
       render();
+    }
+
+    function maybeShowNewUserOnboarding() {
+      const params = new URLSearchParams(location.search);
+      const force = params.get('onboarding') === '1';
+      let done = false;
+      try { done = localStorage.getItem('warmap_onboarded_v3') === '1'; } catch (_) {}
+      if (force || !done) {
+        const el = document.getElementById('first-install-setup');
+        if (el) el.classList.remove('hidden');
+      }
     }
 
     function connectGoogleSheetMock(title) {
@@ -3634,6 +3667,7 @@
     loadWarmapState();
     applyThemeMode(true);
     render();
+    maybeShowNewUserOnboarding();
   </script>
 </body>
 </html>
