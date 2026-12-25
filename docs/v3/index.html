@@ -3202,6 +3202,7 @@
           swipeSelecting = true;
           stack.style.touchAction = 'none';
           try { stack.setPointerCapture(e.pointerId); } catch (_) {}
+          dashSelected.clear();
           dashDragRange = new Set([downDoy]);
           render();
         }, 160);
@@ -3216,6 +3217,7 @@
             clearTimeout(holdTimer);
             swipeSelecting = true;
             stack.style.touchAction = 'none';
+            dashSelected.clear();
             try { stack.setPointerCapture(e.pointerId); } catch (_) {}
           } else {
             // Immediate vertical flick scrolls the quarter months normally
@@ -3241,6 +3243,7 @@
         clearTimeout(holdTimer);
         stack.style.touchAction = '';
         if (swipeSelecting) {
+          dashSelected.clear();
           dashDragRange.forEach(x => dashSelected.add(x));
           dashDragRange.clear();
           swipeSelecting = false;
@@ -3263,9 +3266,14 @@
           }
           lastTapDoy = downDoy;
           lastTapTime = now;
-          // Single quick tap toggles that day in/out of selection
-          if (dashSelected.has(downDoy)) dashSelected.delete(downDoy);
-          else dashSelected.add(downDoy);
+          // Single tap switches selection to that day (tapping the only selected day deselects it);
+          // multi-day selection uses tap-hold & slide.
+          if (dashSelected.size === 1 && dashSelected.has(downDoy)) {
+            dashSelected.clear();
+          } else {
+            dashSelected.clear();
+            dashSelected.add(downDoy);
+          }
           downDoy = null;
           render();
         }
