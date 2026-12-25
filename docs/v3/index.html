@@ -2866,10 +2866,11 @@
       const order = ['dash', 'month', 'daily'];
       let down = false, moved = false, sx = 0, startSlot = 0, curT = 0, btnW = 110;
 
+      dock.style.touchAction = 'none';
       dock.addEventListener('pointerdown', e => {
         down = true;
         moved = false;
-        dock.setPointerCapture(e.pointerId);
+        try { dock.setPointerCapture(e.pointerId); } catch (_) {}
         sx = e.clientX;
         const rect = dock.getBoundingClientRect();
         btnW = (rect.width - 12) / 3;
@@ -2888,7 +2889,7 @@
           if (monthSheetState !== 0) snapMonthSheet(0, true);
         }
         if (moved) {
-          let rawT = startSlot + dx / btnW;
+          let rawT = order.indexOf(screen) + dx / btnW;
           if (rawT < 0) rawT = rawT * 0.16;
           if (rawT > 2) rawT = 2 + (rawT - 2) * 0.16;
           curT = rawT;
@@ -2912,6 +2913,8 @@
 
       dock.addEventListener('pointerup', finish);
       dock.addEventListener('pointercancel', finish);
+      dock.addEventListener('lostpointercapture', finish);
+      window.addEventListener('pointerup', finish);
     })();
 
     let spotlightKey = null;
@@ -3324,11 +3327,13 @@
       function attach(zoneId, pillId) {
         const zone = document.getElementById(zoneId);
         const pill = document.getElementById(pillId);
+        if (!zone || !pill) return;
+        zone.style.touchAction = 'none';
         let drag = false, sx = 0, lx = 0, vx = 0;
 
         zone.addEventListener('pointerdown', e => {
           drag = true;
-          zone.setPointerCapture(e.pointerId);
+          try { zone.setPointerCapture(e.pointerId); } catch (_) {}
           sx = e.clientX;
           lx = e.clientX;
           vx = 0;
@@ -3372,7 +3377,7 @@
           drag = false;
           pill.style.opacity = '';
           pill.style.transform = '';
-          const dx = e.clientX - sx;
+          const dx = (e && typeof e.clientX === 'number' && e.clientX !== 0) ? (e.clientX - sx) : (lx - sx);
           const curIdx = order.indexOf(screen);
 
           if (zoneId === 'left-screen-edge' && curIdx === 0 && dx > 0) {
@@ -3392,6 +3397,8 @@
 
         zone.addEventListener('pointerup', finish);
         zone.addEventListener('pointercancel', finish);
+        zone.addEventListener('lostpointercapture', finish);
+        window.addEventListener('pointerup', finish);
       }
 
       attach('left-screen-edge', 'left-edge-pill');
