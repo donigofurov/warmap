@@ -1762,9 +1762,10 @@
     }
 
     async function fetchSheetTabCsv(sheetId, tabNames) {
+      const bust = Date.now();
       for (const name of tabNames) {
-        const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`;
-        const res = await fetch(url);
+        const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}&_t=${bust}`;
+        const res = await fetch(url, { cache: 'no-store' });
         const text = await res.text();
         if (!res.ok || text.trim().startsWith('<')) {
           throw new Error('Sheet is private or unreachable. Set Share → Anyone with the link (Viewer).');
@@ -1775,7 +1776,7 @@
       return [];
     }
 
-    async function syncGoogleSheetById(sheetId, statusEl) {
+    async function syncGoogleSheetById(sheetId, statusEl, keepView = false) {
       const showStatus = (msg, isErr) => {
         if (!statusEl) return;
         statusEl.classList.remove('hidden');
@@ -1810,7 +1811,7 @@
       activeYear = yearMatch ? parseInt(yearMatch[1], 10) : _liveNow.getFullYear();
       mDays = getMonthDays(activeYear);
       mMonOffset = getMonOffsets(activeYear);
-      syncTodayAnchorToYear(true);
+      syncTodayAnchorToYear(!keepView);
 
       // Parse Dashboard Key labels (col 26 / AA, rows 5..14); if all blank, clear old demo keys!
       const sheetKeys = [];
@@ -2041,12 +2042,34 @@
       }
     }
 
+    let lastAutoSyncAt = 0;
+    let autoSyncInFlight = false;
+    async function maybeAutoSyncOnResume() {
+      if (!gsConnectedSheetId || autoSyncInFlight) return;
+      const now = Date.now();
+      if (now - lastAutoSyncAt < 5000) return;
+      autoSyncInFlight = true;
+      lastAutoSyncAt = now;
+      try {
+        await syncGoogleSheetById(gsConnectedSheetId, null, true);
+        render();
+      } catch (_) {
+        // Silent on background resume; manual Sync Now surfaces errors
+      } finally {
+        autoSyncInFlight = false;
+      }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') maybeAutoSyncOnResume();
+    });
+    window.addEventListener('focus', maybeAutoSyncOnResume);
+
     async function triggerManualSheetSync() {
       if (gsConnectedSheetId) {
         gsSyncLabel = '⏳ Refreshing from Google Sheet...';
         render();
         try {
-          await syncGoogleSheetById(gsConnectedSheetId, null);
+          await syncGoogleSheetById(gsConnectedSheetId, null, true);
           render();
           return;
         } catch (err) {
