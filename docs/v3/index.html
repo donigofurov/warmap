@@ -3265,6 +3265,7 @@
           action: 'colorDays', days: daysPayload, hex: hexVal
         });
       }
+      saveWarmapState();
       cancelDaySelection();
     }
 
@@ -3874,9 +3875,8 @@
           const shadeStyle = pk === 'none'
             ? ''
             : 'border: 1px solid rgba(0,0,0,0.22); background-image: radial-gradient(circle at 28% 18%, rgba(255,255,255,0.34), transparent 62%), linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(0,0,0,0.16) 100%); box-shadow: 0 2px 6px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.42);';
-          const isCommitted = recentlyColoredDoys.has(doy);
           cells += `<div data-doy="${doy}" style="${st}; ${shadeStyle}"
-            class="h-full min-h-[18px] rounded-[8px] flex items-center justify-center text-[11px] font-mono font-extrabold leading-none cursor-pointer transition-all duration-200 ${cls} ${isSel ? 'day-multi-sel' : ''} ${isDim ? 'spotlight-dim' : ''} ${isHit ? 'spotlight-hit' : ''} ${isCommitted ? 'day-color-commit' : ''}">
+            class="h-full min-h-[18px] rounded-[8px] flex items-center justify-center text-[11px] font-mono font-extrabold leading-none cursor-pointer transition-transform duration-75 active:scale-95 ${cls} ${isSel ? 'day-multi-sel' : ''} ${isDim ? 'spotlight-dim' : ''} ${isHit ? 'spotlight-hit' : ''}">
             ${d}
           </div>`;
         }
