@@ -1746,7 +1746,7 @@
     let settingsEditId = null;
     let settingsDraftHex = '#8B5CF6';
     let gsConnectedTitle = 'War Map 2027';
-    let gsConnectedSheetId = null;
+    let gsConnectedSheetId = '1bgS-lLmbpe9rVQZx3sL0jBaY3VcRAXehc0KRwtfEYKo';
     let gsWebhookUrl = '';
     let gsSyncLabel = 'App ⇄ Google Sheet 2-way live';
     let gsRecentPushes = [
@@ -4124,7 +4124,7 @@
       saveWarmapState();
     }
 
-    const STORAGE_KEY_V3 = 'warmap_state_v3';
+    const STORAGE_KEY_V3 = 'warmap_state_v3_2027';
     function saveWarmapState() {
       try {
         localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
@@ -4156,6 +4156,9 @@
     loadWarmapState();
     applyThemeMode(true);
     render();
+    if (gsConnectedSheetId) {
+      syncGoogleSheetById(gsConnectedSheetId, null, false).then(() => render()).catch(() => {});
+    }
     maybeShowNewUserOnboarding();
   </script>
 </body>
