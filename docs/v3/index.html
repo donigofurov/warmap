@@ -705,7 +705,7 @@
               </span>
               <span class="roman-serif text-base font-extrabold tracking-tight">War Map</span>
             </div>
-            <span class="bento-card font-mono px-2.5 py-0.5 rounded-full text-[11px] font-bold" style="color:var(--muted);">2026 · Q4</span>
+            <span id="drawer-year-q" class="bento-card font-mono px-2.5 py-0.5 rounded-full text-[11px] font-bold" style="color:var(--muted);">2027 · Q1</span>
           </div>
 
           <!-- Signature War Map Identity Card (Bento Dimensional Surface) -->
@@ -1273,7 +1273,7 @@
     const mFull  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     const mShort = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
     const mDays  = [31,28,31,30,31,30,31,31,30,31,30,31];
-    let activeYear = 2026;
+    let activeYear = 2027;
     function getMonOffsets(y) {
       return y === 2027
         ? [4, 0, 0, 3, 5, 1, 3, 6, 2, 4, 0, 2]
@@ -1608,7 +1608,7 @@
         out.push({
           kind: 'month', m, d: 1,
           xTick: mShort[m][0],
-          label: `${mShort[m]} 2026`,
+          label: `${mShort[m]} ${activeYear}`,
           focus: af, output: ao, mean: +((af + ao) / 2).toFixed(1)
         });
       }
@@ -1632,7 +1632,7 @@
       const hdrMap = {
         weekly:  'Daily Breakdown (Last 7 Days)',
         monthly: '30-Day Breakdown (Nov 15 – Dec 14)',
-        yearly:  'Monthly Averages (Jan – Dec 2026)'
+        yearly:  `Monthly Averages (Jan – Dec ${activeYear})`
       };
       const hEl = document.getElementById('stats-history-hdr');
       if (hEl) hEl.textContent = hdrMap[statsHorizon];
@@ -1807,6 +1807,7 @@
       const yearMatch = sheetTitle.match(/\b(202[5-9])\b/);
       activeYear = yearMatch ? parseInt(yearMatch[1], 10) : 2027;
       mMonOffset = getMonOffsets(activeYear);
+      syncTodayAnchorToYear(true);
 
       // Parse Dashboard Key labels (col 26 / AA, rows 5..14); if all blank, clear old demo keys!
       const sheetKeys = [];
@@ -2187,13 +2188,29 @@
       window.addEventListener('pointercancel', finish);
     })();
     const _liveNow = new Date();
-    const REAL_TODAY_M = _liveNow.getMonth(); // Live real calendar month (Dec = 11)
-    const REAL_TODAY_D = _liveNow.getDate();  // Live real calendar day (Today = 15!)
-    let curQ = Math.floor(REAL_TODAY_M / 3);
+    let REAL_TODAY_M = 0;
+    let REAL_TODAY_D = 1;
+    let curQ = 0;
     let brush = 'delivery';
     let painting = false;
-    let activeM = REAL_TODAY_M;
-    let activeD = REAL_TODAY_D;
+    let activeM = 0;
+    let activeD = 1;
+
+    function syncTodayAnchorToYear(resetView) {
+      if (_liveNow.getFullYear() === activeYear) {
+        REAL_TODAY_M = _liveNow.getMonth();
+        REAL_TODAY_D = _liveNow.getDate();
+      } else {
+        REAL_TODAY_M = 0;
+        REAL_TODAY_D = 1;
+      }
+      if (resetView) {
+        curQ = Math.floor(REAL_TODAY_M / 3);
+        activeM = REAL_TODAY_M;
+        activeD = REAL_TODAY_D;
+      }
+    }
+    syncTodayAnchorToYear(true);
 
     function jumpToRealToday() {
       activeM = REAL_TODAY_M;
@@ -3495,12 +3512,14 @@
       let cnt = 0;
       for (let d = 1; d <= mDays[m]; d++) if (prioMap[`${m}-${d}`]) cnt++;
       return `
-        <span class="roman-serif text-base font-extrabold tracking-tight leading-none">${mFull[m]} 2026</span>
+        <span class="roman-serif text-base font-extrabold tracking-tight leading-none">${mFull[m]} ${activeYear}</span>
         <span class="text-[11px] font-mono font-bold" style="color:var(--muted);">${cnt} mapped</span>
       `;
     }
 
     function render() {
+      const drawerYQ = document.getElementById('drawer-year-q');
+      if (drawerYQ) drawerYQ.textContent = `${activeYear} · Q${curQ + 1}`;
       const topBackBtn = document.getElementById('top-back-month-btn');
       const topGreetBtn = document.getElementById('top-greet-btn');
       if (topBackBtn && topGreetBtn) {
@@ -3906,7 +3925,7 @@
         if (s.dailyPapers) { Object.keys(dailyPapers).forEach(k => delete dailyPapers[k]); Object.assign(dailyPapers, s.dailyPapers); }
         if (s.keyList) { keyList.length = 0; keyList.push(...s.keyList); }
         if (s.keyMeta) { Object.keys(keyMeta).forEach(k => delete keyMeta[k]); Object.assign(keyMeta, s.keyMeta); }
-        if (s.activeYear) { activeYear = s.activeYear; mMonOffset = getMonOffsets(activeYear); }
+        if (s.activeYear) { activeYear = s.activeYear; mMonOffset = getMonOffsets(activeYear); syncTodayAnchorToYear(true); }
         if (s.themeMode) themeMode = s.themeMode;
         if ('gsConnectedSheetId' in s) gsConnectedSheetId = s.gsConnectedSheetId;
         if ('gsConnectedTitle' in s) gsConnectedTitle = s.gsConnectedTitle;
