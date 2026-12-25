@@ -21,7 +21,6 @@ import com.warmap.shared.ui.theme.AppearanceMode
 import com.warmap.shared.util.currentTime
 import com.warmap.shared.util.dayOfYearCompat
 import com.warmap.shared.util.daysInMonthCompat
-import com.warmap.shared.util.minusDaysCompat
 import com.warmap.shared.util.monthShortUpper
 import com.warmap.shared.util.plusDaysCompat
 import com.warmap.shared.util.todayDate
@@ -258,39 +257,39 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
             val activeDayForCol = mutableMapOf<Int, Int>()
             var inObjectives = false
 
+            fun collectTasks(cols: List<Int>, rowText: List<String>, doneRow: List<Boolean>) {
+                cols.forEach { c ->
+                    val dNum = activeDayForCol[c] ?: return@forEach
+                    val t0 = rowText.getOrNull(c).orEmpty()
+                    val t1 = rowText.getOrNull(c + 1).orEmpty()
+                    val taskText = t0.ifEmpty { t1 }
+                    if (taskText.isNotEmpty() && dNum <= daysInMonthCompat(parsedYear, mNum)) {
+                        val isDone = if (t0.isNotEmpty()) doneRow.getOrNull(c) == true else doneRow.getOrNull(c + 1) == true
+                        val dt = LocalDate(parsedYear, mNum, dNum)
+                        monthTasks[dt] = monthTasks[dt].orEmpty() + MonthTaskItem(taskText, isDone)
+                        taskCount++
+                    }
+                }
+            }
+
             rows.forEachIndexed { rIdx, row ->
                 val rowText = row.map { it.trim() }
                 val doneRow = doneRows.getOrNull(rIdx).orEmpty()
-                val objCol = rowText.indexOfFirst { it.startsWith("Main Objectives", ignoreCase = true) }
-                if (objCol != -1) {
+                if (rowText.any { it.startsWith("Main Objectives", ignoreCase = true) }) {
                     inObjectives = true
                     listOf(0, 2).forEach { c ->
                         val n = rowText.getOrNull(c)?.toIntOrNull()
-                        if (n != null && n in 1..31 && rowText[c] == n.toString()) {
-                            activeDayForCol[c] = n
-                        }
+                        if (n != null && n in 1..31 && rowText[c] == n.toString()) activeDayForCol[c] = n
                     }
                     return@forEachIndexed
                 }
 
                 if (inObjectives) {
-                    listOf(0, 2).forEach { c ->
-                        val dNum = activeDayForCol[c] ?: return@forEach
-                        val t0 = rowText.getOrNull(c).orEmpty()
-                        val t1 = rowText.getOrNull(c + 1).orEmpty()
-                        val taskText = t0.ifEmpty { t1 }
-                        if (taskText.isNotEmpty() && dNum <= daysInMonthCompat(parsedYear, mNum)) {
-                            val isDone = if (t0.isNotEmpty()) doneRow.getOrNull(c) == true else doneRow.getOrNull(c + 1) == true
-                            val dt = LocalDate(parsedYear, mNum, dNum)
-                            monthTasks[dt] = monthTasks[dt].orEmpty() + MonthTaskItem(taskText, isDone)
-                            taskCount++
-                        }
-                    }
+                    collectTasks(listOf(0, 2), rowText, doneRow)
                     for (c in 4..7) {
                         val valText = rowText.getOrNull(c).orEmpty()
                         if (valText.isNotEmpty()) {
-                            val isDone = doneRow.getOrNull(c) == true
-                            objList.add(MonthObjectiveItem(valText, priorityKeys.firstOrNull()?.id ?: "delivery", isDone))
+                            objList.add(MonthObjectiveItem(valText, priorityKeys.firstOrNull()?.id ?: "delivery", doneRow.getOrNull(c) == true))
                             objCount++
                         }
                     }
@@ -320,32 +319,22 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
                     return@forEachIndexed
                 }
 
-                dayCols.forEach { c ->
-                    val dNum = activeDayForCol[c] ?: return@forEach
-                    val t0 = rowText.getOrNull(c).orEmpty()
-                    val t1 = rowText.getOrNull(c + 1).orEmpty()
-                    val taskText = t0.ifEmpty { t1 }
-                    if (taskText.isNotEmpty() && dNum <= daysInMonthCompat(parsedYear, mNum)) {
-                        val isDone = if (t0.isNotEmpty()) doneRow.getOrNull(c) == true else doneRow.getOrNull(c + 1) == true
-                        val dt = LocalDate(parsedYear, mNum, dNum)
-                        monthTasks[dt] = monthTasks[dt].orEmpty() + MonthTaskItem(taskText, isDone)
-                        taskCount++
-                    }
-                }
+                collectTasks(dayCols, rowText, doneRow)
             }
             monthObjectives[mNum] = objList
         }
 
+        lastSyncStatus = "Synced $taskCount tasks · $objCount objectives at ${nowHm()}"
+    }
+
+    private fun nowHm(): String {
         val now = currentTime()
-        val ts = "${now.hour.toString().padStart(2, '0')}:${now.minute.toString().padStart(2, '0')}"
-        lastSyncStatus = "Synced $taskCount tasks · $objCount objectives at $ts"
+        return "${now.hour.toString().padStart(2, '0')}:${now.minute.toString().padStart(2, '0')}"
     }
 
     private fun pushWrite(summary: String, requestBuilder: (String) -> SheetWriteRequest) {
         val sid = connectedSheetId ?: return
-        val now = currentTime()
-        val ts = "${now.hour.toString().padStart(2, '0')}:${now.minute.toString().padStart(2, '0')}"
-        recentSheetPushes.add(0, "✓ $ts · $summary")
+        recentSheetPushes.add(0, "✓ ${nowHm()} · $summary")
         if (recentSheetPushes.size > 4) recentSheetPushes.removeAt(recentSheetPushes.lastIndex)
         val tok = authToken
         if (tok.isBlank()) return
@@ -386,8 +375,7 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
 
     fun recordSheetPush(summary: String) {
         if (connectedSheetTitle == null) return
-        val now = currentTime()
-        val ts = "${now.hour.toString().padStart(2, '0')}:${now.minute.toString().padStart(2, '0')}"
+        val ts = nowHm()
         lastSyncStatus = "Last synced at $ts"
         recentSheetPushes.add(0, "✓ $ts · $summary")
         if (recentSheetPushes.size > 4) recentSheetPushes.removeAt(recentSheetPushes.lastIndex)
@@ -603,60 +591,6 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
             out.add(DailySlotItem(time = "$hh:30"))
         }
         return out
-    }
-
-    private fun seedInitialData() {
-        val curM = today.monthNumber
-        val daysInCur = daysInMonthCompat(today.year, curM)
-        for (d in 1..daysInCur) {
-            dayPriorities[LocalDate(today.year, curM, d)] = when {
-                d <= 6 -> "delivery"
-                d <= 11 -> "sourcing"
-                d <= 13 -> "training"
-                d <= today.dayOfMonth + 1 -> "booking"
-                d <= today.dayOfMonth + 5 -> "sales"
-                d <= 27 -> "delivery"
-                else -> "aos"
-            }
-        }
-
-        monthTasks[today.minusDaysCompat(1)] = listOf(
-            MonthTaskItem("AOS 1.5", done = true),
-            MonthTaskItem("Send 40 personalized Looms", done = true),
-            MonthTaskItem("Book 3 discovery calls", done = true)
-        )
-        monthTasks[today] = listOf(
-            MonthTaskItem("AOS 1.5", done = true),
-            MonthTaskItem("40 outbound DMs + Looms", done = true),
-            MonthTaskItem("Follow up Loom viewers", done = false),
-            MonthTaskItem("Confirm sales calendar", done = false)
-        )
-        monthTasks[today.plusDaysCompat(1)] = listOf(
-            MonthTaskItem("AOS 1.5", done = false),
-            MonthTaskItem("Prep discovery dossiers", done = false)
-        )
-
-        monthObjectives[curM] = listOf(
-            MonthObjectiveItem("Close 3 new retainers before month-end", "sales", false),
-            MonthObjectiveItem("Book 15+ qualified calls during sprint", "booking", false),
-            MonthObjectiveItem("Keep daily Mean Focus/Output ≥ 85%", "delivery", false)
-        )
-
-        seedPaper(today, 87, 85, mapOf(
-            "06:30" to ("AOS 1.5 morning review" to true),
-            "08:00" to ("40 outbound DMs + Looms" to true),
-            "15:30" to ("Follow up Loom viewers" to false),
-            "16:30" to ("Confirm sales calendar" to false)
-        ), nowTime = "15:30")
-    }
-
-    private fun seedPaper(date: LocalDate, focus: Int, output: Int, entries: Map<String, Pair<String, Boolean>>, nowTime: String? = null) {
-        val slots = defaultEmptySlots().map { slot ->
-            val hit = entries[slot.time]
-            if (hit != null) slot.copy(text = hit.first, done = hit.second, isNow = slot.time == nowTime)
-            else slot.copy(isNow = slot.time == nowTime)
-        }
-        dailyPapers[date] = DailyPaperData(slots = slots, focusPercent = focus, outputPercent = output)
     }
 }
 
