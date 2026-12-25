@@ -1866,18 +1866,6 @@
       } else if (!keyMeta.none) {
         keyMeta.none = savedNone;
       }
-      // Read Dashboard Key labels (col 26 / AA, rows 5..14)
-      for (let r = 4; r < Math.min(dashRows.length, 15); r++) {
-        const lbl = (dashRows[r] && dashRows[r][26] ? dashRows[r][26].trim() : '');
-        if (!lbl) continue;
-        const existingId = keyList.find(k => keyMeta[k] && keyMeta[k].name === lbl);
-        if (!existingId) {
-          const kid = 'sheet_key_' + (r - 4);
-          const hex = SWATCH_PALETTE[(r - 4) % SWATCH_PALETTE.length];
-          keyList.push(kid);
-          keyMeta[kid] = { name: lbl, hex, barBg: hex + '26' };
-        }
-      }
 
       let importedTasks = 0;
       let importedObjs = 0;
@@ -2040,12 +2028,27 @@
       });
 
       const swatchLabelByHex = {};
+      const sheetKeysFromHtml = [];
       for (let r = 4; r <= 14 && r < grid.length; r++) {
         const sw = grid[r] && grid[r][25];
         const lb = grid[r] && grid[r][26];
         if (sw && sw.bg && lb && lb.text) {
-          swatchLabelByHex[sw.bg] = lb.text;
+          const hex = sw.bg.toLowerCase();
+          swatchLabelByHex[hex] = lb.text;
+          sheetKeysFromHtml.push({ kid: 'sheet_key_' + (r - 4), name: lb.text, hex });
         }
+      }
+
+      // Sync keyList/keyMeta from actual Dashboard Z5:AA14 swatches & labels (prevents duplicate keys or fake colors)
+      if (sheetKeysFromHtml.length > 0) {
+        const savedNone = keyMeta.none || { name: 'None', hex: 'transparent', barBg: 'var(--surface)' };
+        keyList.length = 0;
+        Object.keys(keyMeta).forEach(k => delete keyMeta[k]);
+        keyMeta.none = savedNone;
+        sheetKeysFromHtml.forEach(sk => {
+          keyList.push(sk.kid);
+          keyMeta[sk.kid] = { name: sk.name, hex: sk.hex, barBg: sk.hex + '26' };
+        });
       }
 
       const hexToKeyId = {};
@@ -2054,13 +2057,14 @@
       });
 
       function ensureKeyForHex(hex) {
-        if (hexToKeyId[hex]) return hexToKeyId[hex];
+        const norm = hex.toLowerCase();
+        if (hexToKeyId[norm]) return hexToKeyId[norm];
         const idx = keyList.length;
         const kid = 'sheet_color_' + idx;
-        const niceName = swatchLabelByHex[hex] || (hex === '#ff006e' ? 'Holiday' : `Highlight ${idx + 1}`);
+        const niceName = swatchLabelByHex[norm] || (norm === '#ff006e' ? 'Holiday' : `Highlight ${idx + 1}`);
         keyList.push(kid);
-        keyMeta[kid] = { name: niceName, hex, barBg: hex + '26' };
-        hexToKeyId[hex] = kid;
+        keyMeta[kid] = { name: niceName, hex: norm, barBg: norm + '26' };
+        hexToKeyId[norm] = kid;
         return kid;
       }
 
