@@ -114,6 +114,33 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ ok: true });
 });
 
+const sheetWriteLocks = new Map();
+function withSheetLock(sheetId, fn) {
+  const prev = sheetWriteLocks.get(sheetId) || Promise.resolve();
+  const next = prev.catch(() => {}).then(fn);
+  sheetWriteLocks.set(sheetId, next);
+  next.finally(() => {
+    if (sheetWriteLocks.get(sheetId) === next) sheetWriteLocks.delete(sheetId);
+  });
+  return next;
+}
+
+function attachTokenRefresh(oauth2, sess, res) {
+  oauth2.setCredentials(sess.tokens);
+  oauth2.on('tokens', (newTokens) => {
+    const merged = { ...sess.tokens, ...newTokens };
+    sess.tokens = merged;
+    if (!res.headersSent) {
+      res.cookie('warmap_sess', sealSession({ tokens: merged, email: sess.email }), {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+      });
+    }
+  });
+}
+
 function rgbObjToHex(c) {
   if (!c) return null;
   const r = Math.round((c.red || 0) * 255);
@@ -132,12 +159,12 @@ app.get('/api/sheet/read', async (req, res) => {
   const sheetId = String(req.query.sheetId || '').trim();
   if (!sheetId) return res.status(400).json({ ok: false, error: 'Missing sheetId' });
 
-  oauth2.setCredentials(sess.tokens);
+  attachTokenRefresh(oauth2, sess, res);
   const sheets = google.sheets({ version: 'v4', auth: oauth2 });
   const tabNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
   try {
-    const allRanges = ['Dashboard!A1:AA31', ...tabNames.map(t => `${t}!A1:N50`)];
+    const allRanges = ['Dashboard!A1:AA31', ...tabNames.map(t => `${t}!A1:N52`)];
     const meta = await sheets.spreadsheets.get({
       spreadsheetId: sheetId,
       ranges: allRanges,
@@ -211,19 +238,20 @@ app.post('/api/sheet/write', async (req, res) => {
   if (!sess || !oauth2) {
     return res.status(401).json({ ok: false, error: 'Not signed in with Google' });
   }
-  oauth2.setCredentials(sess.tokens);
+  attachTokenRefresh(oauth2, sess, res);
   const sheets = google.sheets({ version: 'v4', auth: oauth2 });
-  const { sheetId, action, month, monthShort, day, text, done, days, hex } = req.body || {};
+  const { sheetId, action, month, monthShort, day, text, done, days, hex, name, oldName } = req.body || {};
   if (!sheetId) return res.status(400).json({ ok: false, error: 'Missing sheetId' });
 
   const tabNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   const tabName = tabNames[month] || monthShort;
 
   try {
+    const result = await withSheetLock(sheetId, async () => {
     if (action === 'addTask' || action === 'toggleTask' || action === 'deleteTask') {
       const resp = await sheets.spreadsheets.values.get({
         spreadsheetId: sheetId,
-        range: `${tabName}!A1:N50`,
+        range: `${tabName}!A1:N52`,
       });
       const rows = resp.data.values || [];
       const dayRows = [4, 12, 20, 28, 36, 44];
@@ -241,10 +269,10 @@ app.post('/api/sheet/write', async (req, res) => {
         }
         if (targetR !== -1) break;
       }
-      if (targetR === -1) return res.status(404).json({ ok: false, error: 'Day not found in sheet' });
+      if (targetR === -1) return { status: 404, body: { ok: false, error: 'Day not found in sheet' } };
 
       const colLetter = String.fromCharCode(64 + targetC);
-      if (action === 'addTask' && targetR < 44) {
+      if (action === 'addTask') {
         const cleanNew = String(text || '').trim();
         let alreadyExists = false;
         let firstEmptyR = -1;
@@ -254,15 +282,18 @@ app.post('/api/sheet/write', async (req, res) => {
           if (curVal === cleanNew && cleanNew) { alreadyExists = true; break; }
           if (!curVal && firstEmptyR === -1) firstEmptyR = rIdx;
         }
+        if (!alreadyExists && firstEmptyR === -1 && cleanNew) {
+          return { status: 409, body: { ok: false, error: 'Day is full (max 7 tasks per day in sheet)' } };
+        }
         if (!alreadyExists && firstEmptyR !== -1 && cleanNew) {
           await sheets.spreadsheets.values.update({
             spreadsheetId: sheetId,
             range: `${tabName}!${colLetter}${firstEmptyR}`,
-            valueInputOption: 'USER_ENTERED',
+            valueInputOption: 'RAW',
             requestBody: { values: [[cleanNew]] },
           });
         }
-      } else if (action === 'deleteTask' && targetR < 44) {
+      } else if (action === 'deleteTask') {
         const cleanDel = String(text || '').trim();
         for (let offset = 1; offset <= 7; offset++) {
           const rIdx = targetR + offset;
@@ -275,7 +306,7 @@ app.post('/api/sheet/write', async (req, res) => {
             break;
           }
         }
-      } else if (action === 'toggleTask' && targetR < 44) {
+      } else if (action === 'toggleTask') {
         const meta = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
         const sh = (meta.data.sheets || []).find(s => s.properties.title === tabName);
         if (sh) {
@@ -306,25 +337,124 @@ app.post('/api/sheet/write', async (req, res) => {
           }
         }
       }
-    } else if (action === 'addObjective') {
+    } else if (action === 'addObjective' || action === 'toggleObjective') {
       const resp = await sheets.spreadsheets.values.get({
         spreadsheetId: sheetId,
         range: `${tabName}!E45:E55`,
       });
       const rows = resp.data.values || [];
-      let nextR = 45 + rows.length;
-      for (let i = 0; i < rows.length; i++) {
-        if (!String((rows[i] || [])[0] || '').trim()) {
-          nextR = 45 + i;
-          break;
+      const cleanObj = String(text || '').trim();
+      if (action === 'addObjective' && cleanObj) {
+        const exists = rows.some(r => String((r || [])[0] || '').trim() === cleanObj);
+        if (!exists) {
+          let nextR = 45 + rows.length;
+          for (let i = 0; i < rows.length; i++) {
+            if (!String((rows[i] || [])[0] || '').trim()) {
+              nextR = 45 + i;
+              break;
+            }
+          }
+          await sheets.spreadsheets.values.update({
+            spreadsheetId: sheetId,
+            range: `${tabName}!E${nextR}`,
+            valueInputOption: 'RAW',
+            requestBody: { values: [[cleanObj]] },
+          });
+        }
+      } else if (action === 'toggleObjective' && cleanObj) {
+        const meta = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
+        const sh = (meta.data.sheets || []).find(s => s.properties.title === tabName);
+        if (sh) {
+          for (let i = 0; i < rows.length; i++) {
+            if (String((rows[i] || [])[0] || '').trim() === cleanObj) {
+              const rIdx = 45 + i;
+              await sheets.spreadsheets.batchUpdate({
+                spreadsheetId: sheetId,
+                requestBody: {
+                  requests: [{
+                    repeatCell: {
+                      range: {
+                        sheetId: sh.properties.sheetId,
+                        startRowIndex: rIdx - 1,
+                        endRowIndex: rIdx,
+                        startColumnIndex: 4,
+                        endColumnIndex: 5,
+                      },
+                      cell: { userEnteredFormat: { textFormat: { strikethrough: Boolean(done) } } },
+                      fields: 'userEnteredFormat.textFormat.strikethrough',
+                    },
+                  }],
+                },
+              });
+              break;
+            }
+          }
         }
       }
-      await sheets.spreadsheets.values.update({
-        spreadsheetId: sheetId,
-        range: `${tabName}!E${nextR}`,
-        valueInputOption: 'USER_ENTERED',
-        requestBody: { values: [[text || '']] },
-      });
+    } else if (action === 'saveKey' || action === 'deleteKey') {
+      const meta = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
+      const dash = (meta.data.sheets || []).find(s => /^(dashboard|yearly)$/i.test(s.properties.title));
+      if (dash) {
+        const dashTitle = dash.properties.title;
+        const valsResp = await sheets.spreadsheets.values.get({
+          spreadsheetId: sheetId,
+          range: `${dashTitle}!AA5:AA14`,
+        });
+        const rows = valsResp.data.values || [];
+        const matchLabel = String(oldName || name || '').trim();
+        let targetRow1 = -1;
+        let firstEmpty1 = -1;
+        for (let i = 0; i < 10; i++) {
+          const cur = String((rows[i] || [])[0] || '').trim();
+          if (cur && matchLabel && cur.toLowerCase() === matchLabel.toLowerCase()) {
+            targetRow1 = 5 + i;
+            break;
+          }
+          if (!cur && firstEmpty1 === -1) firstEmpty1 = 5 + i;
+        }
+        if (action === 'deleteKey' && targetRow1 !== -1) {
+          await sheets.spreadsheets.values.clear({
+            spreadsheetId: sheetId,
+            range: `${dashTitle}!AA${targetRow1}`,
+          });
+        } else if (action === 'saveKey' && name) {
+          const r1 = targetRow1 !== -1 ? targetRow1 : firstEmpty1;
+          if (r1 !== -1) {
+            await sheets.spreadsheets.values.update({
+              spreadsheetId: sheetId,
+              range: `${dashTitle}!AA${r1}`,
+              valueInputOption: 'RAW',
+              requestBody: { values: [[String(name).trim()]] },
+            });
+            const cleanHex = String(hex || '#8b5cf6').replace('#', '');
+            if (cleanHex.length === 6) {
+              const color = {
+                red: parseInt(cleanHex.slice(0, 2), 16) / 255,
+                green: parseInt(cleanHex.slice(2, 4), 16) / 255,
+                blue: parseInt(cleanHex.slice(4, 6), 16) / 255,
+              };
+              await sheets.spreadsheets.batchUpdate({
+                spreadsheetId: sheetId,
+                requestBody: {
+                  requests: [{
+                    repeatCell: {
+                      range: {
+                        sheetId: dash.properties.sheetId,
+                        startRowIndex: r1 - 1,
+                        endRowIndex: r1,
+                        startColumnIndex: 25,
+                        endColumnIndex: 26,
+                      },
+                      cell: { userEnteredFormat: { backgroundColor: color } },
+                      fields: 'userEnteredFormat.backgroundColor',
+                    },
+                  }],
+                },
+              });
+            }
+          }
+        }
+      }
     } else if (action === 'colorDays' && Array.isArray(days)) {
       const meta = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
       const dash = (meta.data.sheets || []).find(s => /^(dashboard|yearly)$/i.test(s.properties.title));
@@ -376,7 +506,9 @@ app.post('/api/sheet/write', async (req, res) => {
         }
       }
     }
-    res.json({ ok: true });
+    return { status: 200, body: { ok: true } };
+    });
+    res.status(result.status).json(result.body);
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }

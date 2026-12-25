@@ -1401,12 +1401,16 @@
 
     function deleteCustomKey(k, ev) {
       if (ev) ev.stopPropagation();
+      const oldName = keyMeta[k] ? keyMeta[k].name : '';
       keyList = keyList.filter(x => x !== k);
       delete keyMeta[k];
       Object.keys(prioMap).forEach(coord => {
         if (prioMap[coord] === k) delete prioMap[coord];
       });
       if (editingKeyId === k) closeCustomKeyForm();
+      if (oldName) {
+        pushChangeToGoogleSheet(`Deleted key "${oldName}"`, { action: 'deleteKey', name: oldName });
+      }
       render();
     }
 
@@ -1416,9 +1420,11 @@
       const name = inp.value.trim();
       if (!name) { inp.focus(); return; }
       if (editingKeyId && keyMeta[editingKeyId]) {
+        const oldName = keyMeta[editingKeyId].name;
         keyMeta[editingKeyId] = buildKeyStyle(name, draftKeyHex);
         creatingKeyOpen = false;
         editingKeyId = null;
+        pushChangeToGoogleSheet(`Updated key "${name}"`, { action: 'saveKey', name, oldName, hex: draftKeyHex });
         render();
       } else {
         const id = 'k_' + Date.now().toString(36);
@@ -1426,6 +1432,7 @@
         keyList.push(id);
         creatingKeyOpen = false;
         editingKeysMode = false;
+        pushChangeToGoogleSheet(`Added key "${name}"`, { action: 'saveKey', name, hex: draftKeyHex });
         colorSelectedDays(id);
       }
     }
@@ -1914,11 +1921,28 @@
           }
 
           if (inObjectives) {
+            const doneRow = allMonthDone && allMonthDone[mIdx] && allMonthDone[mIdx][r];
+            // Also collect Week-6 tasks beneath row 44 (cols A and C: May 31, Aug 30-31)
+            [0, 2].forEach(c => {
+              const dNum = activeDayForCol[c];
+              if (!dNum) return;
+              const taskText = rowText[c] || rowText[c + 1];
+              if (taskText) {
+                const key = `${mIdx}-${dNum}`;
+                const isDone = Boolean(doneRow && (rowText[c] ? doneRow[c] : doneRow[c + 1]));
+                if (!isProtected('task:' + key)) {
+                  if (!monthWarTasks[key]) monthWarTasks[key] = [];
+                  monthWarTasks[key].push({ text: taskText, done: isDone });
+                }
+                importedTasks++;
+              }
+            });
             if (!objProtected) {
               for (let c = 4; c <= 7; c++) {
                 const val = rowText[c];
                 if (val) {
-                  monthObjectives[mIdx].push({ text: val, key: keyList[0] || 'delivery', done: false });
+                  const isObjDone = Boolean(doneRow && doneRow[c]);
+                  monthObjectives[mIdx].push({ text: val, key: keyList[0] || 'delivery', done: isObjDone });
                   importedObjs++;
                 }
               }
@@ -2518,11 +2542,14 @@
       const name = (inp.value || '').trim();
       if (!name) { inp.focus(); return; }
       if (settingsEditId && keyMeta[settingsEditId]) {
+        const oldName = keyMeta[settingsEditId].name;
         keyMeta[settingsEditId] = buildKeyStyle(name, settingsDraftHex);
+        pushChangeToGoogleSheet(`Updated key "${name}"`, { action: 'saveKey', name, oldName, hex: settingsDraftHex });
       } else {
         const id = 'k_' + Date.now().toString(36);
         keyMeta[id] = buildKeyStyle(name, settingsDraftHex);
         keyList.push(id);
+        pushChangeToGoogleSheet(`Added key "${name}"`, { action: 'saveKey', name, hex: settingsDraftHex });
       }
       settingsKeyFormOpen = false;
       settingsEditId = null;
@@ -3142,7 +3169,10 @@
       const list = getMonthObjectivesList(activeM);
       if (!list[idx]) return;
       list[idx].done = !list[idx].done;
-      pushChangeToGoogleSheet(`${mShort[activeM]} Objective ${idx + 1}: ${list[idx].done ? 'Completed' : 'Reopened'}`);
+      if (!gsBackendSignedIn) localEditGuard[`obj:${activeM}`] = Date.now();
+      pushChangeToGoogleSheet(`${mShort[activeM]} Objective ${idx + 1}: ${list[idx].done ? 'Completed' : 'Reopened'}`, {
+        action: 'toggleObjective', month: activeM, text: list[idx].text, done: list[idx].done
+      });
       render();
     }
 
@@ -3672,12 +3702,31 @@
       render();
     }
 
+    function deleteStandaloneMonthTask(idx, ev) {
+      if (ev) ev.stopPropagation();
+      const list = getMonthTasks(activeM, activeD);
+      const removed = list[idx];
+      if (!removed) return;
+      list.splice(idx, 1);
+      selectedMonthTaskIdx.clear();
+      if (!gsBackendSignedIn) localEditGuard[`task:${activeM}-${activeD}`] = Date.now();
+      pushChangeToGoogleSheet(`Deleted task on ${mShort[activeM]} ${activeD}`, {
+        action: 'deleteTask', month: activeM, monthShort: mShort[activeM], day: activeD, text: removed.text
+      });
+      render();
+    }
+
     function addStandaloneMonthTask(e) {
       e.preventDefault();
       const inp = document.getElementById('month-task-input');
       const v = inp.value.trim();
       if (!v) return;
-      getMonthTasks(activeM, activeD).push({ text: v, done: false });
+      const list = getMonthTasks(activeM, activeD);
+      if (list.length >= 7) {
+        alert('This day already has 7 tasks (the max rows per day in your Google Sheet).');
+        return;
+      }
+      list.push({ text: v, done: false });
       if (!gsBackendSignedIn) localEditGuard[`task:${activeM}-${activeD}`] = Date.now();
       inp.value = '';
       pushChangeToGoogleSheet(`Added task on ${mShort[activeM]} ${activeD}`, {
@@ -4135,6 +4184,7 @@
             return `<div onclick="toggleMonthTaskSel(${idx})" class="px-2.5 py-1.5 rounded-xl flex items-center gap-2 cursor-pointer transition ${isSel ? 'task-row-sel' : ''}" style="background:var(--bg); border:1.5px solid color-mix(in srgb, var(--fg) 38%, transparent); box-shadow:inset 0 -1px 0 rgba(0,0,0,0.08);">
               <input type="checkbox" ${it.done ? 'checked' : ''} onclick="event.stopPropagation(); toggleStandaloneMonthTask(${idx});" />
               <span class="flex-1 truncate ${it.done ? 'line-through opacity-45' : 'font-semibold'}">${it.text}</span>
+              <button type="button" onclick="deleteStandaloneMonthTask(${idx}, event)" class="px-1.5 py-0.5 rounded-md text-xs font-bold opacity-55 hover:opacity-100" style="color:var(--muted);" title="Delete task">×</button>
             </div>`;
           }).join('')
         : '<div class="py-2 text-center" style="color:var(--muted);">No monthly tasks for this day — add one above.</div>';
