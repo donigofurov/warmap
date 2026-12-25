@@ -2072,19 +2072,6 @@
           }).catch(() => {});
         } catch (_) {}
       }
-
-      const toast = document.getElementById('live-sheet-push-toast');
-      const txt = document.getElementById('live-sheet-push-txt');
-      if (toast && txt) {
-        txt.textContent = `Sheet synced · ${summaryMsg}`;
-        toast.classList.remove('hidden');
-        toast.classList.add('flex');
-        clearTimeout(pushToastTimer);
-        pushToastTimer = setTimeout(() => {
-          toast.classList.add('hidden');
-          toast.classList.remove('flex');
-        }, 1800);
-      }
     }
 
     function openFirstInstallSetupPreview() {
@@ -2215,11 +2202,11 @@
       }
     }
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') maybeAutoSyncOnResume(true);
+      if (document.visibilityState === 'visible') maybeAutoSyncOnResume(false);
     });
-    window.addEventListener('focus', () => maybeAutoSyncOnResume(true));
+    window.addEventListener('focus', () => maybeAutoSyncOnResume(false));
     setInterval(() => {
-      if (document.visibilityState === 'visible') maybeAutoSyncOnResume(true);
+      if (document.visibilityState === 'visible') maybeAutoSyncOnResume(false);
     }, 8000);
 
     async function triggerManualSheetSync() {
