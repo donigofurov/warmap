@@ -114,6 +114,86 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ ok: true });
 });
 
+function rgbObjToHex(c) {
+  if (!c) return null;
+  const r = Math.round((c.red || 0) * 255);
+  const g = Math.round((c.green || 0) * 255);
+  const b = Math.round((c.blue || 0) * 255);
+  return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('').toLowerCase();
+}
+
+// Fast authenticated Sheet -> App read (1 API round-trip instead of 14 browser CSV/htmlview fetches)
+app.get('/api/sheet/read', async (req, res) => {
+  const sess = getSessionTokens(req);
+  const oauth2 = getOAuthClient(req);
+  if (!sess || !oauth2) {
+    return res.status(401).json({ ok: false, error: 'Not signed in with Google' });
+  }
+  const sheetId = String(req.query.sheetId || '').trim();
+  if (!sheetId) return res.status(400).json({ ok: false, error: 'Missing sheetId' });
+
+  oauth2.setCredentials(sess.tokens);
+  const sheets = google.sheets({ version: 'v4', auth: oauth2 });
+  const tabNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  try {
+    const [dashMeta, monthVals] = await Promise.all([
+      sheets.spreadsheets.get({
+        spreadsheetId: sheetId,
+        ranges: ['Dashboard!A1:AA31'],
+        includeGridData: true,
+        fields: 'properties.title,sheets(properties.title,data.rowData.values(formattedValue,effectiveFormat.backgroundColor))',
+      }),
+      sheets.spreadsheets.values.batchGet({
+        spreadsheetId: sheetId,
+        ranges: tabNames.map(t => `${t}!A1:N50`),
+      }),
+    ]);
+
+    const dashSheet = (dashMeta.data.sheets || []).find(s => /^(dashboard|yearly)$/i.test(s.properties.title)) || (dashMeta.data.sheets || [])[0];
+    const rowData = (dashSheet && dashSheet.data && dashSheet.data[0] && dashSheet.data[0].rowData) || [];
+    const cellAt = (r0, c0) => (rowData[r0] && rowData[r0].values && rowData[r0].values[c0]) || null;
+
+    const a1Cell = cellAt(0, 0);
+    const sheetTitle = (a1Cell && a1Cell.formattedValue ? a1Cell.formattedValue.trim() : '') || (dashMeta.data.properties && dashMeta.data.properties.title) || 'War Map 2027';
+
+    const keys = [];
+    for (let r = 4; r <= 14; r++) {
+      const sw = cellAt(r, 25);
+      const lb = cellAt(r, 26);
+      const lbl = lb && lb.formattedValue ? lb.formattedValue.trim() : '';
+      const hex = sw && sw.effectiveFormat ? rgbObjToHex(sw.effectiveFormat.backgroundColor) : null;
+      if (lbl && hex) {
+        keys.push({ kid: `sheet_key_${r - 4}`, name: lbl, hex });
+      }
+    }
+
+    const ignoreBg = new Set(['#ffffff', '#d9d9d9', '#000000', '#f0f0f0']);
+    const coloredDays = [];
+    const qRows = [4, 11, 18, 25];
+    qRows.forEach((startR, qIdx) => {
+      for (let r = startR; r < startR + 6; r++) {
+        for (let c = 3; c <= 23; c++) {
+          const cell = cellAt(r, c);
+          if (!cell || !cell.formattedValue) continue;
+          const txt = cell.formattedValue.trim();
+          const dNum = parseInt(txt, 10);
+          if (isNaN(dNum) || dNum < 1 || dNum > 31 || String(dNum) !== txt) continue;
+          const hex = cell.effectiveFormat ? rgbObjToHex(cell.effectiveFormat.backgroundColor) : null;
+          if (!hex || ignoreBg.has(hex)) continue;
+          const m = qIdx * 3 + Math.floor((c - 3) / 7);
+          coloredDays.push({ m, day: dNum, hex });
+        }
+      }
+    });
+
+    const months = (monthVals.data.valueRanges || []).map(vr => vr.values || []);
+    res.json({ ok: true, sheetTitle, keys, coloredDays, months });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 // 2-Way Sheet Write Endpoint (used automatically when signed in via Google OAuth)
 app.post('/api/sheet/write', async (req, res) => {
   const sess = getSessionTokens(req);
@@ -130,7 +210,7 @@ app.post('/api/sheet/write', async (req, res) => {
   const tabName = tabNames[month] || monthShort;
 
   try {
-    if (action === 'addTask' || action === 'toggleTask') {
+    if (action === 'addTask' || action === 'toggleTask' || action === 'deleteTask') {
       const resp = await sheets.spreadsheets.values.get({
         spreadsheetId: sheetId,
         range: `${tabName}!A1:N50`,
@@ -171,6 +251,19 @@ app.post('/api/sheet/write', async (req, res) => {
             valueInputOption: 'USER_ENTERED',
             requestBody: { values: [[cleanNew]] },
           });
+        }
+      } else if (action === 'deleteTask' && targetR < 44) {
+        const cleanDel = String(text || '').trim();
+        for (let offset = 1; offset <= 7; offset++) {
+          const rIdx = targetR + offset;
+          const curVal = ((rows[rIdx - 1] || [])[targetC - 1] || '').trim();
+          if (curVal === cleanDel && cleanDel) {
+            await sheets.spreadsheets.values.clear({
+              spreadsheetId: sheetId,
+              range: `${tabName}!${colLetter}${rIdx}`,
+            });
+            break;
+          }
         }
       } else if (action === 'toggleTask' && targetR < 44) {
         const meta = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
