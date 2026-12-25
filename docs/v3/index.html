@@ -617,9 +617,9 @@
 
       <!-- First-Time New User Onboarding (Design v3 Bento Style — shown once on 1st open or ?onboarding=1) -->
       <div id="first-install-setup"
-           class="hidden absolute inset-0 z-[88] p-6 flex flex-col justify-between text-xs"
+           class="hidden absolute inset-0 z-[88] p-5 flex flex-col justify-between gap-3 overflow-y-auto text-xs"
            style="background:var(--bg);">
-        <div class="space-y-2 pt-2">
+        <div class="space-y-2 pt-1">
           <div class="flex items-center gap-2.5">
             <span class="roman-helmet-slot w-10 h-10">
               <span class="roman-helmet-wrap">
@@ -633,10 +633,10 @@
               <div class="roman-serif text-2xl font-extrabold tracking-tight leading-none">Welcome to War Map</div>
             </div>
           </div>
-          <div class="pt-1" style="color:var(--muted);">Enter your name and optionally link your existing Google Sheets War Map for 2-way sync:</div>
+          <div class="pt-0.5" style="color:var(--muted);">Set your name and link your Google Sheets War Map, or start blank locally.</div>
         </div>
 
-        <div class="space-y-3">
+        <div class="space-y-2.5">
           <div class="bento-card rounded-[20px] p-3.5 space-y-1.5">
             <label class="font-bold block" style="color:var(--muted);">Your Name</label>
             <input id="setup-name-inp" type="text" value="Aziz Gofurov" maxlength="24"
@@ -646,28 +646,30 @@
           </div>
 
           <div class="bento-card rounded-[20px] p-3.5 space-y-2.5">
-            <div class="font-extrabold text-sm">Have an existing War Map on Google Sheets?</div>
-            <button type="button" onclick="finishFirstSetupWithSheet('War Map 2026')"
-              class="w-full py-2.5 px-3.5 rounded-xl font-extrabold flex items-center justify-between cta transition active:scale-[0.99]">
-              <span class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded flex items-center justify-center font-mono text-xs" style="background:#4E8A47; color:#FFFFFF;">⊞</span>
-                <span>Connect Google Sheet (2-Way Sync)</span>
-              </span>
-              <span>→</span>
-            </button>
-            <form onsubmit="finishFirstSetupWithUrl(event)" class="flex items-center gap-1.5">
+            <div class="flex items-center justify-between">
+              <div class="font-extrabold text-sm">Connect Google Sheets War Map</div>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded-full" style="background:rgba(78,138,71,0.14); color:#4E8A47;">Live Sync</span>
+            </div>
+
+            <ol class="space-y-1.5 pl-4 list-decimal text-[11px] leading-relaxed" style="color:var(--muted);">
+              <li>Open your War Map spreadsheet in Google Sheets (<span class="font-mono" style="color:var(--fg);">Dashboard</span> + <span class="font-mono" style="color:var(--fg);">JAN–DEC</span> tabs).</li>
+              <li>Tap <strong style="color:var(--fg);">Share</strong> → <strong style="color:var(--fg);">General access</strong> → set to <strong style="color:var(--fg);">Anyone with the link (Viewer)</strong>.</li>
+              <li>Copy the spreadsheet URL, paste it below, and tap <strong style="color:var(--fg);">Sync</strong> to load your calendar, tasks, and objectives.</li>
+            </ol>
+
+            <form onsubmit="finishFirstSetupWithUrl(event)" class="flex items-center gap-1.5 pt-0.5">
               <input id="setup-sheet-url" type="text" placeholder="Paste docs.google.com/spreadsheets/d/..."
                 class="flex-1 px-2.5 py-2 rounded-xl font-mono text-xs focus:outline-none"
                 style="background:var(--bg); border:1px solid var(--bento-bd); color:var(--fg);" />
-              <button type="submit" class="px-3 py-2 rounded-xl font-bold" style="background:var(--surface); border:1px solid var(--bento-bd);">Sync</button>
+              <button id="setup-sync-btn" type="submit" class="px-3.5 py-2 rounded-xl font-extrabold cta transition active:scale-[0.98]">Sync</button>
             </form>
-            <div id="setup-sync-status" class="hidden font-mono text-[11px]" style="color:#4E8A47;"></div>
+            <div id="setup-sync-status" class="hidden font-mono text-[11px] leading-snug" style="color:#4E8A47;"></div>
           </div>
         </div>
 
         <button type="button" onclick="finishFirstSetupFresh()"
-          class="bento-card w-full py-3 rounded-2xl font-bold text-center transition active:scale-[0.99]">
-          Start Fresh (Use Locally · Connect Sheet Later)
+          class="bento-card w-full py-3 rounded-2xl font-bold text-center transition active:scale-[0.99] shrink-0">
+          Start Fresh (Blank Local Mode · Connect Sheet Later)
         </button>
       </div>
 
@@ -1714,11 +1716,162 @@
     let settingsEditId = null;
     let settingsDraftHex = '#8B5CF6';
     let gsConnectedTitle = 'War Map 2026';
+    let gsConnectedSheetId = null;
     let gsSyncLabel = 'App ⇄ Google Sheet 2-way live';
     let gsRecentPushes = [
       '✓ Imported Key legend + 12 Month tabs (JAN–DEC)'
     ];
     let pushToastTimer = null;
+
+    function parseCsvRows(text) {
+      const rows = [];
+      let row = [], cell = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { cell += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ',') { row.push(cell); cell = ''; }
+          else if (ch === '\r') { /* skip */ }
+          else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+          else { cell += ch; }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
+      return rows;
+    }
+
+    async function fetchSheetTabCsv(sheetId, tabNames) {
+      for (const name of tabNames) {
+        const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`;
+        const res = await fetch(url);
+        const text = await res.text();
+        if (!res.ok || text.trim().startsWith('<')) {
+          throw new Error('Sheet is private or unreachable. Set Share → Anyone with the link (Viewer).');
+        }
+        const rows = parseCsvRows(text);
+        if (rows.length > 0) return rows;
+      }
+      return [];
+    }
+
+    async function syncGoogleSheetById(sheetId, statusEl) {
+      const showStatus = (msg, isErr) => {
+        if (!statusEl) return;
+        statusEl.classList.remove('hidden');
+        statusEl.style.color = isErr ? '#EF4444' : '#4E8A47';
+        statusEl.textContent = msg;
+      };
+
+      showStatus('⏳ Reading Dashboard + 12 Month tabs...', false);
+      const dashRows = await fetchSheetTabCsv(sheetId, ['Dashboard', 'Yearly']);
+      const sheetTitle = (dashRows[0] && dashRows[0][0] ? dashRows[0][0].trim() : '') || `Sheet (${sheetId.slice(0, 6)}…)`;
+
+      const monthTabCandidates = [
+        ['JAN', 'Jan'], ['FEB', 'Feb'], ['MAR', 'Mar'], ['APR', 'Apr'],
+        ['MAY', 'May'], ['JUN', 'Jun'], ['JUL', 'Jul'], ['AUG', 'Aug'],
+        ['SEP', 'Sept', 'Sep'], ['OCT', 'Oct'], ['NOV', 'Nov'], ['DEC', 'Dec']
+      ];
+      const allMonthRows = await Promise.all(
+        monthTabCandidates.map(cands => fetchSheetTabCsv(sheetId, cands))
+      );
+
+      // Clear all built-in demo data so the synced sheet is the source of truth
+      Object.keys(prioMap).forEach(k => delete prioMap[k]);
+      Object.keys(monthWarTasks).forEach(k => delete monthWarTasks[k]);
+      Object.keys(monthObjectives).forEach(k => delete monthObjectives[k]);
+      Object.keys(dailyPapers).forEach(k => delete dailyPapers[k]);
+
+      let importedTasks = 0;
+      let importedObjs = 0;
+
+      allMonthRows.forEach((rows, mIdx) => {
+        monthObjectives[mIdx] = [];
+        let activeDayForCol = {};
+        let inObjectives = false;
+
+        for (let r = 0; r < rows.length; r++) {
+          const row = rows[r] || [];
+          const rowText = row.map(c => (c || '').trim());
+
+          // Detect "Main Objectives:" / "Notes:" section
+          const objCol = rowText.findIndex(v => /^main objectives/i.test(v));
+          if (objCol !== -1) {
+            inObjectives = true;
+            // Note: week 6 days (e.g. Aug 30, 31 or May 31) can share row 44 cols 0..2
+            for (let c = 0; c <= 2; c += 2) {
+              const num = parseInt(rowText[c], 10);
+              if (!isNaN(num) && num >= 1 && num <= 31 && String(num) === rowText[c]) {
+                activeDayForCol[c] = num;
+              }
+            }
+            continue;
+          }
+
+          if (inObjectives) {
+            for (let c = 4; c <= 7; c++) {
+              const val = rowText[c];
+              if (val) {
+                monthObjectives[mIdx].push({ text: val, key: keyList[0] || 'delivery', done: false });
+                importedObjs++;
+              }
+            }
+            continue;
+          }
+
+          // Skip title row & weekday header row
+          if (r <= 2 || rowText.some(v => /^(Monday|Tuesday|Wednesday)$/i.test(v))) continue;
+
+          // Detect day-number row (only integers 1..31 in even columns 0,2,4,6,8,10,12)
+          const dayCols = [0, 2, 4, 6, 8, 10, 12];
+          const hasDayNum = dayCols.some(c => {
+            const v = rowText[c];
+            const n = parseInt(v, 10);
+            return v && !isNaN(n) && n >= 1 && n <= 31 && String(n) === v;
+          });
+          const hasNonNumericInDayCols = dayCols.some(c => {
+            const v = rowText[c];
+            if (!v) return false;
+            const n = parseInt(v, 10);
+            return isNaN(n) || String(n) !== v || n < 1 || n > 31;
+          });
+
+          if (hasDayNum && !hasNonNumericInDayCols) {
+            activeDayForCol = {};
+            dayCols.forEach(c => {
+              const n = parseInt(rowText[c], 10);
+              if (!isNaN(n) && n >= 1 && n <= 31) activeDayForCol[c] = n;
+            });
+            continue;
+          }
+
+          // Otherwise collect tasks under active day columns
+          dayCols.forEach(c => {
+            const dNum = activeDayForCol[c];
+            if (!dNum) return;
+            const taskText = rowText[c] || rowText[c + 1];
+            if (taskText) {
+              const key = `${mIdx}-${dNum}`;
+              if (!monthWarTasks[key]) monthWarTasks[key] = [];
+              monthWarTasks[key].push({ text: taskText, done: false });
+              importedTasks++;
+            }
+          });
+        }
+      });
+
+      gsConnectedSheetId = sheetId;
+      gsConnectedTitle = sheetTitle;
+      gsSyncLabel = `Synced ${importedTasks} tasks · ${importedObjs} objectives`;
+      gsRecentPushes.unshift(`✓ Live synced ${sheetTitle} (${importedTasks} tasks)`);
+      if (gsRecentPushes.length > 3) gsRecentPushes.pop();
+      saveWarmapState();
+      showStatus(`✓ Synced "${sheetTitle}" (${importedTasks} tasks, ${importedObjs} objectives)`, false);
+      return { sheetTitle, importedTasks, importedObjs };
+    }
 
     function pushChangeToGoogleSheet(summaryMsg) {
       if (!gsConnectedTitle) return;
@@ -1755,29 +1908,55 @@
       pushChangeToGoogleSheet(`Linked ${title || 'War Map 2026'} (2-way)`);
     }
 
-    function finishFirstSetupWithUrl(e) {
+    async function finishFirstSetupWithUrl(e) {
       e.preventDefault();
       const inp = document.getElementById('setup-sheet-url');
       const v = (inp.value || '').trim();
       if (!v) { inp.focus(); return; }
       const m = v.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-      const idLabel = m ? `Sheet (${m[1].slice(0, 6)}…)` : 'Linked War Map Sheet';
       const stEl = document.getElementById('setup-sync-status');
-      if (stEl) {
-        stEl.classList.remove('hidden');
-        stEl.textContent = `✓ Scanning ${idLabel} · Dashboard + 12 Month tabs...`;
+      if (!m) {
+        if (stEl) {
+          stEl.classList.remove('hidden');
+          stEl.style.color = '#EF4444';
+          stEl.textContent = 'Invalid URL. Paste a docs.google.com/spreadsheets/d/... link.';
+        }
+        return;
       }
-      setTimeout(() => {
-        inp.value = '';
-        if (stEl) stEl.classList.add('hidden');
-        finishFirstSetupWithSheet(idLabel);
-      }, 650);
+      const btn = document.getElementById('setup-sync-btn');
+      if (btn) btn.disabled = true;
+      try {
+        await syncGoogleSheetById(m[1], stEl);
+        try { localStorage.setItem('warmap_onboarded_v3', '1'); } catch (_) {}
+        setTimeout(() => {
+          inp.value = '';
+          if (stEl) stEl.classList.add('hidden');
+          document.getElementById('first-install-setup').classList.add('hidden');
+          render();
+          pushChangeToGoogleSheet(`Linked ${gsConnectedTitle}`);
+        }, 450);
+      } catch (err) {
+        if (stEl) {
+          stEl.classList.remove('hidden');
+          stEl.style.color = '#EF4444';
+          stEl.textContent = err.message || 'Could not read sheet. Check sharing settings.';
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function finishFirstSetupFresh() {
       try { localStorage.setItem('warmap_onboarded_v3', '1'); } catch (_) {}
       document.getElementById('first-install-setup').classList.add('hidden');
       gsConnectedTitle = null;
+      gsConnectedSheetId = null;
+      Object.keys(prioMap).forEach(k => delete prioMap[k]);
+      Object.keys(monthWarTasks).forEach(k => delete monthWarTasks[k]);
+      Object.keys(monthObjectives).forEach(k => delete monthObjectives[k]);
+      Object.keys(dailyPapers).forEach(k => delete dailyPapers[k]);
+      for (let m = 0; m < 12; m++) monthObjectives[m] = [];
+      saveWarmapState();
       render();
     }
 
@@ -1798,16 +1977,43 @@
       render();
     }
 
-    function connectSheetByUrl(e) {
+    async function connectSheetByUrl(e) {
       e.preventDefault();
       const inp = document.getElementById('gs-url-inp');
       const v = (inp.value || '').trim();
       if (!v) { inp.focus(); return; }
-      inp.value = '';
-      connectGoogleSheetMock('Linked War Map Sheet');
+      const m = v.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (!m) {
+        gsSyncLabel = 'Invalid Google Sheets URL';
+        render();
+        return;
+      }
+      gsSyncLabel = '⏳ Syncing sheet...';
+      render();
+      try {
+        await syncGoogleSheetById(m[1], null);
+        inp.value = '';
+        render();
+      } catch (err) {
+        gsSyncLabel = err.message || 'Could not read sheet (check Share: Anyone with link)';
+        render();
+      }
     }
 
-    function triggerManualSheetSync() {
+    async function triggerManualSheetSync() {
+      if (gsConnectedSheetId) {
+        gsSyncLabel = '⏳ Refreshing from Google Sheet...';
+        render();
+        try {
+          await syncGoogleSheetById(gsConnectedSheetId, null);
+          render();
+          return;
+        } catch (err) {
+          gsSyncLabel = err.message || 'Sync failed (check sharing)';
+          render();
+          return;
+        }
+      }
       const now = new Date();
       const t = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
       gsSyncLabel = `Synced 2-way at ${t} · All tabs up to date`;
@@ -1816,6 +2022,8 @@
 
     function disconnectGoogleSheet() {
       gsConnectedTitle = null;
+      gsConnectedSheetId = null;
+      saveWarmapState();
       render();
     }
 
@@ -3645,7 +3853,8 @@
     function saveWarmapState() {
       try {
         localStorage.setItem(STORAGE_KEY_V3, JSON.stringify({
-          prioMap, monthWarTasks, monthObjectives, dailyPapers, keyList, keyMeta, themeMode
+          prioMap, monthWarTasks, monthObjectives, dailyPapers, keyList, keyMeta, themeMode,
+          gsConnectedSheetId, gsConnectedTitle, gsSyncLabel
         }));
       } catch (_) {}
     }
@@ -3655,12 +3864,15 @@
         if (!raw) return;
         const s = JSON.parse(raw);
         if (s.prioMap) { Object.keys(prioMap).forEach(k => delete prioMap[k]); Object.assign(prioMap, s.prioMap); }
-        if (s.monthWarTasks) Object.assign(monthWarTasks, s.monthWarTasks);
-        if (s.monthObjectives) Object.assign(monthObjectives, s.monthObjectives);
-        if (s.dailyPapers) Object.assign(dailyPapers, s.dailyPapers);
+        if (s.monthWarTasks) { Object.keys(monthWarTasks).forEach(k => delete monthWarTasks[k]); Object.assign(monthWarTasks, s.monthWarTasks); }
+        if (s.monthObjectives) { Object.keys(monthObjectives).forEach(k => delete monthObjectives[k]); Object.assign(monthObjectives, s.monthObjectives); }
+        if (s.dailyPapers) { Object.keys(dailyPapers).forEach(k => delete dailyPapers[k]); Object.assign(dailyPapers, s.dailyPapers); }
         if (Array.isArray(s.keyList) && s.keyList.length) { keyList.length = 0; keyList.push(...s.keyList); }
         if (s.keyMeta) Object.assign(keyMeta, s.keyMeta);
         if (s.themeMode) themeMode = s.themeMode;
+        if ('gsConnectedSheetId' in s) gsConnectedSheetId = s.gsConnectedSheetId;
+        if ('gsConnectedTitle' in s) gsConnectedTitle = s.gsConnectedTitle;
+        if (s.gsSyncLabel) gsSyncLabel = s.gsSyncLabel;
       } catch (_) {}
     }
 
