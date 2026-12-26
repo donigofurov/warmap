@@ -108,6 +108,8 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
     private val syncClient = WarMapSyncClient()
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var lastWriteEpochMs: Long = 0L
+    private var inFlightWrites: Int = 0
+    private var writeSeq: Long = 0L
 
     var appearanceMode by mutableStateOf(AppearanceMode.AUTO)
     var userName by mutableStateOf("Aziz Gofurov")
@@ -196,11 +198,16 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
         val tok = authToken
         if (tok.isBlank()) return
         val nowMs = Clock.System.now().toEpochMilliseconds()
-        if (keepView && nowMs - lastWriteEpochMs < 4000L) return
+        if (keepView && (inFlightWrites > 0 || nowMs - lastWriteEpochMs < 6000L)) return
+        val seqAtStart = writeSeq
 
         syncScope.launch {
             val res = syncClient.readSheet(sid, tok)
             withContext(Dispatchers.Main) {
+                val doneMs = Clock.System.now().toEpochMilliseconds()
+                if (keepView && (inFlightWrites > 0 || writeSeq != seqAtStart || doneMs - lastWriteEpochMs < 6000L)) {
+                    return@withContext
+                }
                 res.onSuccess { data -> applySheetReadResponse(data, keepView) }
                     .onFailure { err ->
                         lastSyncStatus = "Sync error: ${err.message ?: "check connection"}"
@@ -338,10 +345,19 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
         if (recentSheetPushes.size > 4) recentSheetPushes.removeAt(recentSheetPushes.lastIndex)
         val tok = authToken
         if (tok.isBlank()) return
+        inFlightWrites++
+        writeSeq++
         lastWriteEpochMs = Clock.System.now().toEpochMilliseconds()
         val req = requestBuilder(sid)
         syncScope.launch {
-            syncClient.writeSheet(tok, req)
+            try {
+                syncClient.writeSheet(tok, req)
+            } finally {
+                withContext(Dispatchers.Main) {
+                    inFlightWrites = (inFlightWrites - 1).coerceAtLeast(0)
+                    lastWriteEpochMs = Clock.System.now().toEpochMilliseconds()
+                }
+            }
         }
     }
 
