@@ -100,7 +100,8 @@ app.get('/api/auth/google/callback', async (req, res) => {
     } catch (_) {}
     const sealed = sealSession({ tokens, email });
     if (req.query.state === 'mobile') {
-      return res.redirect(`warmap://auth?token=${encodeURIComponent(sealed)}&email=${encodeURIComponent(email)}`);
+      const deepLink = `warmap://auth?token=${encodeURIComponent(sealed)}&email=${encodeURIComponent(email)}`;
+      return res.send(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>War Map Sign-In</title><style>body{background:#120f0b;color:#f5ede0;font-family:-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center}a{display:inline-block;margin-top:16px;padding:14px 24px;border-radius:12px;background:#e06438;color:#fff;font-weight:700;text-decoration:none}</style></head><body><h2>Signed in to War Map</h2><p>Returning to the app…</p><a href="${deepLink}">Open War Map App →</a><script>window.location.href=${JSON.stringify(deepLink)};</script></body></html>`);
     }
     res.cookie('warmap_sess', sealed, {
       httpOnly: true,
