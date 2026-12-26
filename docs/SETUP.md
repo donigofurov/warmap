@@ -16,7 +16,7 @@ Your Google Sheet should follow the standard War Map layout:
   - Monthly Objectives in column `E` rows `45–55`
 
 **First-time setup:**
-1. Open the shared 2027 War Map template → **File → Make a copy**.
+1. **[Make a copy of the 2027 War Map Google Sheet Template](https://docs.google.com/spreadsheets/d/1M_1JOJSq9_0TYI3QQaebSbpPB-RMVHgLi6mugkRsDTY/copy)**.
 2. In the **War Map** app (iOS, Android, or Web):
    - Tap your monogram in the top-left pill → **Settings**.
    - Under **Google Sheets Sync**, tap **Continue with Google (2-Way Sync) →**.

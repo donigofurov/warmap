@@ -38,7 +38,7 @@
 
 ### 4. Connect Your Own 2027 War Map Google Sheet
 New installs start on a clean **2027 War Map** starter workspace (`Q1–Q4`, sample priority keys, no personal data). To connect your own sheet:
-1. Open your **2027 War Map Google Sheet template** and click **File → Make a copy** to save your own copy to Google Drive.
+1. **[Make a copy of the 2027 War Map Google Sheet Template](https://docs.google.com/spreadsheets/d/1M_1JOJSq9_0TYI3QQaebSbpPB-RMVHgLi6mugkRsDTY/copy)** to save your own copy to Google Drive.
 2. In the War Map app, open **Profile (top-left monogram) → Settings → Google Sheets Sync**.
 3. Tap **Continue with Google (2-Way Sync) →** and sign in.
 4. Paste your copied Google Sheet URL into the input box and tap **Link**.
