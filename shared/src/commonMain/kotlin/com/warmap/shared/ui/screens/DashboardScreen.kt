@@ -189,7 +189,7 @@ fun DashboardScreen(
             ) {
                 quarterMonths.forEach { month ->
                     QuarterMonthCard(
-                        year = state.today.year,
+                        year = state.activeYear,
                         month = month,
                         state = state,
                         selectedDays = allSelected,

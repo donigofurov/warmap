@@ -569,16 +569,19 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
                 val p = getPaperFor(dt)
                 StatsPoint("${dt.dayOfMonth}", "${monthShortUpper(dt.monthNumber)} ${dt.dayOfMonth}", p.focusPercent.toFloat(), p.outputPercent.toFloat(), dt, null)
             }
-            StatsHorizon.YEARLY -> (1..today.monthNumber).map { m ->
-                val days = daysInMonthCompat(today.year, m)
-                val limit = if (m == today.monthNumber) today.dayOfMonth else days
-                var sumF = 0f; var sumO = 0f
-                for (d in 1..limit) {
-                    val p = getPaperFor(LocalDate(today.year, m, d))
-                    sumF += p.focusPercent; sumO += p.outputPercent
+            StatsHorizon.YEARLY -> {
+                val maxMonth = if (today.year == activeYear) today.monthNumber else 12
+                (1..maxMonth).map { m ->
+                    val days = daysInMonthCompat(activeYear, m)
+                    val limit = if (today.year == activeYear && m == today.monthNumber) today.dayOfMonth else days
+                    var sumF = 0f; var sumO = 0f
+                    for (d in 1..limit) {
+                        val p = getPaperFor(LocalDate(activeYear, m, d))
+                        sumF += p.focusPercent; sumO += p.outputPercent
+                    }
+                    val mon = monthShortUpper(m)
+                    StatsPoint(mon, "$mon $activeYear", sumF / limit, sumO / limit, null, m)
                 }
-                val mon = monthShortUpper(m)
-                StatsPoint(mon, "$mon ${today.year}", sumF / limit, sumO / limit, null, m)
             }
         }
     }

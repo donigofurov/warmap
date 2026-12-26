@@ -77,8 +77,8 @@ fun WarMapLeftDrawerContent(
     val pal = LocalWarMapPalette.current
     val todayKey = state.keyForDate(state.today)
     val doy = state.today.dayOfYearCompat()
-    val yearDays = if (isLeapYearCompat(state.today.year)) 366 else 365
-    val qLabel = "${state.today.year} · Q${((state.today.monthNumber - 1) / 3) + 1}"
+    val yearDays = if (isLeapYearCompat(state.activeYear)) 366 else 365
+    val qLabel = "${state.activeYear} · Q${state.activeQuarter + 1}"
     val live7dMean = state.buildStatsSeries(StatsHorizon.WEEKLY).map { it.mean }.average().toFloat()
 
     Column(
