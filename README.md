@@ -1,28 +1,60 @@
-# warmap. — Android App (Kotlin + Jetpack Compose)
+# War Map — Annual Execution & Daily Timeblocking App
 
-> ### [▶ Click Here to Try the Live Interactive Mobile Prototype](https://donigofurov.github.io/warmap/)
-> *(Works directly in any desktop or mobile browser — swipe edges, hold-and-swipe Dashboard days to color, double-tap into Daily 30m increments, drag Month tasks onto time slots, and explore Weekly/Monthly/Yearly Statistics.)*
+**War Map** turns the 12-month Google Sheets War Map + 30-minute daily increment workflow into a fast, native mobile app (**iOS & Android** via Kotlin Multiplatform + Compose Multiplatform) and a **Web PWA** — with **real-time 2-way Google Sheets sync**.
 
-### Design History (Frozen Versions)
-| Version | Status | Live Interactive Link | Source File |
-| :--- | :--- | :--- | :--- |
-| **Design v2** | Latest (Roman/Greek Parchment + Intro) | https://donigofurov.github.io/warmap/v2/ | [`design-prototype/warmap_design_v2.html`](design-prototype/warmap_design_v2.html) |
-| **Design v1** | Frozen (Original) | https://donigofurov.github.io/warmap/v1/ | [`design-prototype/warmap_design_v1.html`](design-prototype/warmap_design_v1.html) |
+---
 
-Mobile-first **War Map** execution & annual planning app built in **Kotlin** and **Jetpack Compose**, inspired by the Sam Ovens & Charlie Morgan War Map + 30-minute daily increment workflow.
+## What's Inside
 
-## Open & Preview the UI in Google Android Studio
+- **Dashboard (`Q1–Q4`):** View an entire 3-month quarter on one screen, swipe vertically across all 4 quarters (`I–IV`), tap or long-press-drag to color-code days with your priority keys, and tap outside the tray to dismiss.
+- **Month View:** Full-month bird's-eye task grid, swipe vertically between months (`JAN–DEC`), tap any day for its frosted task & objectives sheet, or swipe the top bar left/right.
+- **Daily View:** `06:00–21:30` 30-minute increment log, drag Month tasks directly onto time slots, roll incomplete slots to another day, and track daily **Focus %**, **Output %**, and **Mean %**.
+- **Statistics:** Interactive **Weekly**, **Monthly**, and **Yearly** multi-line charts (`Focus`, `Output`, `Mean`).
+- **2-Way Google Sheets Sync:** Every color change, task, objective, and priority key syncs live between the app and your own **2027 War Map** Google Sheet.
 
-1. Open **Android Studio** -> **File -> Open** (or **Get from VCS** with this GitHub repo URL) and select this project root.
-2. Wait for Gradle Sync to finish.
-3. Open [`app/src/main/java/com/warmap/app/ui/previews/WarMapDesignPreviews.kt`](app/src/main/java/com/warmap/app/ui/previews/WarMapDesignPreviews.kt) and switch to **Split** or **Design** view in the top-right editor bar to view all **8 live Compose `@Preview` screens** side-by-side:
-   - **1. Dashboard (Dark)** & **2. Dashboard (Light)** — `Q1–Q4` grids (`1 Day = 1 Priority Color`), iPhone Photos hold-and-swipe multi-day range selection, inline `+ Add Task` custom color creator, and double-tap day -> `Daily`.
-   - **3. Month (Full Grid)** & **4. Month (Tasks Drawer Peek)** — Sam Ovens' automatic solid Yellow `Today` highlight (only on `Month`), Spotify-style rounded swipeable Month bar with `‹ / ›` edge buttons, and 3-state (`Hidden / Peek / Fullscreen`) bottom sheet.
-   - **5. Daily (`DEC 16 ★`)** — Charlie Morgan's `06:00–21:30` 30-minute increment paper, press-hold & drag Month task chips straight onto `30m` slots, contextual select-to-roll bar, and dead-centered tap-to-type numeric `FOCUS %`, `OUTPUT %`, and `MEAN %`.
-   - **6. Left Slide-Over Panel** — Bespoke `warmap.` operator identity card (`AG` squircle monogram, Today's priority focus, `Day X/365` year progress bar) + tactile `Statistics` & `Settings` cards.
-   - **7. Statistics** — Long-term `Weekly` · `Monthly` · `Yearly` interactive Canvas multi-line chart (`Mean`, `Focus`, `Output`).
-   - **8. Settings** — Seasonal astronomical **Sunrise & Sunset `Auto` Appearance** (`Auto / Light / Dark`), editable `Priority Keys`, and **Pure On-Device Kotlin 2-Way Google Sheets Sync** (`0` LLM tokens, `$0/mo` backend).
+---
 
-## Reference Interactive HTML Prototype
+## Quick Start for Testers
 
-The complete interactive HTML design spec is also included at [`design-prototype/warmap_true_design.html`](design-prototype/warmap_true_design.html).
+### 1. Try Immediately in Browser / Web PWA (Zero Install)
+- **Live App (with 2-Way Google OAuth Sync):** https://warmap-web-production.up.railway.app/
+- **GitHub Pages Mirror:** https://donigofurov.github.io/warmap/v3/
+- **Install on Phone as PWA:** Open in Safari (iOS) → **Share → Add to Home Screen**, or Chrome (Android) → **Menu → Install app**.
+
+### 2. Install Native App on iPhone (No Mac or Apple Developer Account Needed)
+1. Download `WarMap-unsigned.ipa` from **[GitHub Releases (`v3-latest`)](https://github.com/donigofurov/warmap/releases/tag/v3-latest)**.
+2. Install it onto your iPhone over USB using **[Sideloadly](https://sideloadly.io/)** (Windows/macOS) or **SideStore / AltStore** with a free Apple ID.
+3. On iPhone: **Settings → General → VPN & Device Management → Trust**, and **Settings → Privacy & Security → Developer Mode → On**.
+
+> Full step-by-step iPhone sideloading & troubleshooting (including Windows `Anisette` / `hsc 434` fixes): see **[docs/SETUP.md](docs/SETUP.md)**.
+
+### 3. Install Native App on Android
+- **Android Studio:** Open this repository → wait for Gradle Sync → select `app` → **Run**.
+- **Command Line APK:**
+  ```bash
+  ./gradlew :app:assembleDebug
+  ```
+  Output APK: `app/build/outputs/apk/debug/app-debug.apk`.
+
+### 4. Connect Your Own 2027 War Map Google Sheet
+New installs start on a clean **2027 War Map** starter workspace (`Q1–Q4`, sample priority keys, no personal data). To connect your own sheet:
+1. Open your **2027 War Map Google Sheet template** and click **File → Make a copy** to save your own copy to Google Drive.
+2. In the War Map app, open **Profile (top-left monogram) → Settings → Google Sheets Sync**.
+3. Tap **Continue with Google (2-Way Sync) →** and sign in.
+4. Paste your copied Google Sheet URL into the input box and tap **Link**.
+
+> Want to self-host or use Google Apps Script instead of OAuth? See **[docs/SETUP.md](docs/SETUP.md)** and [`docs/v3/apps-script.gs`](docs/v3/apps-script.gs).
+
+---
+
+## Repository Structure
+
+| Path | Status | Description |
+| :--- | :--- | :--- |
+| `shared/` | **Current** | Kotlin Multiplatform + Compose Multiplatform UI, state, and 2-way sync client (iOS + Android) |
+| `app/` | **Current** | Android application shell (`MainActivity`, deep-link OAuth handler, launcher resources) |
+| `iosApp/` | **Current** | SwiftUI / XcodeGen iOS wrapper (`com.warmap.app`, `warmap://` deep-link handler) |
+| `server/` | **Current** | Node/Express server for Google OAuth + 2-way Sheets API sync (`Dockerfile` for Railway) |
+| `docs/v3/` | **Current** | Web / PWA app + onboarding + [`apps-script.gs`](docs/v3/apps-script.gs) |
+| `.github/workflows/ios-ipa.yml` | **Current** | CI workflow building `WarMap-unsigned.ipa` and publishing to `v3-latest` |
+| `docs/v1/`, `docs/v2/`, `design-prototype/` | *Archived* | Earlier HTML/UI design iterations kept for reference |

@@ -649,7 +649,7 @@
         <div class="space-y-2.5">
           <div class="bento-card rounded-[20px] p-3.5 space-y-1.5">
             <label class="font-bold block" style="color:var(--muted);">Your Name</label>
-            <input id="setup-name-inp" type="text" value="Aziz Gofurov" maxlength="24"
+            <input id="setup-name-inp" type="text" value="War Map User" maxlength="24"
               oninput="updateProfileName(this.value)"
               class="w-full px-3 py-2 rounded-xl text-sm font-extrabold focus:outline-none"
               style="background:var(--bg); border:1px solid var(--bento-bd); color:var(--fg);" />
@@ -687,7 +687,7 @@
       <div id="live-sheet-push-toast"
            class="hidden absolute top-14 right-5 z-[72] px-2.5 py-1 rounded-full text-[11px] font-mono font-bold items-center gap-1.5 shadow-lg pointer-events-none"
            style="background:#181822; color:#4ADE80; border:1px solid rgba(74,222,128,0.45);">
-        <span>✓</span><span id="live-sheet-push-txt">Synced to War Map 2026</span>
+        <span>✓</span><span id="live-sheet-push-txt">Synced to War Map 2027</span>
       </div>
 
       <!-- Bespoke warmap. Left Slide-Over Panel (Inspired by clean hierarchy, 100% warmap. squircle & monospace identity!) -->
@@ -719,7 +719,7 @@
               </div>
               <div class="min-w-0 flex-1">
                 <div class="font-mono uppercase tracking-wider" style="color:var(--muted); font-size:10px;">Operator · Tap to edit</div>
-                <input id="profile-name-inp" type="text" value="Aziz Gofurov" maxlength="24"
+                <input id="profile-name-inp" type="text" value="War Map User" maxlength="24"
                   oninput="updateProfileName(this.value)"
                   class="roman-serif font-bold text-base tracking-tight bg-transparent focus:outline-none w-full truncate" />
               </div>
@@ -928,7 +928,7 @@
               </div>
 
               <div id="gs-connect-box" class="space-y-2">
-                <button type="button" onclick="connectGoogleSheetMock('War Map 2026')"
+                <button type="button" onclick="connectGoogleSheetMock('War Map 2027')"
                   class="w-full py-2 px-3 rounded-xl font-extrabold flex items-center justify-between cta transition active:scale-[0.99]">
                   <span class="flex items-center gap-2">
                     <span class="w-4 h-4 rounded flex items-center justify-center font-mono text-[10px]" style="background:#22C55E; color:#111115;">⊞</span>
@@ -947,7 +947,7 @@
               <div id="gs-connected-box" class="hidden pt-1 border-t space-y-2" style="border-color:var(--bd);">
                 <div class="flex items-center justify-between">
                   <div>
-                    <div id="gs-sheet-title" class="font-extrabold">War Map 2026</div>
+                    <div id="gs-sheet-title" class="font-extrabold">War Map 2027</div>
                     <div id="gs-last-sync" style="color:var(--muted);">13 tabs (Dashboard + JAN–DEC) · 2-way active</div>
                   </div>
                   <button type="button" onclick="triggerManualSheetSync()" class="px-2.5 py-1 rounded-full font-bold cta">Sync ↻</button>
@@ -1439,7 +1439,7 @@
 
     let themeMode = 'auto'; // 'auto' (Day 06:00-18:00 = Light, Night = Dark) | 'light' | 'dark'
     let dark = true;
-    let userName = 'Aziz Gofurov';
+    let userName = 'War Map User';
     let acctDrawerOpen = false;
     let activeSubpage = null; // null | 'stats' | 'settings'
     let statsHorizon = 'weekly'; // 'weekly' | 'monthly' | 'yearly'
@@ -1447,14 +1447,14 @@
     let screen = 'dash';
 
     function firstNameOf(full) {
-      const first = (full || 'Aziz').trim().split(/\s+/)[0] || 'Aziz';
+      const first = (full || 'War Map').trim().split(/\s+/)[0] || 'War Map';
       return first.charAt(0).toUpperCase() + first.slice(1);
     }
 
     function initialsOf(full) {
-      const parts = (full || 'Aziz').trim().split(/\s+/).filter(Boolean);
+      const parts = (full || 'War Map').trim().split(/\s+/).filter(Boolean);
       if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-      return (parts[0] || 'A').slice(0, 2).toUpperCase();
+      return (parts[0] || 'WM').slice(0, 2).toUpperCase();
     }
 
     function currentGreetingWord() {
@@ -1465,7 +1465,7 @@
     }
 
     function updateProfileName(val) {
-      userName = (val || '').trim() || 'Aziz Gofurov';
+      userName = (val || '').trim() || 'War Map User';
       syncGreetingTexts();
     }
 
@@ -1760,8 +1760,8 @@
     let settingsKeyFormOpen = false;
     let settingsEditId = null;
     let settingsDraftHex = '#8B5CF6';
-    let gsConnectedTitle = 'War Map 2027';
-    let gsConnectedSheetId = '1bgS-lLmbpe9rVQZx3sL0jBaY3VcRAXehc0KRwtfEYKo';
+    let gsConnectedTitle = 'War Map 2027 (Starter)';
+    let gsConnectedSheetId = '';
     let gsWebhookUrl = '';
     let localEditGuard = {};
     let gsSyncLabel = 'App ⇄ Google Sheet 2-way live';
@@ -2328,8 +2328,8 @@
     function finishFirstSetupWithSheet(title) {
       try { localStorage.setItem('warmap_onboarded_v3', '1'); } catch (_) {}
       document.getElementById('first-install-setup').classList.add('hidden');
-      connectGoogleSheetMock(title || 'War Map 2026');
-      pushChangeToGoogleSheet(`Linked ${title || 'War Map 2026'} (2-way)`);
+      connectGoogleSheetMock(title || 'War Map 2027');
+      pushChangeToGoogleSheet(`Linked ${title || 'War Map 2027'} (2-way)`);
     }
 
     async function finishFirstSetupWithUrl(e) {
@@ -2392,7 +2392,7 @@
     }
 
     function connectGoogleSheetMock(title) {
-      gsConnectedTitle = title || 'War Map 2026';
+      gsConnectedTitle = title || 'War Map 2027';
       gsSyncLabel = '13 tabs scanned · App ⇄ Sheet 2-way active';
       render();
     }
@@ -3033,7 +3033,7 @@
     ];
     monthWarTasks['11-19'] = [{ text: 'Close 2 Q4 retainers', done: false }, { text: 'Pipeline review', done: false }];
     monthWarTasks['11-22'] = [{ text: 'Onboard new December clients', done: false }, { text: 'Kickoff call', done: false }];
-    monthWarTasks['11-28'] = [{ text: '2026 Annual War Map review', done: false }, { text: 'Map 2027 Q1 blocks', done: false }];
+    monthWarTasks['11-28'] = [{ text: '2027 Annual War Map review', done: false }, { text: 'Map 2028 Q1 blocks', done: false }];
 
     // Seed December Daily 30-Minute Increment Papers (Dec 11..17 — before, Today Dec 14, and after!)
     function seedDailyPaper(m, d, focus, output, map) {

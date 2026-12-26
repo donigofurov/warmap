@@ -384,6 +384,8 @@ fun SettingsSubpageScreen(
                                 modifier = Modifier.clip(CircleShape).background(pal.ctaBg).clickable(onClick = onTriggerManualSync).padding(horizontal = 10.dp, vertical = 5.dp))
                         }
                         Text("Disconnect sheet", color = pal.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onDisconnectSheet))
+                    } else {
+                        Text(state.lastSyncStatus, color = pal.muted, fontSize = 11.sp)
                     }
                 }
             }

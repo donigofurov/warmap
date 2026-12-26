@@ -17,7 +17,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 const val RAILWAY_BASE_URL = "https://warmap-web-production.up.railway.app"
-const val DEFAULT_SHEET_ID = "1bgS-lLmbpe9rVQZx3sL0jBaY3VcRAXehc0KRwtfEYKo"
+const val DEFAULT_SHEET_ID = ""
 
 @Serializable
 data class SheetKeyDto(

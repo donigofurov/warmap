@@ -12,9 +12,20 @@ captures/
 .externalNativeBuild/
 .cxx/
 
-# Local scratch / video assets not part of Android source
+# Local scratch, sideloading & installer artifacts
 demo1/
+iphone/
 *.mp4
+*.ipa
+*.exe
+*.msi
+*.zip
 
+# Secrets & environment
+.env
+.env.*
+
+# OS & Node
 node_modules/
-
+.DS_Store
+Thumbs.db

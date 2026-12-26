@@ -112,7 +112,7 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
     private var writeSeq: Long = 0L
 
     var appearanceMode by mutableStateOf(AppearanceMode.AUTO)
-    var userName by mutableStateOf("Aziz Gofurov")
+    var userName by mutableStateOf("War Map User")
     var activeYear by mutableIntStateOf(2027)
     var activeQuarter by mutableIntStateOf(if (today.year == 2027) (today.monthNumber - 1) / 3 else 0)
     var activeDate by mutableStateOf(if (today.year == 2027) today else LocalDate(2027, 1, 1))
@@ -126,9 +126,18 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
     var authEmail by mutableStateOf(PlatformStorage.getString("warmap_auth_email").orEmpty())
     val isSignedIn: Boolean get() = authToken.isNotBlank()
 
-    var connectedSheetId by mutableStateOf<String?>(PlatformStorage.getString("warmap_sheet_id") ?: DEFAULT_SHEET_ID)
-    var connectedSheetTitle by mutableStateOf<String?>("War Map 2027")
-    var lastSyncStatus by mutableStateOf(if (authToken.isNotBlank()) "2-way Google OAuth active" else "Sign in with Google for 2-way sync")
+    var connectedSheetId by mutableStateOf<String?>(
+        PlatformStorage.getString("warmap_sheet_id")?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_SHEET_ID.takeIf { it.isNotBlank() }
+    )
+    var connectedSheetTitle by mutableStateOf<String?>(if (connectedSheetId != null) "War Map 2027" else null)
+    var lastSyncStatus by mutableStateOf(
+        when {
+            authToken.isBlank() -> "Sign in with Google for 2-way sync"
+            connectedSheetId == null -> "Paste your 2027 Google Sheet URL to link"
+            else -> "2-way Google OAuth active"
+        }
+    )
     var syncToastMessage by mutableStateOf<String?>(null)
     val recentSheetPushes = mutableStateListOf<String>()
 
@@ -381,7 +390,7 @@ class WarMapAppState(val today: LocalDate = todayDate()) {
         return when {
             parts.size >= 2 -> "${parts[0].first()}${parts[1].first()}".uppercase()
             parts.size == 1 -> parts[0].take(2).uppercase()
-            else -> "AG"
+            else -> "WM"
         }
     }
 
