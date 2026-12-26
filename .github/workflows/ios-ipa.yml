@@ -45,15 +45,10 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
-          (cd .. && \
-            BUILT_PRODUCTS_DIR="$PWD/iosApp/build/Build/Products/Release-iphoneos" \
-            CONTENTS_FOLDER_PATH="iosApp.app" \
-            PLATFORM_NAME="iphoneos" \
-            ARCHS="arm64" \
-            SDK_NAME="iphoneos" \
-            CONFIGURATION="Release" \
-            ./gradlew :shared:syncComposeResourcesForIos --no-daemon)
-          ls -la build/Build/Products/Release-iphoneos/iosApp.app/compose-resources
+          mkdir -p build/Build/Products/Release-iphoneos/iosApp.app/compose-resources/composeResources/warmap.shared.generated.resources
+          cp -r ../shared/build/generated/compose/resourceGenerator/preparedResources/commonMain/composeResources/* \
+            build/Build/Products/Release-iphoneos/iosApp.app/compose-resources/composeResources/warmap.shared.generated.resources/
+          ls -la build/Build/Products/Release-iphoneos/iosApp.app/compose-resources/composeResources/warmap.shared.generated.resources/drawable
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/iosApp.app Payload/
           zip -r ../WarMap-unsigned.ipa Payload
