@@ -24,15 +24,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -58,6 +63,8 @@ import com.warmap.shared.util.daysInMonthCompat
 import com.warmap.shared.util.dowIsoNumber
 import com.warmap.shared.util.monthFullName
 import com.warmap.shared.util.plusDaysCompat
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 private val RomanQuarters = listOf("I", "II", "III", "IV")
@@ -78,11 +85,28 @@ fun DashboardScreen(
     var draftName by remember { mutableStateOf("") }
     var draftColor by remember { mutableStateOf(SwatchPalette.first()) }
 
-    val cellBounds = remember { mutableStateMapOf<LocalDate, Rect>() }
     val allSelected = selectedDays + dragPreviewDays
-    val quarterMonths = remember(state.activeQuarter) {
-        val start = state.activeQuarter * 3 + 1
-        listOf(start, start + 1, start + 2)
+    val pagerState = rememberPagerState(
+        initialPage = state.activeQuarter.coerceIn(0, 3),
+        pageCount = { 4 }
+    )
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }
+            .distinctUntilChanged()
+            .collect { page ->
+                if (state.activeQuarter != page) {
+                    state.activeQuarter = page
+                }
+            }
+    }
+
+    LaunchedEffect(state.activeQuarter) {
+        val target = state.activeQuarter.coerceIn(0, 3)
+        if (pagerState.currentPage != target && !pagerState.isScrollInProgress) {
+            pagerState.animateScrollToPage(target)
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -115,7 +139,10 @@ fun DashboardScreen(
                                 .clip(CircleShape)
                                 .background(if (active) pal.ctaBg else pal.paper)
                                 .border(1.dp, pal.bentoBorder, CircleShape)
-                                .clickable { state.activeQuarter = idx }
+                                .clickable {
+                                    state.activeQuarter = idx
+                                    coroutineScope.launch { pagerState.animateScrollToPage(idx) }
+                                }
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -151,56 +178,68 @@ fun DashboardScreen(
                 }
             }
 
-            Column(
+            VerticalPager(
+                state = pagerState,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .pointerInput(state.activeQuarter) {
-                        var anchor: LocalDate? = null
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { offset ->
-                                val hit = cellBounds.entries.firstOrNull { it.value.contains(offset) }?.key
-                                anchor = hit
-                                if (hit != null) dragPreviewDays = setOf(hit)
-                            },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                val a = anchor ?: return@detectDragGesturesAfterLongPress
-                                val cur = cellBounds.entries.firstOrNull { it.value.contains(change.position) }?.key
-                                if (cur != null) {
-                                    val (lo, hi) = if (a <= cur) a to cur else cur to a
-                                    dragPreviewDays = generateSequence(lo) { it.plusDaysCompat(1) }
-                                        .takeWhile { it <= hi }
-                                        .toSet()
+                    .fillMaxWidth(),
+                pageSpacing = 12.dp
+            ) { page ->
+                val pageBounds = remember(page) { mutableStateMapOf<LocalDate, Rect>() }
+                val pageMonths = remember(page) {
+                    val start = page * 3 + 1
+                    listOf(start, start + 1, start + 2)
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(page) {
+                            var anchor: LocalDate? = null
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { offset ->
+                                    val hit = pageBounds.entries.firstOrNull { it.value.contains(offset) }?.key
+                                    anchor = hit
+                                    if (hit != null) dragPreviewDays = setOf(hit)
+                                },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    val a = anchor ?: return@detectDragGesturesAfterLongPress
+                                    val cur = pageBounds.entries.firstOrNull { it.value.contains(change.position) }?.key
+                                    if (cur != null) {
+                                        val (lo, hi) = if (a <= cur) a to cur else cur to a
+                                        dragPreviewDays = generateSequence(lo) { it.plusDaysCompat(1) }
+                                            .takeWhile { it <= hi }
+                                            .toSet()
+                                    }
+                                },
+                                onDragEnd = {
+                                    selectedDays = selectedDays + dragPreviewDays
+                                    dragPreviewDays = emptySet()
+                                    anchor = null
+                                },
+                                onDragCancel = {
+                                    dragPreviewDays = emptySet()
+                                    anchor = null
                                 }
-                            },
-                            onDragEnd = {
-                                selectedDays = selectedDays + dragPreviewDays
-                                dragPreviewDays = emptySet()
-                                anchor = null
-                            },
-                            onDragCancel = {
-                                dragPreviewDays = emptySet()
-                                anchor = null
-                            }
-                        )
-                    },
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                quarterMonths.forEach { month ->
-                    QuarterMonthCard(
-                        year = state.activeYear,
-                        month = month,
-                        state = state,
-                        selectedDays = allSelected,
-                        onTapDay = { date ->
-                            selectedDays = if (date in selectedDays) selectedDays - date else selectedDays + date
+                            )
                         },
-                        onDoubleTapDay = onOpenDaily,
-                        onOpenMonth = { onOpenMonth(month) },
-                        onBounds = { date, rect -> cellBounds[date] = rect },
-                        modifier = Modifier.weight(1f)
-                    )
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    pageMonths.forEach { month ->
+                        QuarterMonthCard(
+                            year = state.activeYear,
+                            month = month,
+                            state = state,
+                            selectedDays = allSelected,
+                            onTapDay = { date ->
+                                selectedDays = if (date in selectedDays) selectedDays - date else selectedDays + date
+                            },
+                            onDoubleTapDay = onOpenDaily,
+                            onOpenMonth = { onOpenMonth(month) },
+                            onBounds = { date, rect -> pageBounds[date] = rect },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
