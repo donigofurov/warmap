@@ -1,5 +1,12 @@
 package com.warmap.shared.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -97,7 +104,8 @@ fun DailyScreen(state: WarMapAppState) {
                 },
                 bgColor = key?.dailyBarBg ?: Color(0xFF2B241A),
                 borderColor = Color.White.copy(alpha = 0.22f),
-                progressFraction = progress
+                progressFraction = progress,
+                contentKey = date
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(
@@ -121,7 +129,17 @@ fun DailyScreen(state: WarMapAppState) {
                 )
             }
 
-            BentoCard(modifier = Modifier.weight(1f).fillMaxWidth(), cornerRadius = 20.dp) {
+            AnimatedContent(
+                targetState = date,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                transitionSpec = {
+                    val dir = if (targetState >= initialState) 1 else -1
+                    (slideInHorizontally(tween(240)) { dir * it / 3 } + fadeIn(tween(180)))
+                        .togetherWith(slideOutHorizontally(tween(200)) { -dir * it / 3 } + fadeOut(tween(140)))
+                },
+                label = "dailyPaperSlide"
+            ) { _ ->
+            BentoCard(modifier = Modifier.fillMaxSize(), cornerRadius = 20.dp) {
                 Column(modifier = Modifier.fillMaxSize().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(pal.bg).border(1.dp, pal.bentoBorder, RoundedCornerShape(12.dp)).padding(horizontal = 8.dp, vertical = 5.dp),
@@ -225,6 +243,7 @@ fun DailyScreen(state: WarMapAppState) {
                         )
                     }
                 }
+            }
             }
 
             BentoCard(cornerRadius = 16.dp) {

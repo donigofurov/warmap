@@ -1,5 +1,6 @@
 package com.warmap.shared.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -9,8 +10,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -202,13 +208,20 @@ fun SwipeableDateBar(
     borderColor: Color,
     modifier: Modifier = Modifier,
     progressFraction: Float? = null,
+    contentKey: Any? = Unit,
     content: @Composable RowScope.() -> Unit
 ) {
     var dragPx by remember { mutableFloatStateOf(0f) }
+    var lastDir by remember { mutableIntStateOf(1) }
     val shape = RoundedCornerShape(18.dp)
+    val triggerStep: (Int) -> Unit = { delta ->
+        lastDir = if (delta >= 0) 1 else -1
+        onStep(delta)
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer { translationX = dragPx * 0.22f }
             .shadow(4.dp, shape)
             .clip(shape)
             .background(bgColor)
@@ -216,7 +229,7 @@ fun SwipeableDateBar(
             .pointerInput(onStep) {
                 detectHorizontalDragGestures(
                     onDragEnd = {
-                        if (dragPx <= -45f) onStep(1) else if (dragPx >= 45f) onStep(-1)
+                        if (dragPx <= -45f) triggerStep(1) else if (dragPx >= 45f) triggerStep(-1)
                         dragPx = 0f
                     },
                     onDragCancel = { dragPx = 0f },
@@ -233,16 +246,27 @@ fun SwipeableDateBar(
                 .padding(horizontal = 8.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            NavStepArrow("‹") { onStep(-1) }
-            Row(
+            NavStepArrow("‹") { triggerStep(-1) }
+            AnimatedContent(
+                targetState = contentKey,
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                content = content
-            )
-            NavStepArrow("›") { onStep(1) }
+                transitionSpec = {
+                    val dir = lastDir
+                    (slideInHorizontally(tween(240)) { dir * it / 2 } + fadeIn(tween(180)))
+                        .togetherWith(slideOutHorizontally(tween(200)) { -dir * it / 2 } + fadeOut(tween(140)))
+                },
+                label = "dateBarSlide"
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    content = content
+                )
+            }
+            NavStepArrow("›") { triggerStep(1) }
         }
         if (progressFraction != null) {
             Box(

@@ -154,7 +154,7 @@ fun MonthScreen(
                 })
             }
 
-            SwipeableDateBar(onStep = ::stepMonth, bgColor = pal.paper, borderColor = pal.bentoBorder) {
+            SwipeableDateBar(onStep = ::stepMonth, bgColor = pal.paper, borderColor = pal.bentoBorder, contentKey = year * 100 + month) {
                 Text(text = "$monthName $year", color = pal.fg, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Serif)
                 Text(text = "$mappedCount mapped", color = pal.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
             }
@@ -249,8 +249,13 @@ fun MonthScreen(
             }
         }
 
-        AnimatedVisibility(visible = sheetState == 2, enter = fadeIn(tween(200)), exit = fadeOut(tween(180))) {
-            Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable { sheetState = 1 })
+        AnimatedVisibility(visible = sheetState > 0, enter = fadeIn(tween(220)), exit = fadeOut(tween(180))) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = if (sheetState == 2) 0.56f else 0.42f))
+                    .clickable { sheetState = if (sheetState == 2) 1 else 0 }
+            )
         }
 
         val targetTop = when (sheetState) { 2 -> 0.dp; 1 -> maxH * 0.48f; else -> maxH + 24.dp }
@@ -263,7 +268,7 @@ fun MonthScreen(
                     .offset { IntOffset(0, sheetTop.roundToPx()) }
                     .fillMaxSize()
                     .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                    .background(pal.glassBg)
+                    .background(pal.paper.copy(alpha = 0.97f))
                     .border(1.dp, pal.glassBorder, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
