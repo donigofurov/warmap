@@ -13,6 +13,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -46,10 +48,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -293,38 +298,106 @@ fun WarMapApp(
 private fun LiquidGlassBottomDock(currentPage: Int, pageOffsetFraction: Float, onSelectSection: (WarMapSection) -> Unit) {
     val pal = LocalWarMapPalette.current
     val sections = WarMapSection.entries
-    val frac = (currentPage + pageOffsetFraction).coerceIn(0f, 2f)
+    var isScrubbing by remember { mutableStateOf(false) }
+    var scrubFrac by remember { mutableFloatStateOf(currentPage.toFloat()) }
+    val targetFrac = if (isScrubbing) scrubFrac else (currentPage + pageOffsetFraction).coerceIn(0f, 2f)
+    val animatedFrac by animateFloatAsState(
+        targetValue = targetFrac,
+        animationSpec = if (isScrubbing) spring(stiffness = 1600f, dampingRatio = 0.85f) else spring(stiffness = 460f, dampingRatio = 0.72f)
+    )
+    val pillScale by animateFloatAsState(
+        targetValue = if (isScrubbing) 1.07f else 1f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 480f)
+    )
+    val highlightIdx = if (isScrubbing) scrubFrac.roundToInt().coerceIn(0, 2) else currentPage
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(6.dp, CircleShape)
+            .shadow(if (isScrubbing) 10.dp else 6.dp, CircleShape)
             .clip(CircleShape)
             .background(pal.glassBg)
-            .border(1.dp, pal.glassBorder, CircleShape)
+            .border(1.dp, if (isScrubbing) Color.White.copy(alpha = 0.45f) else pal.glassBorder, CircleShape)
             .padding(5.dp)
             .pointerInput(sections.size) {
-                detectTapGestures { pos -> onSelectSection(sections[((pos.x / size.width) * sections.size).toInt().coerceIn(0, 2)]) }
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val w = size.width.toFloat().coerceAtLeast(1f)
+                    val tabW = w / sections.size
+                    val startX = down.position.x
+                    var moved = false
+                    isScrubbing = true
+                    scrubFrac = ((startX - tabW / 2f) / tabW).coerceIn(0f, 2f)
+                    var lastIdx = scrubFrac.roundToInt().coerceIn(0, 2)
+
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull() ?: break
+                        if (!change.pressed) {
+                            change.consume()
+                            val finalIdx = if (moved) {
+                                scrubFrac.roundToInt().coerceIn(0, 2)
+                            } else {
+                                ((startX / w) * sections.size).toInt().coerceIn(0, 2)
+                            }
+                            isScrubbing = false
+                            onSelectSection(sections[finalIdx])
+                            break
+                        }
+                        if (abs(change.position.x - startX) > 4f) moved = true
+                        scrubFrac = ((change.position.x - tabW / 2f) / tabW).coerceIn(0f, 2f)
+                        val hoverIdx = scrubFrac.roundToInt().coerceIn(0, 2)
+                        if (moved && hoverIdx != lastIdx) {
+                            lastIdx = hoverIdx
+                            onSelectSection(sections[hoverIdx])
+                        }
+                        change.consume()
+                    }
+                }
             }
     ) {
         val pillWidth = maxWidth / 3
-        val pillOffsetX = pillWidth * frac
+        val pillOffsetX = pillWidth * animatedFrac
 
         Box(
             modifier = Modifier
                 .offset { IntOffset(pillOffsetX.roundToPx(), 0) }
                 .width(pillWidth)
                 .height(38.dp)
+                .scale(pillScale)
                 .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(pal.romanClay, pal.romanClayDeep)))
-                .border(1.dp, Color.White.copy(alpha = 0.36f), CircleShape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            pal.romanClay.copy(alpha = if (isScrubbing) 0.84f else 1f),
+                            pal.romanClayDeep.copy(alpha = if (isScrubbing) 0.90f else 1f)
+                        )
+                    )
+                )
+                .border(
+                    width = if (isScrubbing) 1.25.dp else 1.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (isScrubbing) 0.65f else 0.38f),
+                            Color.White.copy(alpha = if (isScrubbing) 0.14f else 0.08f)
+                        )
+                    ),
+                    shape = CircleShape
+                )
         )
 
         Row(modifier = Modifier.fillMaxWidth()) {
             sections.forEach { sec ->
-                val isSelected = sec.index == currentPage
-                Box(modifier = Modifier.weight(1f).height(38.dp).clickable { onSelectSection(sec) }, contentAlignment = Alignment.Center) {
-                    Text(sec.title, color = if (isSelected) Color.White else pal.muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center)
+                val isSelected = sec.index == highlightIdx
+                Box(modifier = Modifier.weight(1f).height(38.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        sec.title,
+                        color = if (isSelected) Color.White else pal.muted,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Serif,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
