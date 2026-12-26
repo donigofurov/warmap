@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -33,12 +35,14 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -67,6 +71,7 @@ import com.warmap.shared.util.dowIsoNumber
 import com.warmap.shared.util.monthFullName
 import com.warmap.shared.util.monthShortUpper
 import com.warmap.shared.util.plusMonthsCompat
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.datetime.LocalDate
 
 private val DaysOfWeekLabels = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
@@ -93,6 +98,35 @@ fun MonthScreen(
 
     val dayTasks = state.getMonthTasksFor(state.activeDate)
     val monthObjs = state.getMonthObjectivesFor(month)
+
+    val pagerState = rememberPagerState(
+        initialPage = (month - 1).coerceIn(0, 11),
+        pageCount = { 12 }
+    )
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }
+            .distinctUntilChanged()
+            .collect { page ->
+                val targetMonth = page + 1
+                if (state.activeDate.monthNumber != targetMonth) {
+                    val y = state.activeYear
+                    state.activeDate = if (y == state.today.year && targetMonth == state.today.monthNumber) {
+                        state.today
+                    } else {
+                        LocalDate(y, targetMonth, 1)
+                    }
+                    selectedTaskIndices = emptySet()
+                }
+            }
+    }
+
+    LaunchedEffect(month) {
+        val target = (month - 1).coerceIn(0, 11)
+        if (pagerState.currentPage != target && !pagerState.isScrollInProgress) {
+            pagerState.animateScrollToPage(target)
+        }
+    }
 
     fun stepMonth(delta: Int) {
         val next = state.activeDate.plusMonthsCompat(delta)
@@ -131,75 +165,83 @@ fun MonthScreen(
                 }
             }
 
-            val offset = LocalDate(year, month, 1).dowIsoNumber() - 1
-            val rows = (offset + daysCount + 6) / 7
-            Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (r in 0 until rows) {
-                    Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (c in 0 until 7) {
-                            val dayNum = r * 7 + c - offset + 1
-                            if (dayNum in 1..daysCount) {
-                                val date = LocalDate(year, month, dayNum)
-                                val key = state.keyForDate(date)
-                                val previews = state.getMonthTasksFor(date).take(5)
-                                val isToday = date == state.today
-                                val isSel = date == state.activeDate && sheetState > 0
-                                val isDim = state.spotlightKeyId != null && key?.id != state.spotlightKeyId
-                                val shape = RoundedCornerShape(11.dp)
+            VerticalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                pageSpacing = 10.dp
+            ) { page ->
+                val pageMonth = page + 1
+                val pageDaysCount = daysInMonthCompat(year, pageMonth)
+                val pageOffset = LocalDate(year, pageMonth, 1).dowIsoNumber() - 1
+                val pageRows = (pageOffset + pageDaysCount + 6) / 7
+                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (r in 0 until pageRows) {
+                        Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            for (c in 0 until 7) {
+                                val dayNum = r * 7 + c - pageOffset + 1
+                                if (dayNum in 1..pageDaysCount) {
+                                    val date = LocalDate(year, pageMonth, dayNum)
+                                    val key = state.keyForDate(date)
+                                    val previews = state.getMonthTasksFor(date).take(5)
+                                    val isToday = date == state.today
+                                    val isSel = date == state.activeDate && sheetState > 0
+                                    val isDim = state.spotlightKeyId != null && key?.id != state.spotlightKeyId
+                                    val shape = RoundedCornerShape(11.dp)
 
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .alpha(if (isDim) 0.24f else 1f)
-                                        .clip(shape)
-                                        .then(
-                                            when {
-                                                isToday -> Modifier
-                                                    .background(Brush.verticalGradient(listOf(pal.samYellowBg, pal.samYellowEnd)))
-                                                    .border(1.5.dp, pal.samYellowBorder, shape)
-                                                previews.isNotEmpty() -> Modifier
-                                                    .background(pal.paper)
-                                                    .border(1.dp, if (isSel) pal.strongBorder else pal.bentoBorder, shape)
-                                                else -> Modifier
-                                                    .background(pal.paper.copy(alpha = 0.55f))
-                                                    .border(1.dp, if (isSel) pal.strongBorder else pal.fg.copy(alpha = 0.08f), shape)
-                                            }
-                                        )
-                                        .pointerInput(date) {
-                                            detectTapGestures(
-                                                onTap = {
-                                                    state.activeDate = date; selectedTaskIndices = emptySet(); bottomTab = "tasks"
-                                                    if (sheetState == 0) sheetState = 1
-                                                },
-                                                onDoubleTap = {
-                                                    state.activeDate = date; selectedTaskIndices = emptySet(); bottomTab = "tasks"; sheetState = 2
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .alpha(if (isDim) 0.24f else 1f)
+                                            .clip(shape)
+                                            .then(
+                                                when {
+                                                    isToday -> Modifier
+                                                        .background(Brush.verticalGradient(listOf(pal.samYellowBg, pal.samYellowEnd)))
+                                                        .border(1.5.dp, pal.samYellowBorder, shape)
+                                                    previews.isNotEmpty() -> Modifier
+                                                        .background(pal.paper)
+                                                        .border(1.dp, if (isSel) pal.strongBorder else pal.bentoBorder, shape)
+                                                    else -> Modifier
+                                                        .background(pal.paper.copy(alpha = 0.55f))
+                                                        .border(1.dp, if (isSel) pal.strongBorder else pal.fg.copy(alpha = 0.08f), shape)
                                                 }
                                             )
-                                        }
-                                        .padding(4.dp)
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                            Text(dayNum.toString(), color = if (isToday) pal.samYellowInk else pal.fg, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                                            if (key != null) Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(key.hex))
-                                        }
-                                        previews.forEach { t ->
-                                            Text(
-                                                text = t.text,
-                                                color = if (isToday) pal.samYellowInk else pal.fg,
-                                                fontSize = 9.sp,
-                                                lineHeight = 10.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                textDecoration = if (t.done) TextDecoration.LineThrough else null,
-                                                modifier = Modifier.alpha(if (t.done) 0.5f else 0.95f)
-                                            )
+                                            .pointerInput(date) {
+                                                detectTapGestures(
+                                                    onTap = {
+                                                        state.activeDate = date; selectedTaskIndices = emptySet(); bottomTab = "tasks"
+                                                        if (sheetState == 0) sheetState = 1
+                                                    },
+                                                    onDoubleTap = {
+                                                        state.activeDate = date; selectedTaskIndices = emptySet(); bottomTab = "tasks"; sheetState = 2
+                                                    }
+                                                )
+                                            }
+                                            .padding(4.dp)
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                                Text(dayNum.toString(), color = if (isToday) pal.samYellowInk else pal.fg, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                                                if (key != null) Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(key.hex))
+                                            }
+                                            previews.forEach { t ->
+                                                Text(
+                                                    text = t.text,
+                                                    color = if (isToday) pal.samYellowInk else pal.fg,
+                                                    fontSize = 9.sp,
+                                                    lineHeight = 10.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    textDecoration = if (t.done) TextDecoration.LineThrough else null,
+                                                    modifier = Modifier.alpha(if (t.done) 0.5f else 0.95f)
+                                                )
+                                            }
                                         }
                                     }
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
