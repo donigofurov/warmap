@@ -45,6 +45,14 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
+          (cd .. && \
+            BUILT_PRODUCTS_DIR="$PWD/iosApp/build/Build/Products/Release-iphoneos" \
+            CONTENTS_FOLDER_PATH="iosApp.app" \
+            ARCHS="arm64" \
+            SDK_NAME="iphoneos" \
+            CONFIGURATION="Release" \
+            ./gradlew :shared:syncComposeResourcesForIos --no-daemon)
+          ls -la build/Build/Products/Release-iphoneos/iosApp.app/compose-resources
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/iosApp.app Payload/
           zip -r ../WarMap-unsigned.ipa Payload
