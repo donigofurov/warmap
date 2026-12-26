@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -246,6 +247,27 @@ fun DashboardScreen(
 
         AnimatedVisibility(
             visible = allSelected.isNotEmpty(),
+            enter = fadeIn(tween(200)),
+            exit = fadeOut(tween(160))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.20f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        selectedDays = emptySet()
+                        dragPreviewDays = emptySet()
+                        showKeyForm = false
+                        editingKeys = false
+                    }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = allSelected.isNotEmpty(),
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
             enter = slideInVertically(tween(340)) { it / 2 } + fadeIn(tween(240)),
             exit = slideOutVertically(tween(200)) { it / 2 } + fadeOut(tween(160))
@@ -254,8 +276,12 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(22.dp))
-                    .background(Color(0xDE181614))
+                    .background(Color(0xF5181614))
                     .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(22.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {}
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
