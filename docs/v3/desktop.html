@@ -97,17 +97,17 @@
       justify-content: center;
       cursor: pointer;
       position: relative;
-      transition: transform 0.08s ease, box-shadow 0.12s ease;
+      transition: border-color 0.1s ease, box-shadow 0.12s ease;
     }
-    .day-cell:hover { transform: scale(1.08); z-index: 2; border-color: var(--bd-strong); }
+    .day-cell:hover { z-index: 2; border-color: var(--bd-strong); }
     .day-cell.sel { box-shadow: 0 0 0 2px #38BDF8 !important; z-index: 3; }
     .day-cell.dim { opacity: 0.18; }
     .month-block {
-      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .month-block:hover {
       border-color: var(--clay);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
     }
     @keyframes popIn {
       from { opacity: 0; transform: translateY(6px) scale(0.985); }
@@ -162,17 +162,8 @@
     }
     #thought-cloud-box.cloud-hidden {
       opacity: 0;
-      transform: scale(0.94) translateY(4px);
+      transform: scale(0.96) translateY(3px);
     }
-    #thought-cloud-svg {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      transition: opacity 0.16s ease;
-    }
-    #thought-cloud-svg.cloud-hidden { opacity: 0; }
     .tab-pill-active {
       background: var(--clay);
       color: #FFFFFF !important;
@@ -224,18 +215,19 @@
   <!-- MAIN WORKSPACE -->
   <main id="workspace" class="flex-1 min-h-0 p-3 overflow-hidden relative"></main>
 
-  <!-- NON-BLOCKING THOUGHT-CLOUD HOVER CALLOUT + HAND-DRAWN CONNECTOR LINE -->
+  <!-- NON-BLOCKING MONTH HOVER PREVIEW PILL -->
   <div id="thought-cloud-layer">
-    <svg id="thought-cloud-svg" class="cloud-hidden" xmlns="http://www.w3.org/2000/svg"></svg>
     <div id="thought-cloud-box" class="cloud-hidden flex flex-col gap-1.5 overflow-hidden"></div>
   </div>
 
-  <!-- FLOATING COLOR TRAY (when 1+ days selected on Dashboard) -->
-  <div id="color-tray" class="hidden fixed bottom-12 left-1/2 -translate-x-1/2 z-50 glass rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5 max-w-[92vw] flex-wrap pop-in">
-    <span id="tray-count" class="mono text-xs font-extrabold" style="color:#38BDF8;">1 day</span>
-    <div id="tray-pills" class="flex items-center gap-1.5 flex-wrap"></div>
-    <button type="button" onclick="paintSelected(null)" class="px-2.5 py-1 rounded-full text-xs font-bold" style="background:var(--surface); border:1px solid var(--bd);">Clear</button>
-    <button type="button" onclick="clearSelection()" class="px-2 py-1 rounded-full text-xs font-bold" style="background:var(--surface);">✕</button>
+  <!-- FLOATING COLOR TRAY (centered wrapper so pop-in never twitches horizontally) -->
+  <div class="fixed bottom-12 inset-x-0 z-50 flex justify-center pointer-events-none">
+    <div id="color-tray" class="hidden pointer-events-auto glass rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5 max-w-[92vw] flex-wrap pop-in">
+      <span id="tray-count" class="mono text-xs font-extrabold" style="color:#38BDF8;">1 day</span>
+      <div id="tray-pills" class="flex items-center gap-1.5 flex-wrap"></div>
+      <button type="button" onclick="paintSelected(null)" class="px-2.5 py-1 rounded-full text-xs font-bold" style="background:var(--surface); border:1px solid var(--bd);">Clear</button>
+      <button type="button" onclick="clearSelection()" class="px-2 py-1 rounded-full text-xs font-bold" style="background:var(--surface);">✕</button>
+    </div>
   </div>
 
   <!-- BOTTOM GOOGLE-SHEETS TAB BAR -->
@@ -601,13 +593,12 @@
       pushWrite({ action: 'deleteKey', name: k.name });
     }
 
-    /* NON-BLOCKING THOUGHT-CLOUD CALLOUT WITH HAND-DRAWN SVG LINE */
+    /* NON-BLOCKING COMPACT MONTH HOVER PREVIEW (no dots/lines, never blocks cursor) */
     function showMonthHover(m, anchorEl) {
       if (state.tab !== 'dashboard' || isDragging || selectedDays.size > 0) return;
       clearTimeout(hoverTimer);
       hoveredMonth = m;
       const box = document.getElementById('thought-cloud-box');
-      const svg = document.getElementById('thought-cloud-svg');
       const days = daysInMonth(state.year, m);
       const groups = [];
       let mapped = 0;
@@ -640,39 +631,15 @@
 
       const rect = anchorEl.getBoundingClientRect();
       const bw = 236;
-      const bh = Math.min(180, box.scrollHeight || 96);
-      // Place cloud neatly above top-right of card (or below for Q1 top row) so it stays compact & tethered
+      const bh = Math.min(180, box.scrollHeight || 92);
       const qRow = Math.floor(m / 3);
-      let left = Math.min(window.innerWidth - bw - 14, Math.max(14, rect.right - bw + 18));
-      let top = qRow === 0 ? rect.bottom + 14 : Math.max(54, rect.top - bh - 14);
-      // For Q4 bottom row, always place above so it never clips under footer
-      if (qRow === 3) top = Math.max(54, rect.top - bh - 14);
+      let left = Math.min(window.innerWidth - bw - 14, Math.max(14, rect.right - bw));
+      let top = qRow === 0 ? rect.bottom + 8 : Math.max(54, rect.top - bh - 8);
+      if (qRow === 3) top = Math.max(54, rect.top - bh - 8);
 
       box.style.left = `${left}px`;
       box.style.top = `${top}px`;
       box.classList.remove('cloud-hidden');
-
-      // Draw hand-drawn curved dashed connector line + thought bubbles from month header corner to cloud
-      const startX = rect.right - 22;
-      const startY = qRow === 0 ? rect.bottom - 2 : rect.top + 4;
-      const endX = left + bw * 0.62;
-      const endY = qRow === 0 ? top + 2 : top + bh - 2;
-      const ctrlX = (startX + endX) / 2 + (qRow === 0 ? 18 : -16);
-      const ctrlY = (startY + endY) / 2;
-      const strokeColor = state.dark ? 'rgba(217, 107, 67, 0.78)' : 'rgba(200, 90, 50, 0.78)';
-      const dot1X = startX + (endX - startX) * 0.25;
-      const dot1Y = startY + (endY - startY) * 0.25;
-      const dot2X = startX + (endX - startX) * 0.58;
-      const dot2Y = startY + (endY - startY) * 0.58;
-
-      svg.innerHTML = `
-        <path d="M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}"
-              fill="none" stroke="${strokeColor}" stroke-width="1.6" stroke-dasharray="4 3" stroke-linecap="round" />
-        <circle cx="${startX}" cy="${startY}" r="3" fill="${strokeColor}" />
-        <circle cx="${dot1X}" cy="${dot1Y}" r="2.2" fill="${strokeColor}" opacity="0.7" />
-        <circle cx="${dot2X}" cy="${dot2Y}" r="3.2" fill="${strokeColor}" opacity="0.85" />
-      `;
-      svg.classList.remove('cloud-hidden');
     }
 
     function hideMonthHover(immediate = false) {
@@ -680,7 +647,6 @@
       const doHide = () => {
         hoveredMonth = null;
         document.getElementById('thought-cloud-box').classList.add('cloud-hidden');
-        document.getElementById('thought-cloud-svg').classList.add('cloud-hidden');
       };
       if (immediate) doHide();
       else hoverTimer = setTimeout(doHide, 110);
@@ -786,7 +752,7 @@
             const st = kObj ? `background:${kObj.hex}; color:${keyColorText(kObj.hex)};` : '';
             cells += `<div class="day-cell ${isSel ? 'sel' : ''} ${isDim ? 'dim' : ''}" data-md="${dk}" style="${st}"
               onmousedown="onDayDown(event,'${dk}')" onmouseenter="onDayEnter('${dk}')" ondblclick="openDaily(${m},${d},event)">
-              ${d}${ts.length ? `<span class="absolute top-0.5 right-0.5 w-1 h-1 rounded-full" style="background:var(--gold);"></span>` : ''}
+              ${d}${ts.length ? `<span class="pointer-events-none absolute top-0.5 right-0.5 w-1 h-1 rounded-full" style="background:var(--gold);"></span>` : ''}
             </div>`;
           }
           return `
@@ -941,28 +907,59 @@
       `;
     }
 
-    /* RENDER DAILY 30-MIN TAB */
+    /* RENDER DAILY 30-MIN TAB (with Priority Color Banner & Colored Task Chips matching Mobile) */
     function renderDaily() {
       const m = state.activeM, d = state.activeD;
       const paper = getPaper(m, d);
       const tasks = getTasks(m, d);
       const kObj = state.prioMap[`${m}-${d}`] ? keyById(state.prioMap[`${m}-${d}`]) : null;
+      const accentHex = kObj ? kObj.hex : 'var(--clay)';
+      const badgeFg = kObj ? keyColorText(kObj.hex) : '#FFFFFF';
+      const written = paper.slots.filter(s => s.text.trim());
+      const doneCnt = written.filter(s => s.done).length;
+      const pct = written.length ? Math.round((doneCnt / written.length) * 100) : 0;
       const mean = ((paper.focus + paper.output) / 2).toFixed(1);
+      const dow = DOW_FULL[(monOffset(state.year, m) + d - 1) % 7];
 
       return `
         <div class="h-full flex gap-3 min-h-0">
-          <aside class="w-[260px] sheet-card rounded-2xl p-3 flex flex-col gap-2 min-h-0">
-            <div class="flex items-center justify-between">
-              <button type="button" onclick="stepDaily(-1)" class="px-2 py-1 rounded-lg text-xs" style="background:var(--surface);">‹</button>
-              <div class="text-center">
-                <div class="serif text-lg font-extrabold">${M_SHORT[m]} ${d}, ${state.year}</div>
-                <div class="text-[11px]" style="color:var(--muted);">${kObj ? esc(kObj.name) : 'Unassigned'}</div>
+          <aside class="w-[290px] sheet-card rounded-2xl p-3 flex flex-col gap-2.5 min-h-0" style="${kObj ? `border-color:${kObj.hex}66;` : ''}">
+            <!-- Priority-Colored Day Banner (matches Mobile Daily) -->
+            <div class="rounded-xl p-2.5 flex flex-col gap-2 shrink-0"
+                 style="background:${kObj ? `linear-gradient(135deg, ${kObj.hex}38 0%, var(--surface) 100%)` : 'var(--surface)'}; border:1px solid ${kObj ? `${kObj.hex}77` : 'var(--bd)'};">
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="stepDaily(-1)" class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center" style="background:var(--paper); border:1px solid var(--bd);">‹</button>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-xl mono text-sm font-extrabold flex items-center justify-center shrink-0 shadow"
+                       style="background:${accentHex}; color:${badgeFg};">${d}</div>
+                  <div class="min-w-0">
+                    <div class="serif text-base font-extrabold leading-tight">${M_SHORT[m]} ${d}, ${state.year}</div>
+                    <div class="text-[11px] truncate" style="color:var(--muted);">${dow}</div>
+                  </div>
+                </div>
+                <button type="button" onclick="stepDaily(1)" class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center" style="background:var(--paper); border:1px solid var(--bd);">›</button>
               </div>
-              <button type="button" onclick="stepDaily(1)" class="px-2 py-1 rounded-lg text-xs" style="background:var(--surface);">›</button>
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold truncate"
+                      style="background:${kObj ? kObj.hex : 'var(--paper)'}; color:${kObj ? badgeFg : 'var(--muted)'}; border:1px solid rgba(255,255,255,0.2);">
+                  ${kObj ? esc(kObj.name) : 'Unassigned Day'}
+                </span>
+                <span class="mono text-[10px] font-bold" style="color:var(--muted);">${doneCnt}/${written.length} ✓</span>
+              </div>
+              <div class="w-full h-1 rounded-full overflow-hidden" style="background:rgba(255,255,255,0.12);">
+                <div class="h-full rounded-full transition-all duration-200" style="width:${pct}%; background:${accentHex};"></div>
+              </div>
             </div>
-            <div class="mono text-[10px] uppercase pt-2" style="color:var(--muted);">Month Tasks for ${M_SHORT[m]} ${d}</div>
+
+            <div class="mono text-[10px] uppercase" style="color:var(--muted);">Month Tasks for ${M_SHORT[m]} ${d}</div>
             <div class="flex-1 overflow-y-auto no-scrollbar space-y-1.5">
-              ${tasks.length ? tasks.map(t => `<button type="button" onclick="placeTaskInFirstSlot('${esc(t.text)}')" class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-semibold transition hover:opacity-85" style="background:var(--surface); border:1px solid var(--bd);">+ ${esc(t.text)}</button>`).join('') : `<div class="text-xs" style="color:var(--muted);">No Month tasks for this day.</div>`}
+              ${tasks.length ? tasks.map(t => `
+                <button type="button" onclick="placeTaskInFirstSlot('${esc(t.text)}')"
+                  class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition hover:opacity-85"
+                  style="background:${kObj ? `${kObj.hex}22` : 'var(--surface)'}; border:1px solid ${kObj ? `${kObj.hex}66` : 'var(--bd)'};">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${accentHex};"></span>
+                  <span class="truncate ${t.done ? 'line-through opacity-50' : ''}">${esc(t.text)}</span>
+                </button>`).join('') : `<div class="text-xs" style="color:var(--muted);">No Month tasks for this day.</div>`}
             </div>
             <div class="grid grid-cols-3 gap-1.5 pt-2 border-t" style="border-color:var(--bd);">
               <div class="p-2 rounded-xl text-center" style="background:var(--surface);"><div class="mono text-[9px]" style="color:var(--muted);">FOCUS</div><input type="number" min="0" max="100" value="${paper.focus}" onchange="getPaper(${m},${d}).focus=+this.value||0;saveLocal();render();" class="w-full text-center bg-transparent mono text-sm font-extrabold outline-none" /></div>
@@ -970,13 +967,16 @@
               <div class="p-2 rounded-xl text-center" style="background:#D4AF37; color:#141416;"><div class="mono text-[9px] font-bold">MEAN</div><div class="mono text-sm font-extrabold">${mean}%</div></div>
             </div>
           </aside>
-          <section class="flex-1 sheet-card rounded-2xl p-3 flex flex-col min-h-0">
-            <div class="mono text-[11px] font-bold pb-2 border-b shrink-0" style="border-color:var(--bd); color:var(--muted);">30-Minute Execution Log (06:00 – 21:30)</div>
+          <section class="flex-1 sheet-card rounded-2xl p-3 flex flex-col min-h-0" style="${kObj ? `border-color:${kObj.hex}44;` : ''}">
+            <div class="flex items-center justify-between pb-2 border-b shrink-0" style="border-color:var(--bd);">
+              <span class="mono text-[11px] font-bold" style="color:var(--muted);">30-Minute Execution Log (06:00 – 21:30)</span>
+              ${kObj ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-bold"><span class="w-2.5 h-2.5 rounded-full" style="background:${kObj.hex};"></span>${esc(kObj.name)}</span>` : ''}
+            </div>
             <div class="flex-1 overflow-y-auto no-scrollbar grid grid-cols-2 gap-x-4 gap-y-1 pt-2">
               ${paper.slots.map((s, idx) => `
                 <div class="flex items-center gap-2 py-0.5 border-b" style="border-color:var(--bd);">
                   <span class="mono text-[11px] w-11 shrink-0" style="color:var(--muted);">${s.time}</span>
-                  <input type="checkbox" ${s.done?'checked':''} onchange="getPaper(${m},${d}).slots[${idx}].done=this.checked;saveLocal();render();" class="accent-[#D96B43]" />
+                  <input type="checkbox" ${s.done?'checked':''} onchange="getPaper(${m},${d}).slots[${idx}].done=this.checked;saveLocal();render();" style="accent-color:${kObj ? kObj.hex : '#D96B43'};" />
                   <input type="text" value="${esc(s.text)}" placeholder="—" onchange="getPaper(${m},${d}).slots[${idx}].text=this.value;saveLocal();"
                     class="flex-1 bg-transparent text-xs outline-none ${s.done?'line-through opacity-50':''}" style="color:var(--fg);" />
                 </div>
@@ -1011,7 +1011,7 @@
       e.stopPropagation();
       hideMonthHover(true);
       const now = Date.now();
-      if (e.detail >= 2 || (lastDayClickKey === dk && now - lastDayClickMs < 360)) {
+      if (e.detail >= 2 || (lastDayClickKey === dk && now - lastDayClickMs < 500)) {
         lastDayClickKey = null;
         lastDayClickMs = 0;
         isDragging = false;
