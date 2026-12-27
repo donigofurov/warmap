@@ -71,6 +71,7 @@ async fn main() {
 
     let static_dir = PathBuf::from(env::var("STATIC_DIR").unwrap_or_else(|_| "docs/v3".to_string()));
     let index_file = static_dir.join("index.html");
+    let desktop_file = static_dir.join("desktop.html");
 
     let app = Router::new()
         .route("/api/health", get(health))
@@ -80,6 +81,10 @@ async fn main() {
         .route("/api/auth/logout", post(auth::auth_logout))
         .route("/api/sheet/read", get(sheets::read_sheet))
         .route("/api/sheet/write", post(sheets::write_sheet))
+        .route_service("/desktop", ServeFile::new(desktop_file.clone()))
+        .route_service("/desktop/", ServeFile::new(desktop_file))
+        .route_service("/mobile", ServeFile::new(index_file.clone()))
+        .route_service("/mobile/", ServeFile::new(index_file.clone()))
         .fallback_service(ServeDir::new(static_dir).fallback(ServeFile::new(index_file)))
         .with_state(state);
 

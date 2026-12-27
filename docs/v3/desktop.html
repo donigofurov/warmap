@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>War Map — Desktop Sheet Command Center</title>
+  <link rel="icon" type="image/png" href="./assets/app-icon-dark-180.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700;6..72,800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #110F0D;
+      --paper: #181512;
+      --surface: #211D19;
+      --fg: #F2E9D8;
+      --muted: #9A8E7B;
+      --bd: rgba(242, 233, 216, 0.13);
+      --bd-strong: rgba(242, 233, 216, 0.28);
+      --cell-bg: rgba(255, 255, 255, 0.03);
+      --glass-bg: rgba(24, 21, 18, 0.84);
+      --glass-bd: rgba(242, 233, 216, 0.18);
+      --clay: #D96B43;
+      --gold: #D4AF37;
+    }
+    body.th-light {
+      --bg: #EFE6D0;
+      --paper: #FAF4E6;
+      --surface: #ECE2CA;
+      --fg: #1F1914;
+      --muted: #6E6252;
+      --bd: rgba(31, 25, 20, 0.14);
+      --bd-strong: rgba(31, 25, 20, 0.30);
+      --cell-bg: rgba(31, 25, 20, 0.035);
+      --glass-bg: rgba(250, 244, 230, 0.86);
+      --glass-bd: rgba(31, 25, 20, 0.14);
+      --clay: #C85A32;
+      --gold: #B9821E;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .serif { font-family: "Newsreader", Georgia, serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(170%);
+      -webkit-backdrop-filter: blur(22px) saturate(170%);
+      border: 1px solid var(--glass-bd);
+    }
+    .sheet-card {
+      background: var(--paper);
+      border: 1px solid var(--bd);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Quarter Banner Palette (matches Google Sheets War Map) */
+    .q-head-0 { background: #5C4B2C; color: #FAF4E6; }
+    .q-head-1 { background: #265C47; color: #FAF4E6; }
+    .q-head-2 { background: #7D3B1A; color: #FAF4E6; }
+    .q-head-3 { background: #58285E; color: #FAF4E6; }
+
+    .goal-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed var(--bd);
+      color: var(--fg);
+      font-size: 11px;
+      line-height: 1.25;
+      padding: 1px 4px;
+      outline: none;
+    }
+    .goal-input:focus {
+      border-bottom-color: var(--clay);
+      background: var(--surface);
+      border-radius: 4px;
+    }
+    .day-cell {
+      user-select: none;
+      border-radius: 5px;
+      background: var(--cell-bg);
+      border: 1px solid transparent;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.12s ease;
+    }
+    .day-cell:hover { transform: scale(1.08); z-index: 2; border-color: var(--bd-strong); }
+    .day-cell.sel { box-shadow: 0 0 0 2px #38BDF8 !important; z-index: 3; }
+    .day-cell.dim { opacity: 0.18; }
+    .month-block {
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .month-block:hover {
+      border-color: var(--clay);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-in { animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+  </style>
+</head>
+<body class="h-screen flex flex-col">
+
+  <!-- TOP COMMAND BAR -->
+  <header class="glass px-4 py-2 flex items-center justify-between gap-3 shrink-0 z-30">
+    <div class="flex items-center gap-3 min-w-0">
+      <img src="./assets/roman-helmet-v5-128.png" alt="War Map" class="w-8 h-8 object-contain shrink-0" />
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 id="hdr-title" class="serif text-xl font-extrabold tracking-tight leading-none">2027 War Map</h1>
+          <span id="sync-badge" class="mono text-[10px] px-2 py-0.5 rounded-full font-bold" style="background:var(--surface); color:var(--muted); border:1px solid var(--bd);">Local</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Google Sheet Link & Auth -->
+    <div class="flex items-center gap-2 flex-1 max-w-xl justify-center">
+      <form id="sheet-link-form" class="flex items-center gap-1.5 flex-1">
+        <input id="sheet-url-inp" type="text" placeholder="Paste your 2027 Google Sheet URL or ID to 2-way sync..."
+          class="flex-1 px-3 py-1.5 rounded-xl text-xs mono outline-none"
+          style="background:var(--surface); border:1px solid var(--bd); color:var(--fg);" />
+        <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0"
+          style="background:var(--surface); border:1px solid var(--bd-strong);">Link</button>
+      </form>
+      <button id="auth-btn" type="button" onclick="handleAuthClick()"
+        class="px-3 py-1.5 rounded-xl text-xs font-extrabold text-white shrink-0 transition active:scale-95"
+        style="background:var(--clay);">Sign in with Google</button>
+      <button id="sync-now-btn" type="button" onclick="syncFromSheet(true)" title="Sync now"
+        class="px-2.5 py-1.5 rounded-xl text-xs font-bold shrink-0"
+        style="background:var(--surface); border:1px solid var(--bd);">↻</button>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="theme-btn" type="button" onclick="toggleTheme()"
+        class="px-2.5 py-1.5 rounded-xl text-xs mono font-bold"
+        style="background:var(--surface); border:1px solid var(--bd);">◐ Dark</button>
+      <a href="/mobile" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold"
+        style="background:var(--surface); border:1px solid var(--bd); color:var(--muted); text-decoration:none;">Mobile ↗</a>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main id="workspace" class="flex-1 min-h-0 p-3 overflow-hidden relative"></main>
+
+  <!-- BIG-PICTURE HOVER MONTH POPOVER (Dashboard) -->
+  <div id="hover-popover" class="hidden fixed z-40 w-[340px] max-h-[70vh] glass rounded-2xl p-3.5 shadow-2xl flex flex-col gap-2 pointer-events-auto pop-in"></div>
+
+  <!-- FLOATING COLOR TRAY (when 1+ days selected on Dashboard) -->
+  <div id="color-tray-scrim" class="hidden fixed inset-0 z-40" onclick="clearSelection()"></div>
+  <div id="color-tray" class="hidden fixed bottom-12 left-1/2 -translate-x-1/2 z-50 glass rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5 max-w-[92vw] flex-wrap pop-in">
+    <span id="tray-count" class="mono text-xs font-extrabold" style="color:#38BDF8;">1 day</span>
+    <div id="tray-pills" class="flex items-center gap-1.5 flex-wrap"></div>
+    <button type="button" onclick="paintSelected(null)" class="px-2.5 py-1 rounded-full text-xs font-bold" style="background:var(--surface); border:1px solid var(--bd);">Clear</button>
+    <button type="button" onclick="clearSelection()" class="px-2 py-1 rounded-full text-xs font-bold" style="background:var(--surface);">✕</button>
+  </div>
+
+  <!-- BOTTOM GOOGLE-SHEETS TAB BAR -->
+  <footer class="glass px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 z-30">
+    <div id="sheet-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
+    <div class="mono text-[10px] shrink-0 hidden md:block" style="color:var(--muted);">
+      Hover any month for full tasks · Drag days to color · Double-click a day for 30m Daily
+    </div>
+  </footer>
+
+  <script>
+    const M_SHORT = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const M_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const DOW_SHORT = ['M','T','W','T','F','S','S'];
+    const DOW_FULL = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    const SWATCHES = ['#EF4444','#F97316','#EAB308','#14B8A6','#3B82F6','#8B5CF6','#EC4899','#84CC16','#06B6D4','#A855F7'];
+
+    const STORAGE_KEY = 'warmap_desktop_v1';
+    let state = {
+      year: 2027,
+      title: '2027 War Map',
+      tab: 'dashboard', // 'dashboard' | 0..11 | 'daily'
+      activeM: 0,
+      activeD: 1,
+      sheetId: '',
+      signedIn: false,
+      email: '',
+      dark: true,
+      spotlightKey: null,
+      keys: [
+        { kid: 'k0', name: 'Deep Work', hex: '#D4A024' },
+        { kid: 'k1', name: 'Outreach', hex: '#EF4444' },
+        { kid: 'k2', name: 'Build / Systems', hex: '#3B82F6' },
+        { kid: 'k3', name: 'Rest / Holiday', hex: '#EC4899' }
+      ],
+      prioMap: {},          // "m-d" -> kid
+      quarterGoals: [
+        ['','','','','',''],
+        ['','','','','',''],
+        ['','','','','',''],
+        ['','','','','','']
+      ],
+      monthTasks: {},       // "m-d" -> [{ text, done }]
+      monthObjectives: {},  // m -> [{ text, done }]
+      monthNotes: {},       // m -> string
+      dailyPapers: {}       // "m-d" -> { focus, output, slots: [{ time, text, done }] }
+    };
+
+    let selectedDays = new Set(); // "m-d"
+    let dragAnchor = null;
+    let isDragging = false;
+    let hoverTimer = null;
+    let popoverPinned = false;
+    let inFlightWrites = 0;
+    let writeSeq = 0;
+    let lastWriteMs = 0;
+    let addingKey = false;
+    let newKeyHex = SWATCHES[0];
+
+    function daysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+    function monOffset(y, m) { return (new Date(y, m, 1).getDay() + 6) % 7; }
+    function keyById(kid) { return state.keys.find(k => k.kid === kid) || null; }
+    function keyColorText(hex) {
+      if (!hex) return '#FFFFFF';
+      const c = hex.replace('#','');
+      const r = parseInt(c.slice(0,2),16), g = parseInt(c.slice(2,4),16), b = parseInt(c.slice(4,6),16);
+      return (r * 0.299 + g * 0.587 + b * 0.114) > 150 ? '#141416' : '#FFFFFF';
+    }
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function getTasks(m, d) { return state.monthTasks[`${m}-${d}`] || []; }
+    function getObjs(m) { return state.monthObjectives[m] || []; }
+    function getPaper(m, d) {
+      const k = `${m}-${d}`;
+      if (!state.dailyPapers[k]) {
+        const slots = [];
+        for (let h = 6; h <= 21; h++) {
+          const hh = String(h).padStart(2, '0');
+          slots.push({ time: `${hh}:00`, text: '', done: false });
+          slots.push({ time: `${hh}:30`, text: '', done: false });
+        }
+        state.dailyPapers[k] = { focus: 80, output: 85, slots };
+      }
+      return state.dailyPapers[k];
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          year: state.year, title: state.title, sheetId: state.sheetId, dark: state.dark,
+          keys: state.keys, prioMap: state.prioMap, quarterGoals: state.quarterGoals,
+          monthTasks: state.monthTasks, monthObjectives: state.monthObjectives,
+          monthNotes: state.monthNotes, dailyPapers: state.dailyPapers
+        }));
+      } catch (_) {}
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        Object.assign(state, d);
+        if (!Array.isArray(state.quarterGoals) || state.quarterGoals.length !== 4) {
+          state.quarterGoals = [0,1,2,3].map(() => ['','','','','','']);
+        }
+      } catch (_) {}
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('th-light', !state.dark);
+      const btn = document.getElementById('theme-btn');
+      if (btn) btn.textContent = state.dark ? '◐ Dark' : '☀ Light';
+    }
+
+    function toggleTheme() {
+      state.dark = !state.dark;
+      applyTheme();
+      saveLocal();
+    }
+
+    function setBadge(txt, ok) {
+      const el = document.getElementById('sync-badge');
+      if (!el) return;
+      el.textContent = txt;
+      el.style.color = ok ? '#4ADE80' : 'var(--muted)';
+    }
+
+    async function checkAuth() {
+      try {
+        const r = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        const d = await r.json();
+        state.signedIn = Boolean(d.signedIn);
+        state.email = d.email || '';
+        const btn = document.getElementById('auth-btn');
+        if (state.signedIn) {
+          btn.textContent = `✓ ${state.email.split('@')[0] || 'Google'}`;
+          btn.title = `Signed in as ${state.email} (click to sign out)`;
+          btn.style.background = '#265C47';
+          setBadge(state.sheetId ? '2-Way Active' : 'Signed in · Paste Sheet URL', true);
+        } else {
+          btn.textContent = 'Sign in with Google';
+          btn.style.background = 'var(--clay)';
+        }
+      } catch (_) {}
+    }
+
+    async function handleAuthClick() {
+      if (state.signedIn) {
+        if (!confirm(`Sign out of ${state.email}?`)) return;
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        state.signedIn = false;
+        state.email = '';
+        await checkAuth();
+        return;
+      }
+      location.href = '/api/auth/google?desktop=1';
+    }
+
+    async function pushWrite(payload) {
+      saveLocal();
+      if (!state.signedIn || !state.sheetId) return;
+      inFlightWrites++;
+      writeSeq++;
+      lastWriteMs = Date.now();
+      setBadge('Syncing…', true);
+      try {
+        const r = await fetch('/api/sheet/write', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ sheetId: state.sheetId, ...payload })
+        });
+        if (r.ok) setBadge('2-Way Synced', true);
+      } catch (_) {
+        setBadge('Sync error', false);
+      } finally {
+        inFlightWrites = Math.max(0, inFlightWrites - 1);
+        lastWriteMs = Date.now();
+      }
+    }
+
+    async function syncFromSheet(force = false) {
+      if (!state.signedIn || !state.sheetId) return;
+      if (!force && (inFlightWrites > 0 || Date.now() - lastWriteMs < 6000)) return;
+      const seqStart = writeSeq;
+      setBadge('Reading sheet…', true);
+      try {
+        const r = await fetch(`/api/sheet/read?sheetId=${encodeURIComponent(state.sheetId)}`, { credentials: 'same-origin' });
+        const d = await r.json();
+        if (!r.ok || !d.ok) {
+          setBadge(d.error || 'Read error', false);
+          return;
+        }
+        if (!force && (inFlightWrites > 0 || writeSeq !== seqStart || Date.now() - lastWriteMs < 6000)) return;
+
+        state.title = d.sheetTitle || '2027 War Map';
+        const ym = state.title.match(/\b(20\d{2})\b/);
+        if (ym) state.year = parseInt(ym[1], 10);
+
+        if (Array.isArray(d.keys) && d.keys.length) {
+          state.keys = d.keys;
+        }
+        const hexMap = {};
+        state.keys.forEach(k => { hexMap[k.hex.toLowerCase()] = k.kid; });
+
+        state.prioMap = {};
+        (d.coloredDays || []).forEach(cd => {
+          const h = (cd.hex || '').toLowerCase();
+          let kid = hexMap[h];
+          if (!kid) {
+            kid = `k_${state.keys.length}`;
+            state.keys.push({ kid, name: `Highlight ${state.keys.length + 1}`, hex: h });
+            hexMap[h] = kid;
+          }
+          state.prioMap[`${cd.m}-${cd.day}`] = kid;
+        });
+
+        if (Array.isArray(d.quarterGoals) && d.quarterGoals.length === 4) {
+          state.quarterGoals = d.quarterGoals.map(q => {
+            const arr = (q || []).slice(0, 6);
+            while (arr.length < 6) arr.push('');
+            return arr;
+          });
+        }
+
+        state.monthTasks = {};
+        state.monthObjectives = {};
+        const dayCols = [0, 2, 4, 6, 8, 10, 12];
+        (d.months || []).forEach((rows, mIdx) => {
+          const doneRows = (d.monthsDone || [])[mIdx] || [];
+          const activeDay = {};
+          const objs = [];
+          let inObj = false;
+          rows.forEach((row, rIdx) => {
+            const dRow = doneRows[rIdx] || [];
+            if (row.some(c => /main objectives/i.test(c || ''))) { inObj = true; return; }
+            if (inObj) {
+              const t = (row[4] || '').trim();
+              if (t && !/^(main objectives|notes)/i.test(t)) {
+                objs.push({ text: t, done: Boolean(dRow[4]) });
+              }
+              return;
+            }
+            const hasNum = dayCols.some(c => {
+              const v = (row[c] || '').trim();
+              return /^\d{1,2}$/.test(v) && +v >= 1 && +v <= 31;
+            });
+            const hasText = dayCols.some(c => {
+              const v = (row[c] || '').trim();
+              return v && !(/^\d{1,2}$/.test(v) && +v >= 1 && +v <= 31);
+            });
+            if (hasNum && !hasText) {
+              Object.keys(activeDay).forEach(k => delete activeDay[k]);
+              dayCols.forEach(c => {
+                const v = (row[c] || '').trim();
+                if (/^\d{1,2}$/.test(v)) activeDay[c] = +v;
+              });
+              return;
+            }
+            dayCols.forEach(c => {
+              const day = activeDay[c];
+              const txt = (row[c] || '').trim();
+              if (day && txt) {
+                const k = `${mIdx}-${day}`;
+                if (!state.monthTasks[k]) state.monthTasks[k] = [];
+                state.monthTasks[k].push({ text: txt, done: Boolean(dRow[c]) });
+              }
+            });
+          });
+          state.monthObjectives[mIdx] = objs;
+        });
+
+        saveLocal();
+        setBadge('2-Way Synced', true);
+        render();
+      } catch (e) {
+        setBadge('Offline / error', false);
+      }
+    }
+
+    document.getElementById('sheet-link-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const raw = document.getElementById('sheet-url-inp').value.trim();
+      if (!raw) return;
+      const m = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      state.sheetId = m ? m[1] : raw;
+      document.getElementById('sheet-url-inp').value = state.sheetId;
+      saveLocal();
+      if (!state.signedIn) {
+        setBadge('Linked · Sign in to sync', false);
+      } else {
+        await syncFromSheet(true);
+      }
+    });
+
+    function clearSelection() {
+      selectedDays.clear();
+      renderColorTray();
+      document.querySelectorAll('.day-cell.sel').forEach(el => el.classList.remove('sel'));
+    }
+
+    function paintSelected(kid) {
+      if (!selectedDays.size) return;
+      const daysPayload = [];
+      selectedDays.forEach(k => {
+        const [m, d] = k.split('-').map(Number);
+        if (kid) state.prioMap[k] = kid; else delete state.prioMap[k];
+        daysPayload.push({ m, day: d });
+      });
+      const keyObj = kid ? keyById(kid) : null;
+      selectedDays.clear();
+      render();
+      pushWrite({ action: 'colorDays', days: daysPayload, hex: keyObj ? keyObj.hex : '#ffffff' });
+    }
+
+    function renderColorTray() {
+      const tray = document.getElementById('color-tray');
+      const scrim = document.getElementById('color-tray-scrim');
+      if (!selectedDays.size) {
+        tray.classList.add('hidden');
+        scrim.classList.add('hidden');
+        return;
+      }
+      tray.classList.remove('hidden');
+      scrim.classList.remove('hidden');
+      document.getElementById('tray-count').textContent = `${selectedDays.size} ${selectedDays.size === 1 ? 'day' : 'days'} selected`;
+      document.getElementById('tray-pills').innerHTML = state.keys.map(k => `
+        <button type="button" onclick="paintSelected('${esc(k.kid)}')"
+          class="px-2.5 py-1 rounded-full text-xs font-bold transition hover:scale-105"
+          style="background:${k.hex}; color:${keyColorText(k.hex)};">${esc(k.name)}</button>
+      `).join('');
+    }
+
+    function saveGoal(q, row, val) {
+      if (state.quarterGoals[q][row] === val) return;
+      state.quarterGoals[q][row] = val;
+      pushWrite({ action: 'saveQuarterGoal', quarter: q, row, text: val });
+    }
+
+    function toggleSpotlight(kid) {
+      state.spotlightKey = state.spotlightKey === kid ? null : kid;
+      render();
+    }
+
+    function submitNewKey(e) {
+      e.preventDefault();
+      const inp = document.getElementById('new-key-name');
+      const name = (inp ? inp.value : '').trim();
+      if (!name) return;
+      const kid = `k_${Date.now()}`;
+      state.keys.push({ kid, name, hex: newKeyHex });
+      addingKey = false;
+      render();
+      pushWrite({ action: 'saveKey', name, hex: newKeyHex });
+    }
+
+    function deleteKey(kid, ev) {
+      ev.stopPropagation();
+      const k = keyById(kid);
+      if (!k) return;
+      state.keys = state.keys.filter(x => x.kid !== kid);
+      Object.keys(state.prioMap).forEach(dk => { if (state.prioMap[dk] === kid) delete state.prioMap[dk]; });
+      if (state.spotlightKey === kid) state.spotlightKey = null;
+      render();
+      pushWrite({ action: 'deleteKey', name: k.name });
+    }
+
+    /* HOVER BIG-PICTURE MONTH POPOVER */
+    function showMonthHover(m, anchorEl) {
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => {
+        if (state.tab !== 'dashboard') return;
+        const pop = document.getElementById('hover-popover');
+        const days = daysInMonth(state.year, m);
+        const groups = [];
+        let mapped = 0;
+        for (let d = 1; d <= days; d++) {
+          if (state.prioMap[`${m}-${d}`]) mapped++;
+          const ts = getTasks(m, d);
+          if (ts.length) groups.push({ d, ts });
+        }
+        const objs = getObjs(m);
+        const totalTasks = groups.reduce((a, g) => a + g.ts.length, 0);
+
+        pop.innerHTML = `
+          <div class="flex items-center justify-between border-b pb-2" style="border-color:var(--bd);">
+            <div>
+              <div class="mono text-[10px] uppercase tracking-wider" style="color:var(--muted);">${mapped}/${days} mapped · ${totalTasks} tasks</div>
+              <div class="serif text-lg font-extrabold leading-tight">${M_FULL[m]} ${state.year}</div>
+            </div>
+            <button type="button" onclick="hideMonthHover(true); openTab(${m});"
+              class="px-2.5 py-1 rounded-full text-xs font-bold text-white" style="background:var(--clay);">Open ${M_SHORT[m]} →</button>
+          </div>
+          ${objs.length ? `<div class="space-y-1">
+            <div class="mono text-[10px] uppercase" style="color:var(--muted);">Main Objectives</div>
+            ${objs.map(o => `<div class="text-xs flex gap-1.5 ${o.done ? 'line-through opacity-50' : ''}"><span style="color:var(--gold);">◆</span><span>${esc(o.text)}</span></div>`).join('')}
+          </div>` : ''}
+          <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-1.5">
+            ${groups.length ? groups.map(g => `
+              <div class="rounded-xl p-2 space-y-0.5" style="background:var(--surface); border:1px solid var(--bd);">
+                <button type="button" onclick="hideMonthHover(true); openDaily(${m}, ${g.d});" class="mono text-[10px] font-extrabold hover:underline" style="color:var(--clay);">${M_SHORT[m]} ${g.d}</button>
+                ${g.ts.map(t => `<div class="text-xs leading-snug ${t.done ? 'line-through opacity-50' : ''}">• ${esc(t.text)}</div>`).join('')}
+              </div>
+            `).join('') : `<div class="text-xs py-4 text-center" style="color:var(--muted);">No tasks scheduled in ${M_FULL[m]} yet.<br/>Click <b>Open ${M_SHORT[m]}</b> to add tasks.</div>`}
+          </div>
+        `;
+
+        const rect = anchorEl.getBoundingClientRect();
+        pop.classList.remove('hidden');
+        const pw = 340, ph = Math.min(460, window.innerHeight * 0.68);
+        let left = rect.right + 10;
+        if (left + pw > window.innerWidth - 12) left = Math.max(12, rect.left - pw - 10);
+        let top = Math.min(window.innerHeight - ph - 52, Math.max(58, rect.top));
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+      }, 160);
+    }
+
+    function hideMonthHover(immediate = false) {
+      clearTimeout(hoverTimer);
+      if (immediate) {
+        popoverPinned = false;
+        document.getElementById('hover-popover').classList.add('hidden');
+        return;
+      }
+      hoverTimer = setTimeout(() => {
+        if (!popoverPinned) document.getElementById('hover-popover').classList.add('hidden');
+      }, 180);
+    }
+
+    const popEl = document.getElementById('hover-popover');
+    popEl.addEventListener('mouseenter', () => { popoverPinned = true; clearTimeout(hoverTimer); });
+    popEl.addEventListener('mouseleave', () => { popoverPinned = false; hideMonthHover(false); });
+
+    function openTab(t) {
+      hideMonthHover(true);
+      clearSelection();
+      state.tab = t;
+      if (typeof t === 'number') state.activeM = t;
+      render();
+    }
+
+    function openDaily(m, d) {
+      hideMonthHover(true);
+      clearSelection();
+      state.activeM = m;
+      state.activeD = d;
+      state.tab = 'daily';
+      render();
+    }
+
+    function addMonthTask(m, d, text) {
+      const clean = (text || '').trim();
+      if (!clean) return;
+      const k = `${m}-${d}`;
+      if (!state.monthTasks[k]) state.monthTasks[k] = [];
+      if (state.monthTasks[k].length >= 7) return;
+      state.monthTasks[k].push({ text: clean, done: false });
+      render();
+      pushWrite({ action: 'addTask', month: m, monthShort: M_SHORT[m], day: d, text: clean });
+    }
+
+    function toggleMonthTask(m, d, idx) {
+      const list = state.monthTasks[`${m}-${d}`];
+      if (!list || !list[idx]) return;
+      list[idx].done = !list[idx].done;
+      const t = list[idx];
+      render();
+      pushWrite({ action: 'toggleTask', month: m, monthShort: M_SHORT[m], day: d, text: t.text, done: t.done });
+    }
+
+    function deleteMonthTask(m, d, idx) {
+      const list = state.monthTasks[`${m}-${d}`];
+      if (!list || !list[idx]) return;
+      const [removed] = list.splice(idx, 1);
+      render();
+      pushWrite({ action: 'deleteTask', month: m, monthShort: M_SHORT[m], day: d, text: removed.text });
+    }
+
+    function addObjective(m, text) {
+      const clean = (text || '').trim();
+      if (!clean) return;
+      if (!state.monthObjectives[m]) state.monthObjectives[m] = [];
+      state.monthObjectives[m].push({ text: clean, done: false });
+      render();
+      pushWrite({ action: 'addObjective', month: m, monthShort: M_SHORT[m], text: clean });
+    }
+
+    function toggleObjective(m, idx) {
+      const list = state.monthObjectives[m];
+      if (!list || !list[idx]) return;
+      list[idx].done = !list[idx].done;
+      render();
+      pushWrite({ action: 'toggleObjective', month: m, monthShort: M_SHORT[m], text: list[idx].text, done: list[idx].done });
+    }
+
+    /* RENDER DASHBOARD (TRUE GOOGLE SHEETS LAYOUT: A:C Goals | D:X 12 Months | Z:AA Keys) */
+    function renderDashboard() {
+      const quartersHtml = [0, 1, 2, 3].map(q => {
+        const ms = [q * 3, q * 3 + 1, q * 3 + 2];
+        const goalsInputs = [0, 1, 2, 3, 4, 5].map(r => `
+          <input class="goal-input" type="text" value="${esc(state.quarterGoals[q][r])}"
+            placeholder="${r === 0 ? `Q${q + 1} main goal...` : ''}"
+            onchange="saveGoal(${q}, ${r}, this.value)"
+            onkeydown="if(event.key==='Enter'){this.blur();}" />
+        `).join('');
+
+        const monthsHtml = ms.map(m => {
+          const off = monOffset(state.year, m);
+          const days = daysInMonth(state.year, m);
+          let tCount = 0;
+          let cells = '';
+          for (let i = 0; i < off; i++) cells += `<div></div>`;
+          for (let d = 1; d <= days; d++) {
+            const dk = `${m}-${d}`;
+            const kid = state.prioMap[dk];
+            const kObj = kid ? keyById(kid) : null;
+            const ts = getTasks(m, d);
+            tCount += ts.length;
+            const isSel = selectedDays.has(dk);
+            const isDim = state.spotlightKey && kid !== state.spotlightKey;
+            const st = kObj ? `background:${kObj.hex}; color:${keyColorText(kObj.hex)};` : '';
+            cells += `<div class="day-cell ${isSel ? 'sel' : ''} ${isDim ? 'dim' : ''}" data-md="${dk}" style="${st}"
+              onmousedown="onDayDown(event,'${dk}')" onmouseenter="onDayEnter('${dk}')" ondblclick="openDaily(${m},${d})">
+              ${d}${ts.length ? `<span class="absolute top-0.5 right-0.5 w-1 h-1 rounded-full" style="background:var(--gold);"></span>` : ''}
+            </div>`;
+          }
+          return `
+            <div class="sheet-card month-block rounded-xl flex flex-col min-h-0 overflow-hidden"
+                 onmouseenter="showMonthHover(${m}, this)" onmouseleave="hideMonthHover(false)">
+              <div class="q-head-${q} px-2 py-0.5 flex items-center justify-between shrink-0 cursor-pointer" onclick="openTab(${m})">
+                <span class="mono text-[11px] font-extrabold tracking-wider">${M_SHORT[m]}</span>
+                <span class="mono text-[9px] opacity-85">${tCount ? `${tCount} tasks` : M_FULL[m]}</span>
+              </div>
+              <div class="grid grid-cols-7 px-1 pt-0.5 text-center mono text-[8px] shrink-0" style="color:var(--muted);">
+                ${DOW_SHORT.map(w => `<span>${w}</span>`).join('')}
+              </div>
+              <div class="flex-1 min-h-0 grid grid-cols-7 auto-rows-fr gap-0.5 p-1">${cells}</div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="grid gap-2 min-h-0" style="grid-template-columns: 235px repeat(3, minmax(0, 1fr));">
+            <div class="sheet-card rounded-xl flex flex-col min-h-0 overflow-hidden">
+              <div class="q-head-${q} px-2.5 py-0.5 flex items-center justify-between shrink-0">
+                <span class="mono text-[11px] font-extrabold tracking-wider">Q${q + 1} GOALS</span>
+                <span class="mono text-[9px] opacity-80">${M_SHORT[ms[0]]}–${M_SHORT[ms[2]]}</span>
+              </div>
+              <div class="flex-1 min-h-0 px-2 py-1 flex flex-col justify-between overflow-hidden">${goalsInputs}</div>
+            </div>
+            ${monthsHtml}
+          </div>
+        `;
+      }).join('');
+
+      const keysHtml = state.keys.map(k => {
+        const active = state.spotlightKey === k.kid;
+        return `
+          <div onclick="toggleSpotlight('${esc(k.kid)}')"
+            class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl cursor-pointer transition"
+            style="${active ? `background:${k.hex}; color:${keyColorText(k.hex)};` : 'background:var(--surface); border:1px solid var(--bd);'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-4 h-4 rounded-md shrink-0" style="background:${k.hex}; border:1px solid rgba(0,0,0,0.25);"></span>
+              <span class="text-xs font-bold truncate">${esc(k.name)}</span>
+            </div>
+            <button type="button" onclick="deleteKey('${esc(k.kid)}', event)" class="text-[11px] opacity-60 hover:opacity-100 px-1">×</button>
+          </div>
+        `;
+      }).join('');
+
+      const addKeyForm = addingKey ? `
+        <form onsubmit="submitNewKey(event)" class="p-2 rounded-xl space-y-2" style="background:var(--surface); border:1px solid var(--bd-strong);">
+          <input id="new-key-name" type="text" placeholder="Key name..." autofocus
+            class="w-full px-2 py-1 rounded-lg text-xs outline-none" style="background:var(--paper); border:1px solid var(--bd); color:var(--fg);" />
+          <div class="flex flex-wrap gap-1">
+            ${SWATCHES.map(hex => `<button type="button" onclick="newKeyHex='${hex}';render();" class="w-4 h-4 rounded-full" style="background:${hex}; ${newKeyHex===hex?'box-shadow:0 0 0 2px #fff;':''}"></button>`).join('')}
+          </div>
+          <div class="flex gap-1">
+            <button type="submit" class="flex-1 py-1 rounded-lg text-xs font-bold text-white" style="background:var(--clay);">Save</button>
+            <button type="button" onclick="addingKey=false;render();" class="px-2 py-1 rounded-lg text-xs" style="background:var(--paper);">Cancel</button>
+          </div>
+        </form>
+      ` : '';
+
+      return `
+        <div class="h-full flex gap-2.5 min-h-0">
+          <div class="flex-1 min-w-0 grid grid-rows-4 gap-2 min-h-0">${quartersHtml}</div>
+          <aside class="w-[230px] xl:w-[250px] shrink-0 sheet-card rounded-2xl p-3 flex flex-col gap-2 min-h-0">
+            <div class="flex items-center justify-between shrink-0">
+              <span class="mono text-[11px] font-extrabold uppercase tracking-wider" style="color:var(--muted);">Key (Z:AA)</span>
+              ${state.spotlightKey ? `<button type="button" onclick="toggleSpotlight(null)" class="text-[10px] font-bold underline" style="color:var(--clay);">Show All</button>` : ''}
+            </div>
+            <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-1.5">${keysHtml}${addKeyForm}</div>
+            <button type="button" onclick="addingKey=true;render();"
+              class="w-full py-1.5 rounded-xl text-xs font-bold shrink-0"
+              style="background:var(--surface); border:1px dashed var(--bd-strong);">+ Add Priority Key</button>
+          </aside>
+        </div>
+      `;
+    }
+
+    /* RENDER FULL MONTH SHEET TAB (JAN..DEC) */
+    function renderMonth(m) {
+      const off = monOffset(state.year, m);
+      const days = daysInMonth(state.year, m);
+      const rows = Math.ceil((off + days) / 7);
+      let gridHtml = '';
+      for (let r = 0; r < rows; r++) {
+        let rowCells = '';
+        for (let c = 0; c < 7; c++) {
+          const d = r * 7 + c - off + 1;
+          if (d < 1 || d > days) {
+            rowCells += `<div class="rounded-xl" style="background:var(--cell-bg); opacity:0.35;"></div>`;
+          } else {
+            const dk = `${m}-${d}`;
+            const kObj = state.prioMap[dk] ? keyById(state.prioMap[dk]) : null;
+            const ts = getTasks(m, d);
+            rowCells += `
+              <div class="sheet-card rounded-xl p-1.5 flex flex-col gap-1 min-h-0 overflow-hidden">
+                <div class="flex items-center justify-between shrink-0">
+                  <button type="button" onclick="openDaily(${m},${d})" class="mono text-xs font-extrabold hover:underline">${d}</button>
+                  ${kObj ? `<span class="w-2.5 h-2.5 rounded-full" title="${esc(kObj.name)}" style="background:${kObj.hex};"></span>` : ''}
+                </div>
+                <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-0.5">
+                  ${ts.map((t, idx) => `
+                    <div class="group flex items-start gap-1 text-[11px] leading-tight">
+                      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleMonthTask(${m},${d},${idx})" class="mt-0.5 shrink-0 accent-[#D96B43]" />
+                      <span class="flex-1 break-words ${t.done ? 'line-through opacity-50' : ''}">${esc(t.text)}</span>
+                      <button type="button" onclick="deleteMonthTask(${m},${d},${idx})" class="opacity-0 group-hover:opacity-100 text-[10px] px-0.5" style="color:var(--muted);">×</button>
+                    </div>
+                  `).join('')}
+                </div>
+                <input type="text" placeholder="+ task..." class="w-full bg-transparent text-[10px] px-1 py-0.5 rounded outline-none"
+                  style="color:var(--muted); border-top:1px dashed var(--bd);"
+                  onkeydown="if(event.key==='Enter'&&this.value.trim()){addMonthTask(${m},${d},this.value);this.value='';}" />
+              </div>
+            `;
+          }
+        }
+        gridHtml += `<div class="grid grid-cols-7 gap-1.5 min-h-0">${rowCells}</div>`;
+      }
+
+      const objs = getObjs(m);
+      return `
+        <div class="h-full flex flex-col gap-2 min-h-0">
+          <div class="flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="openTab(${(m + 11) % 12})" class="px-2.5 py-1 rounded-xl text-xs font-bold" style="background:var(--surface); border:1px solid var(--bd);">‹</button>
+              <h2 class="serif text-2xl font-extrabold leading-none">${M_FULL[m]} ${state.year}</h2>
+              <button type="button" onclick="openTab(${(m + 1) % 12})" class="px-2.5 py-1 rounded-xl text-xs font-bold" style="background:var(--surface); border:1px solid var(--bd);">›</button>
+            </div>
+            <button type="button" onclick="openTab('dashboard')" class="px-3 py-1 rounded-xl text-xs font-bold" style="background:var(--surface); border:1px solid var(--bd);">← Back to Dashboard</button>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5 text-center mono text-[11px] font-bold shrink-0" style="color:var(--muted);">
+            ${DOW_FULL.map(w => `<div>${w}</div>`).join('')}
+          </div>
+          <div class="flex-1 min-h-0 grid gap-1.5" style="grid-template-rows: repeat(${rows}, minmax(0, 1fr));">${gridHtml}</div>
+          <div class="grid grid-cols-2 gap-2.5 h-[110px] shrink-0">
+            <div class="sheet-card rounded-xl p-2.5 flex flex-col gap-1 min-h-0">
+              <div class="flex items-center justify-between">
+                <span class="mono text-[10px] font-extrabold uppercase" style="color:var(--gold);">Main Objectives</span>
+                <input type="text" placeholder="+ Add objective (Enter)" class="text-xs bg-transparent outline-none text-right w-48" style="color:var(--fg);"
+                  onkeydown="if(event.key==='Enter'&&this.value.trim()){addObjective(${m},this.value);this.value='';}" />
+              </div>
+              <div class="flex-1 overflow-y-auto no-scrollbar space-y-0.5">
+                ${objs.map((o, i) => `<label class="flex items-center gap-1.5 text-xs cursor-pointer"><input type="checkbox" ${o.done?'checked':''} onchange="toggleObjective(${m},${i})" class="accent-[#D4AF37]" /><span class="${o.done?'line-through opacity-50':''}">${esc(o.text)}</span></label>`).join('')}
+              </div>
+            </div>
+            <div class="sheet-card rounded-xl p-2.5 flex flex-col gap-1 min-h-0">
+              <span class="mono text-[10px] font-extrabold uppercase" style="color:var(--muted);">Notes</span>
+              <textarea class="flex-1 w-full bg-transparent text-xs outline-none resize-none" placeholder="Monthly notes..."
+                onchange="state.monthNotes[${m}]=this.value;saveLocal();">${esc(state.monthNotes[m] || '')}</textarea>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* RENDER DAILY 30-MIN TAB */
+    function renderDaily() {
+      const m = state.activeM, d = state.activeD;
+      const paper = getPaper(m, d);
+      const tasks = getTasks(m, d);
+      const kObj = state.prioMap[`${m}-${d}`] ? keyById(state.prioMap[`${m}-${d}`]) : null;
+      const mean = ((paper.focus + paper.output) / 2).toFixed(1);
+
+      return `
+        <div class="h-full flex gap-3 min-h-0">
+          <aside class="w-[260px] sheet-card rounded-2xl p-3 flex flex-col gap-2 min-h-0">
+            <div class="flex items-center justify-between">
+              <button type="button" onclick="stepDaily(-1)" class="px-2 py-1 rounded-lg text-xs" style="background:var(--surface);">‹</button>
+              <div class="text-center">
+                <div class="serif text-lg font-extrabold">${M_SHORT[m]} ${d}, ${state.year}</div>
+                <div class="text-[11px]" style="color:var(--muted);">${kObj ? esc(kObj.name) : 'Unassigned'}</div>
+              </div>
+              <button type="button" onclick="stepDaily(1)" class="px-2 py-1 rounded-lg text-xs" style="background:var(--surface);">›</button>
+            </div>
+            <div class="mono text-[10px] uppercase pt-2" style="color:var(--muted);">Month Tasks for ${M_SHORT[m]} ${d}</div>
+            <div class="flex-1 overflow-y-auto no-scrollbar space-y-1.5">
+              ${tasks.length ? tasks.map(t => `<button type="button" onclick="placeTaskInFirstSlot('${esc(t.text)}')" class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-semibold transition hover:opacity-85" style="background:var(--surface); border:1px solid var(--bd);">+ ${esc(t.text)}</button>`).join('') : `<div class="text-xs" style="color:var(--muted);">No Month tasks for this day.</div>`}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-2 border-t" style="border-color:var(--bd);">
+              <div class="p-2 rounded-xl text-center" style="background:var(--surface);"><div class="mono text-[9px]" style="color:var(--muted);">FOCUS</div><input type="number" min="0" max="100" value="${paper.focus}" onchange="getPaper(${m},${d}).focus=+this.value||0;saveLocal();render();" class="w-full text-center bg-transparent mono text-sm font-extrabold outline-none" /></div>
+              <div class="p-2 rounded-xl text-center" style="background:var(--surface);"><div class="mono text-[9px]" style="color:var(--muted);">OUTPUT</div><input type="number" min="0" max="100" value="${paper.output}" onchange="getPaper(${m},${d}).output=+this.value||0;saveLocal();render();" class="w-full text-center bg-transparent mono text-sm font-extrabold outline-none" /></div>
+              <div class="p-2 rounded-xl text-center" style="background:#D4AF37; color:#141416;"><div class="mono text-[9px] font-bold">MEAN</div><div class="mono text-sm font-extrabold">${mean}%</div></div>
+            </div>
+          </aside>
+          <section class="flex-1 sheet-card rounded-2xl p-3 flex flex-col min-h-0">
+            <div class="mono text-[11px] font-bold pb-2 border-b shrink-0" style="border-color:var(--bd); color:var(--muted);">30-Minute Execution Log (06:00 – 21:30)</div>
+            <div class="flex-1 overflow-y-auto no-scrollbar grid grid-cols-2 gap-x-4 gap-y-1 pt-2">
+              ${paper.slots.map((s, idx) => `
+                <div class="flex items-center gap-2 py-0.5 border-b" style="border-color:var(--bd);">
+                  <span class="mono text-[11px] w-11 shrink-0" style="color:var(--muted);">${s.time}</span>
+                  <input type="checkbox" ${s.done?'checked':''} onchange="getPaper(${m},${d}).slots[${idx}].done=this.checked;saveLocal();render();" class="accent-[#D96B43]" />
+                  <input type="text" value="${esc(s.text)}" placeholder="—" onchange="getPaper(${m},${d}).slots[${idx}].text=this.value;saveLocal();"
+                    class="flex-1 bg-transparent text-xs outline-none ${s.done?'line-through opacity-50':''}" style="color:var(--fg);" />
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function stepDaily(delta) {
+      let d = state.activeD + delta, m = state.activeM;
+      if (d > daysInMonth(state.year, m)) { m = (m + 1) % 12; d = 1; }
+      else if (d < 1) { m = (m + 11) % 12; d = daysInMonth(state.year, m); }
+      state.activeM = m; state.activeD = d;
+      render();
+    }
+
+    function placeTaskInFirstSlot(text) {
+      const p = getPaper(state.activeM, state.activeD);
+      const slot = p.slots.find(s => !s.text.trim());
+      if (slot) { slot.text = text; saveLocal(); render(); }
+    }
+
+    /* DAY DRAG SELECTION ON DASHBOARD */
+    function onDayDown(e, dk) {
+      if (e.button !== 0) return;
+      isDragging = true;
+      dragAnchor = dk;
+      if (selectedDays.has(dk) && selectedDays.size === 1) selectedDays.clear();
+      else { selectedDays.clear(); selectedDays.add(dk); }
+      renderColorTray();
+      document.querySelectorAll('.day-cell').forEach(el => el.classList.toggle('sel', selectedDays.has(el.dataset.md)));
+    }
+    function onDayEnter(dk) {
+      if (!isDragging || !dragAnchor) return;
+      const [m1, d1] = dragAnchor.split('-').map(Number);
+      const [m2, d2] = dk.split('-').map(Number);
+      if (m1 !== m2) return;
+      selectedDays.clear();
+      const lo = Math.min(d1, d2), hi = Math.max(d1, d2);
+      for (let d = lo; d <= hi; d++) selectedDays.add(`${m1}-${d}`);
+      renderColorTray();
+      document.querySelectorAll('.day-cell').forEach(el => el.classList.toggle('sel', selectedDays.has(el.dataset.md)));
+    }
+    window.addEventListener('mouseup', () => { isDragging = false; dragAnchor = null; });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') { clearSelection(); hideMonthHover(true); } });
+
+    function renderTabs() {
+      const tabs = [
+        { id: 'dashboard', label: 'Dashboard' },
+        ...M_SHORT.map((s, i) => ({ id: i, label: s })),
+        { id: 'daily', label: 'Daily' }
+      ];
+      document.getElementById('sheet-tabs').innerHTML = tabs.map(t => {
+        const active = state.tab === t.id;
+        return `<button type="button" onclick="openTab(${typeof t.id === 'number' ? t.id : `'${t.id}'`})"
+          class="px-3 py-1 rounded-lg mono text-xs font-bold transition shrink-0"
+          style="${active ? 'background:var(--clay); color:#FFFFFF;' : 'color:var(--muted);'}">${t.label}</button>`;
+      }).join('');
+    }
+
+    function render() {
+      document.getElementById('hdr-title').textContent = state.title || `${state.year} War Map`;
+      const urlInp = document.getElementById('sheet-url-inp');
+      if (urlInp && !urlInp.value && state.sheetId) urlInp.value = state.sheetId;
+      const ws = document.getElementById('workspace');
+      if (state.tab === 'dashboard') ws.innerHTML = renderDashboard();
+      else if (state.tab === 'daily') ws.innerHTML = renderDaily();
+      else ws.innerHTML = renderMonth(state.tab);
+      renderTabs();
+      renderColorTray();
+    }
+
+    (async function init() {
+      loadLocal();
+      applyTheme();
+      render();
+      await checkAuth();
+      if (state.signedIn && state.sheetId) await syncFromSheet(true);
+      setInterval(() => { if (state.signedIn && state.sheetId && !document.hidden) syncFromSheet(false); }, 30000);
+    })();
+  </script>
+</body>
+</html>

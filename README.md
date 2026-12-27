@@ -17,7 +17,8 @@
 ## Quick Start for Testers
 
 ### 1. Try Immediately in Browser / Web PWA (Zero Install)
-- **Live App (with 2-Way Google OAuth Sync):** https://warmap-web-production.up.railway.app/
+- **Desktop Web App (Google Sheets 12-Month Command Center):** https://warmap-web-production.up.railway.app/desktop
+- **Mobile Web App / PWA (with 2-Way Google OAuth Sync):** https://warmap-web-production.up.railway.app/mobile (or `/`)
 - **GitHub Pages Mirror:** https://donigofurov.github.io/warmap/v3/
 - **Install on Phone as PWA:** Open in Safari (iOS) → **Share → Add to Home Screen**, or Chrome (Android) → **Menu → Install app**.
 

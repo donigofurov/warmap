@@ -161,8 +161,16 @@ pub async fn read_sheet(
 
     let ignore = ["#ffffff", "#d9d9d9", "#000000", "#f0f0f0"];
     let mut colored_days = Vec::new();
+    let mut quarter_goals: Vec<Vec<String>> = vec![Vec::new(); 4];
     for (q_idx, start_r) in [4usize, 11, 18, 25].into_iter().enumerate() {
         for r in start_r..(start_r + 6) {
+            let g_txt = cell_at(r, 0)
+                .and_then(|c| c.get("formattedValue"))
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .unwrap_or("")
+                .to_string();
+            quarter_goals[q_idx].push(g_txt);
             for c in 3..=23 {
                 let Some(cell) = cell_at(r, c) else { continue };
                 let Some(txt) = cell.get("formattedValue").and_then(|v| v.as_str()).map(str::trim) else {
@@ -231,6 +239,7 @@ pub async fn read_sheet(
         "sheetTitle": sheet_title,
         "keys": keys,
         "coloredDays": colored_days,
+        "quarterGoals": quarter_goals,
         "months": months,
         "monthsDone": months_done
     }))
@@ -268,6 +277,8 @@ pub struct WriteBody {
     name: Option<String>,
     #[serde(rename = "oldName")]
     old_name: Option<String>,
+    quarter: Option<usize>,
+    row: Option<usize>,
 }
 
 async fn get_values(http: &reqwest::Client, token: &str, sheet_id: &str, range: &str) -> Result<Vec<Vec<String>>, String> {
@@ -579,6 +590,22 @@ pub async fn write_sheet(
                             }
                         }
                         batch_update(&state.http, &token, &sheet_id, requests).await?;
+                    }
+                }
+            }
+            "saveQuarterGoal" => {
+                if let (Some(q), Some(row_off)) = (body.quarter, body.row) {
+                    if q < 4 && row_off < 6 {
+                        if let Some((_, dash_title)) = get_sheet_id_by_name(&state.http, &token, &sheet_id, true, "").await? {
+                            let q_rows = [5usize, 12, 19, 26];
+                            let r1 = q_rows[q] + row_off;
+                            let val = body.text.as_deref().unwrap_or("").trim();
+                            if val.is_empty() {
+                                clear_cell(&state.http, &token, &sheet_id, &format!("{dash_title}!A{r1}")).await?;
+                            } else {
+                                update_cell(&state.http, &token, &sheet_id, &format!("{dash_title}!A{r1}"), val).await?;
+                            }
+                        }
                     }
                 }
             }

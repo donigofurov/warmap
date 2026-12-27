@@ -158,6 +158,7 @@ pub async fn ensure_fresh_access_token(
 #[derive(Deserialize)]
 pub struct GoogleAuthQuery {
     mobile: Option<String>,
+    desktop: Option<String>,
 }
 
 pub async fn google_login(
@@ -173,7 +174,13 @@ pub async fn google_login(
             .into_response();
     };
     let ruri = redirect_uri(&state, &headers);
-    let auth_state = if q.mobile.as_deref() == Some("1") { "mobile" } else { "web" };
+    let auth_state = if q.mobile.as_deref() == Some("1") {
+        "mobile"
+    } else if q.desktop.as_deref() == Some("1") {
+        "desktop"
+    } else {
+        "web"
+    };
     let scope = "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email";
     let url = format!(
         "https://accounts.google.com/o/oauth2/v2/auth?client_id={}&redirect_uri={}&response_type=code&access_type=offline&prompt=consent&state={}&scope={}",
@@ -277,7 +284,8 @@ pub async fn google_callback(
         return Html(html).into_response();
     }
 
-    let mut r = Redirect::temporary("/?auth=ok").into_response();
+    let dest = if q.state.as_deref() == Some("desktop") { "/desktop?auth=ok" } else { "/?auth=ok" };
+    let mut r = Redirect::temporary(dest).into_response();
     if let Ok(hv) = HeaderValue::from_str(&build_session_cookie(&sealed, state.is_prod)) {
         r.headers_mut().append(header::SET_COOKIE, hv);
     }

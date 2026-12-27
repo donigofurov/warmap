@@ -51,37 +51,6 @@
         border: none !important;
       }
     }
-    @media (min-width: 1024px) {
-      body { padding: 14px 20px !important; }
-      .desktop-shell { max-width: 1540px !important; width: 100% !important; }
-      #phone-root.phone-locked {
-        width: 100% !important;
-        max-width: 1540px !important;
-        height: calc(100vh - 28px) !important;
-        border-radius: 28px !important;
-        padding: 14px 20px !important;
-      }
-      .screen-edge-zone { display: none !important; }
-      .desktop-q-row {
-        display: grid;
-        grid-template-columns: 52px repeat(3, minmax(0, 1fr));
-        gap: 8px;
-        min-height: 0;
-      }
-      .desktop-month-card {
-        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease;
-      }
-      .desktop-month-card:hover {
-        transform: translateY(-2px);
-        border-color: var(--roman-clay) !important;
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24), 0 0 0 1px var(--roman-clay) !important;
-      }
-      @keyframes inspectorPop {
-        0% { opacity: 0; transform: translateY(6px) scale(0.985); }
-        100% { opacity: 1; transform: translateY(0) scale(1); }
-      }
-      .inspector-pop { animation: inspectorPop 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
-    }
     .th-light {
       --bg: #F3EAD3;
       --paper: #FAF4E4;
@@ -644,7 +613,7 @@
   </style>
 </head>
 <body class="antialiased m-0 p-4 sm:p-6 flex items-center justify-center">
-  <div class="desktop-shell w-full max-w-md mx-auto flex justify-center">
+  <div class="w-full max-w-md mx-auto flex justify-center">
 
     <div id="phone-root" class="th-dark phone-locked rounded-[44px] p-5 gap-3 shadow-xl">
 
@@ -1066,10 +1035,7 @@
             <!-- Video-Inspired Priority Spotlight Filter Strip (Tap to isolate matching days!) -->
             <div id="dash-spotlight-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 py-0.5"></div>
 
-            <div id="dash-workspace" class="flex-1 min-h-0 flex gap-3 overflow-hidden">
-              <div id="dash-months-stack" class="flex-1 min-h-0 grid grid-rows-3 lg:grid-rows-4 gap-1.5 lg:gap-2 overflow-hidden no-sel"></div>
-              <aside id="desktop-month-inspector" class="hidden lg:flex w-[320px] xl:w-[360px] shrink-0 flex-col gap-2.5 min-h-0 overflow-hidden"></aside>
-            </div>
+            <div id="dash-months-stack" class="flex-1 min-h-0 grid grid-rows-3 gap-1.5 overflow-hidden no-sel"></div>
 
             <!-- Contextual Floating Color Action Tray (Slides up ONLY when 1+ days are selected!) -->
             <div id="dash-float-tray" class="float-palette palette-hidden absolute left-1 right-1 bottom-1 rounded-2xl p-3 space-y-2.5 z-20">
@@ -4030,91 +3996,6 @@
       `;
     }
 
-    let desktopHoverMonth = null;
-    function setDesktopHoverMonth(m) {
-      if (desktopHoverMonth === m) return;
-      desktopHoverMonth = m;
-      renderDesktopMonthInspector();
-    }
-
-    function renderDesktopMonthInspector() {
-      const box = document.getElementById('desktop-month-inspector');
-      if (!box || window.innerWidth < 1024) return;
-      const m = desktopHoverMonth !== null ? desktopHoverMonth : activeM;
-      const daysInM = mDays[m];
-      let mapped = 0;
-      const dayGroups = [];
-      for (let d = 1; d <= daysInM; d++) {
-        if (prioMap[`${m}-${d}`]) mapped++;
-        const tasks = getMonthTasks(m, d);
-        if (tasks.length) dayGroups.push({ d, tasks });
-      }
-      const objs = monthObjectives[m] || [];
-      const totalTasks = dayGroups.reduce((a, g) => a + g.tasks.length, 0);
-
-      const objHtml = objs.length
-        ? `<div class="space-y-1">
-            <div class="font-mono uppercase tracking-wider text-[10px]" style="color:var(--muted);">Objectives</div>
-            ${objs.map(o => `<div class="text-[11px] flex items-start gap-1.5 ${o.done ? 'line-through opacity-50' : ''}">
-              <span style="color:var(--roman-gold);">◆</span><span>${o.text}</span>
-            </div>`).join('')}
-          </div>`
-        : '';
-
-      const tasksHtml = dayGroups.length
-        ? dayGroups.map(g => `<div class="rounded-xl p-2 space-y-1" style="background:var(--surface); border:1px solid var(--bento-bd);">
-            <div class="flex items-center justify-between">
-              <button type="button" onclick="activeM=${m}; activeD=${g.d}; goScr('daily');" class="font-mono text-[10px] font-extrabold hover:underline" style="color:var(--roman-clay);">${mShort[m]} ${g.d}</button>
-              <span class="font-mono text-[9px]" style="color:var(--muted);">${g.tasks.filter(t => t.done).length}/${g.tasks.length}</span>
-            </div>
-            ${g.tasks.map(t => `<div class="text-[11px] leading-snug ${t.done ? 'line-through opacity-50' : ''}">• ${t.text}</div>`).join('')}
-          </div>`).join('')
-        : `<div class="text-[11px] py-6 text-center" style="color:var(--muted);">Hover any month to inspect tasks.<br/>Click month name for full grid.</div>`;
-
-      const keysHtml = keyList.map(k => {
-        const km = keyMeta[k];
-        if (!km) return '';
-        const active = spotlightKey === k;
-        return `<button type="button" onclick="toggleSpotlightKey('${k}')"
-          class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition active:scale-[0.98]"
-          style="${active ? `background:${km.hex}; color:#141416;` : 'background:var(--surface); border:1px solid var(--bento-bd);'}">
-          <span class="flex items-center gap-2 min-w-0">
-            <span class="w-3 h-3 rounded-md shrink-0" style="background:${km.hex}; border:1px solid rgba(0,0,0,0.2);"></span>
-            <span class="truncate">${km.name}</span>
-          </span>
-          <span class="font-mono text-[10px] opacity-70">${active ? 'Filtered' : ''}</span>
-        </button>`;
-      }).join('');
-
-      box.innerHTML = `
-        <div class="bento-card inspector-pop flex-1 min-h-0 rounded-[20px] p-3 flex flex-col gap-2.5 overflow-hidden">
-          <div class="flex items-center justify-between shrink-0">
-            <div>
-              <div class="font-mono uppercase tracking-wider text-[10px]" style="color:var(--muted);">${mapped}/${daysInM} mapped · ${totalTasks} tasks</div>
-              <div class="roman-serif text-lg font-extrabold leading-tight">${mFull[m]} ${activeYear}</div>
-            </div>
-            <button type="button" onclick="activeM=${m}; activeD=(${m}===REAL_TODAY_M?REAL_TODAY_D:1); goScr('month');"
-              class="px-2.5 py-1 rounded-full text-[11px] font-bold cta">Open →</button>
-          </div>
-          ${objHtml}
-          <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-1.5 pr-0.5">${tasksHtml}</div>
-        </div>
-        <div class="bento-card rounded-[20px] p-3 shrink-0 space-y-1.5 max-h-[38%] overflow-y-auto no-scrollbar">
-          <div class="flex items-center justify-between">
-            <span class="font-mono uppercase tracking-wider text-[10px]" style="color:var(--muted);">Priority Keys (Z:AA)</span>
-            ${spotlightKey ? `<button type="button" onclick="toggleSpotlightKey(null)" class="text-[10px] font-bold underline" style="color:var(--roman-clay);">Reset</button>` : ''}
-          </div>
-          <div class="space-y-1">${keysHtml}</div>
-        </div>
-      `;
-    }
-
-    let _resizeTimer = null;
-    window.addEventListener('resize', () => {
-      clearTimeout(_resizeTimer);
-      _resizeTimer = setTimeout(() => render(), 120);
-    });
-
     function render() {
       [0,1,2,3].forEach(i => {
         const el = document.getElementById('q-' + i);
@@ -4160,12 +4041,9 @@
         `;
       }
 
-      const isDesktop = window.innerWidth >= 1024;
-      const qSelectorWrap = document.getElementById('q-0')?.parentElement;
-      if (qSelectorWrap) qSelectorWrap.classList.toggle('hidden', isDesktop);
-
       const selDoys = allSelectedDoys();
-      const renderMonthTile = (m, compactDesktop) => {
+      const qMonths = [curQ * 3, curQ * 3 + 1, curQ * 3 + 2];
+      document.getElementById('dash-months-stack').innerHTML = qMonths.map(m => {
         const off = mMonOffset[m];
         let cells = '';
         for (let i = 0; i < off; i++) cells += `<span></span>`;
@@ -4178,45 +4056,22 @@
           const isHit = spotlightKey !== null && pk === spotlightKey;
           const st = pk === 'none' ? '' : pillInlineStyle(pk);
           const cls = pk === 'none' ? 'c-none' : '';
+          // Luminous Dimensional Shading on colored priority tiles
           const shadeStyle = pk === 'none'
             ? ''
             : 'border: 1px solid rgba(0,0,0,0.22); background-image: radial-gradient(circle at 28% 18%, rgba(255,255,255,0.34), transparent 62%), linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(0,0,0,0.16) 100%); box-shadow: 0 2px 6px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.42);';
-          const hasTasks = getMonthTasks(m, d).length > 0;
           cells += `<div data-doy="${doy}" style="${st}; ${shadeStyle}"
-            class="h-full ${compactDesktop ? 'min-h-[14px] text-[10px] rounded-[6px]' : 'min-h-[18px] text-[11px] rounded-[8px]'} relative flex items-center justify-center font-mono font-extrabold leading-none cursor-pointer transition-transform duration-75 active:scale-95 ${cls} ${isSel ? 'day-multi-sel' : ''} ${isDim ? 'spotlight-dim' : ''} ${isHit ? 'spotlight-hit' : ''}">
-            ${d}${hasTasks && compactDesktop ? `<span class="absolute top-0.5 right-0.5 w-1 h-1 rounded-full" style="background:var(--roman-gold);"></span>` : ''}
+            class="h-full min-h-[18px] rounded-[8px] flex items-center justify-center text-[11px] font-mono font-extrabold leading-none cursor-pointer transition-transform duration-75 active:scale-95 ${cls} ${isSel ? 'day-multi-sel' : ''} ${isDim ? 'spotlight-dim' : ''} ${isHit ? 'spotlight-hit' : ''}">
+            ${d}
           </div>`;
         }
-        const mTaskTotal = Array.from({ length: mDays[m] }, (_, i) => getMonthTasks(m, i + 1).length).reduce((a, b) => a + b, 0);
-        const hoverAttrs = compactDesktop ? `onmouseenter="setDesktopHoverMonth(${m})"` : '';
-        return `<div ${hoverAttrs} class="bento-card ${compactDesktop ? 'desktop-month-card rounded-[16px] px-2 py-1.5' : 'rounded-[20px] px-2.5 py-1.5'} h-full flex flex-col justify-between gap-1 min-h-0">
+        return `<div class="bento-card h-full flex flex-col justify-between rounded-[20px] px-2.5 py-1.5 gap-1">
           <div class="flex items-center justify-between text-xs shrink-0">
-            <button onpointerdown="event.stopPropagation()" onclick="activeM=${m}; activeD=(${m}===REAL_TODAY_M?REAL_TODAY_D:1); goScr('month');" class="roman-serif font-extrabold ${compactDesktop ? 'text-[11px]' : 'text-xs'} tracking-tight text-left hover:underline">${mFull[m]} ${activeYear}</button>
-            ${compactDesktop && mTaskTotal > 0 ? `<span class="font-mono text-[9px] px-1.5 py-0.5 rounded-full" style="background:var(--surface); color:var(--muted);">${mTaskTotal}t</span>` : ''}
+            <button onpointerdown="event.stopPropagation()" onclick="activeM=${m}; activeD=(${m}===REAL_TODAY_M?REAL_TODAY_D:1); goScr('month');" class="roman-serif font-extrabold text-xs tracking-tight text-left hover:underline">${mFull[m]} ${activeYear}</button>
           </div>
-          <div class="flex-1 min-h-0 grid grid-cols-7 auto-rows-fr ${compactDesktop ? 'gap-0.5' : 'gap-1'}">${cells}</div>
+          <div class="flex-1 min-h-0 grid grid-cols-7 auto-rows-fr gap-1">${cells}</div>
         </div>`;
-      };
-
-      const stackEl = document.getElementById('dash-months-stack');
-      if (isDesktop) {
-        const qColors = ['#6D5E3C', '#2A634E', '#7C3E1D', '#522959'];
-        stackEl.innerHTML = [0, 1, 2, 3].map(q => {
-          const ms = [q * 3, q * 3 + 1, q * 3 + 2];
-          return `<div class="desktop-q-row">
-            <div class="bento-card rounded-[16px] flex flex-col items-center justify-center gap-0.5 text-white font-extrabold"
-                 style="background:${qColors[q]}; border-color:rgba(255,255,255,0.18);">
-              <span class="roman-serif text-sm leading-none">Q${q + 1}</span>
-              <span class="font-mono text-[9px] opacity-80">${mShort[ms[0]]}–${mShort[ms[2]]}</span>
-            </div>
-            ${ms.map(m => renderMonthTile(m, true)).join('')}
-          </div>`;
-        }).join('');
-        renderDesktopMonthInspector();
-      } else {
-        const qMonths = [curQ * 3, curQ * 3 + 1, curQ * 3 + 2];
-        stackEl.innerHTML = qMonths.map(m => renderMonthTile(m, false)).join('');
-      }
+      }).join('');
 
       const tray = document.getElementById('dash-float-tray');
       const wasHidden = tray.classList.contains('palette-hidden');
