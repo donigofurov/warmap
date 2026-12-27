@@ -113,7 +113,72 @@
       from { opacity: 0; transform: translateY(6px) scale(0.985); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
+    @keyframes viewZoomIn {
+      from { opacity: 0; transform: scale(0.965) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes viewZoomOut {
+      from { opacity: 0; transform: scale(1.025); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes viewSlideNext {
+      from { opacity: 0; transform: translateX(26px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes viewSlidePrev {
+      from { opacity: 0; transform: translateX(-26px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
     .pop-in { animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-zoom-in { animation: viewZoomIn 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-zoom-out { animation: viewZoomOut 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-slide-next { animation: viewSlideNext 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+    .anim-slide-prev { animation: viewSlidePrev 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Non-blocking Thought-Cloud Callout + Hand-Drawn SVG Connector */
+    #thought-cloud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    #thought-cloud-box {
+      position: fixed;
+      pointer-events: none;
+      width: 236px;
+      max-height: 220px;
+      border-radius: 22px;
+      padding: 10px 12px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      border: 1.5px solid var(--glass-bd);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: left 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.16s ease,
+                  transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #thought-cloud-box.cloud-hidden {
+      opacity: 0;
+      transform: scale(0.94) translateY(4px);
+    }
+    #thought-cloud-svg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+    #thought-cloud-svg.cloud-hidden { opacity: 0; }
+    .tab-pill-active {
+      background: var(--clay);
+      color: #FFFFFF !important;
+      box-shadow: 0 3px 10px rgba(217, 107, 67, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transform: translateY(-0.5px);
+    }
   </style>
 </head>
 <body class="h-screen flex flex-col">
@@ -159,8 +224,11 @@
   <!-- MAIN WORKSPACE -->
   <main id="workspace" class="flex-1 min-h-0 p-3 overflow-hidden relative"></main>
 
-  <!-- BIG-PICTURE HOVER MONTH POPOVER (Dashboard) -->
-  <div id="hover-popover" class="hidden fixed z-40 w-[340px] max-h-[70vh] glass rounded-2xl p-3.5 shadow-2xl flex flex-col gap-2 pointer-events-auto pop-in"></div>
+  <!-- NON-BLOCKING THOUGHT-CLOUD HOVER CALLOUT + HAND-DRAWN CONNECTOR LINE -->
+  <div id="thought-cloud-layer">
+    <svg id="thought-cloud-svg" class="cloud-hidden" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="thought-cloud-box" class="cloud-hidden flex flex-col gap-1.5 overflow-hidden"></div>
+  </div>
 
   <!-- FLOATING COLOR TRAY (when 1+ days selected on Dashboard) -->
   <div id="color-tray-scrim" class="hidden fixed inset-0 z-40" onclick="clearSelection()"></div>
@@ -175,7 +243,7 @@
   <footer class="glass px-3 py-1.5 flex items-center justify-between gap-2 shrink-0 z-30">
     <div id="sheet-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar"></div>
     <div class="mono text-[10px] shrink-0 hidden md:block" style="color:var(--muted);">
-      Hover any month for full tasks · Drag days to color · Double-click a day for 30m Daily
+      Hover month for thought-cloud preview · Double-click month → Month view · Double-click day → 30m Daily
     </div>
   </footer>
 
@@ -221,7 +289,8 @@
     let dragAnchor = null;
     let isDragging = false;
     let hoverTimer = null;
-    let popoverPinned = false;
+    let hoveredMonth = null;
+    let lastViewAnim = 'anim-zoom-in';
     let inFlightWrites = 0;
     let writeSeq = 0;
     let lastWriteMs = 0;
@@ -536,84 +605,112 @@
       pushWrite({ action: 'deleteKey', name: k.name });
     }
 
-    /* HOVER BIG-PICTURE MONTH POPOVER */
+    /* NON-BLOCKING THOUGHT-CLOUD CALLOUT WITH HAND-DRAWN SVG LINE */
     function showMonthHover(m, anchorEl) {
+      if (state.tab !== 'dashboard' || isDragging || selectedDays.size > 0) return;
       clearTimeout(hoverTimer);
-      hoverTimer = setTimeout(() => {
-        if (state.tab !== 'dashboard') return;
-        const pop = document.getElementById('hover-popover');
-        const days = daysInMonth(state.year, m);
-        const groups = [];
-        let mapped = 0;
-        for (let d = 1; d <= days; d++) {
-          if (state.prioMap[`${m}-${d}`]) mapped++;
-          const ts = getTasks(m, d);
-          if (ts.length) groups.push({ d, ts });
+      hoveredMonth = m;
+      const box = document.getElementById('thought-cloud-box');
+      const svg = document.getElementById('thought-cloud-svg');
+      const days = daysInMonth(state.year, m);
+      const groups = [];
+      let mapped = 0;
+      for (let d = 1; d <= days; d++) {
+        if (state.prioMap[`${m}-${d}`]) mapped++;
+        const ts = getTasks(m, d);
+        if (ts.length) groups.push({ d, ts });
+      }
+      const objs = getObjs(m);
+      const totalTasks = groups.reduce((a, g) => a + g.ts.length, 0);
+
+      const previewItems = [];
+      objs.slice(0, 2).forEach(o => previewItems.push(`<div class="text-[10px] truncate ${o.done ? 'line-through opacity-50' : ''}"><span style="color:var(--gold);">◆</span> ${esc(o.text)}</div>`));
+      groups.slice(0, 4).forEach(g => {
+        g.ts.slice(0, 2).forEach(t => {
+          previewItems.push(`<div class="text-[10px] truncate ${t.done ? 'line-through opacity-50' : ''}"><span class="mono font-bold" style="color:var(--clay);">${g.d}</span> · ${esc(t.text)}</div>`);
+        });
+      });
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="serif text-sm font-extrabold leading-none">${M_FULL[m]} ${state.year}</div>
+          <span class="mono text-[9px] px-1.5 py-0.5 rounded-full shrink-0" style="background:var(--surface); color:var(--muted);">${mapped}d · ${totalTasks}t</span>
+        </div>
+        ${previewItems.length
+          ? `<div class="space-y-0.5 pt-1 border-t" style="border-color:var(--bd);">${previewItems.slice(0, 5).join('')}</div>`
+          : `<div class="text-[10px] pt-1 border-t" style="border-color:var(--bd); color:var(--muted);">No tasks yet — double-click to open ${M_SHORT[m]}</div>`
         }
-        const objs = getObjs(m);
-        const totalTasks = groups.reduce((a, g) => a + g.ts.length, 0);
+      `;
 
-        pop.innerHTML = `
-          <div class="flex items-center justify-between border-b pb-2" style="border-color:var(--bd);">
-            <div>
-              <div class="mono text-[10px] uppercase tracking-wider" style="color:var(--muted);">${mapped}/${days} mapped · ${totalTasks} tasks</div>
-              <div class="serif text-lg font-extrabold leading-tight">${M_FULL[m]} ${state.year}</div>
-            </div>
-            <button type="button" onclick="hideMonthHover(true); openTab(${m});"
-              class="px-2.5 py-1 rounded-full text-xs font-bold text-white" style="background:var(--clay);">Open ${M_SHORT[m]} →</button>
-          </div>
-          ${objs.length ? `<div class="space-y-1">
-            <div class="mono text-[10px] uppercase" style="color:var(--muted);">Main Objectives</div>
-            ${objs.map(o => `<div class="text-xs flex gap-1.5 ${o.done ? 'line-through opacity-50' : ''}"><span style="color:var(--gold);">◆</span><span>${esc(o.text)}</span></div>`).join('')}
-          </div>` : ''}
-          <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar space-y-1.5">
-            ${groups.length ? groups.map(g => `
-              <div class="rounded-xl p-2 space-y-0.5" style="background:var(--surface); border:1px solid var(--bd);">
-                <button type="button" onclick="hideMonthHover(true); openDaily(${m}, ${g.d});" class="mono text-[10px] font-extrabold hover:underline" style="color:var(--clay);">${M_SHORT[m]} ${g.d}</button>
-                ${g.ts.map(t => `<div class="text-xs leading-snug ${t.done ? 'line-through opacity-50' : ''}">• ${esc(t.text)}</div>`).join('')}
-              </div>
-            `).join('') : `<div class="text-xs py-4 text-center" style="color:var(--muted);">No tasks scheduled in ${M_FULL[m]} yet.<br/>Click <b>Open ${M_SHORT[m]}</b> to add tasks.</div>`}
-          </div>
-        `;
+      const rect = anchorEl.getBoundingClientRect();
+      const bw = 236;
+      const bh = Math.min(180, box.scrollHeight || 96);
+      // Place cloud neatly above top-right of card (or below for Q1 top row) so it stays compact & tethered
+      const qRow = Math.floor(m / 3);
+      let left = Math.min(window.innerWidth - bw - 14, Math.max(14, rect.right - bw + 18));
+      let top = qRow === 0 ? rect.bottom + 14 : Math.max(54, rect.top - bh - 14);
+      // For Q4 bottom row, always place above so it never clips under footer
+      if (qRow === 3) top = Math.max(54, rect.top - bh - 14);
 
-        const rect = anchorEl.getBoundingClientRect();
-        pop.classList.remove('hidden');
-        const pw = 340, ph = Math.min(460, window.innerHeight * 0.68);
-        let left = rect.right + 10;
-        if (left + pw > window.innerWidth - 12) left = Math.max(12, rect.left - pw - 10);
-        let top = Math.min(window.innerHeight - ph - 52, Math.max(58, rect.top));
-        pop.style.left = `${left}px`;
-        pop.style.top = `${top}px`;
-      }, 160);
+      box.style.left = `${left}px`;
+      box.style.top = `${top}px`;
+      box.classList.remove('cloud-hidden');
+
+      // Draw hand-drawn curved dashed connector line + thought bubbles from month header corner to cloud
+      const startX = rect.right - 22;
+      const startY = qRow === 0 ? rect.bottom - 2 : rect.top + 4;
+      const endX = left + bw * 0.62;
+      const endY = qRow === 0 ? top + 2 : top + bh - 2;
+      const ctrlX = (startX + endX) / 2 + (qRow === 0 ? 18 : -16);
+      const ctrlY = (startY + endY) / 2;
+      const strokeColor = state.dark ? 'rgba(217, 107, 67, 0.78)' : 'rgba(200, 90, 50, 0.78)';
+      const dot1X = startX + (endX - startX) * 0.25;
+      const dot1Y = startY + (endY - startY) * 0.25;
+      const dot2X = startX + (endX - startX) * 0.58;
+      const dot2Y = startY + (endY - startY) * 0.58;
+
+      svg.innerHTML = `
+        <path d="M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}"
+              fill="none" stroke="${strokeColor}" stroke-width="1.6" stroke-dasharray="4 3" stroke-linecap="round" />
+        <circle cx="${startX}" cy="${startY}" r="3" fill="${strokeColor}" />
+        <circle cx="${dot1X}" cy="${dot1Y}" r="2.2" fill="${strokeColor}" opacity="0.7" />
+        <circle cx="${dot2X}" cy="${dot2Y}" r="3.2" fill="${strokeColor}" opacity="0.85" />
+      `;
+      svg.classList.remove('cloud-hidden');
     }
 
     function hideMonthHover(immediate = false) {
       clearTimeout(hoverTimer);
-      if (immediate) {
-        popoverPinned = false;
-        document.getElementById('hover-popover').classList.add('hidden');
-        return;
-      }
-      hoverTimer = setTimeout(() => {
-        if (!popoverPinned) document.getElementById('hover-popover').classList.add('hidden');
-      }, 180);
+      const doHide = () => {
+        hoveredMonth = null;
+        document.getElementById('thought-cloud-box').classList.add('cloud-hidden');
+        document.getElementById('thought-cloud-svg').classList.add('cloud-hidden');
+      };
+      if (immediate) doHide();
+      else hoverTimer = setTimeout(doHide, 110);
     }
-
-    const popEl = document.getElementById('hover-popover');
-    popEl.addEventListener('mouseenter', () => { popoverPinned = true; clearTimeout(hoverTimer); });
-    popEl.addEventListener('mouseleave', () => { popoverPinned = false; hideMonthHover(false); });
 
     function openTab(t) {
       hideMonthHover(true);
       clearSelection();
+      const prev = state.tab;
+      if (prev === 'dashboard' && t !== 'dashboard') lastViewAnim = 'anim-zoom-in';
+      else if (prev !== 'dashboard' && t === 'dashboard') lastViewAnim = 'anim-zoom-out';
+      else if (typeof prev === 'number' && typeof t === 'number') {
+        lastViewAnim = t > prev ? 'anim-slide-next' : 'anim-slide-prev';
+      } else {
+        lastViewAnim = 'anim-zoom-in';
+      }
       state.tab = t;
       if (typeof t === 'number') state.activeM = t;
       render();
     }
 
-    function openDaily(m, d) {
+    function openDaily(m, d, ev) {
+      if (ev) ev.stopPropagation();
       hideMonthHover(true);
       clearSelection();
+      lastViewAnim = 'anim-zoom-in';
       state.activeM = m;
       state.activeD = d;
       state.tab = 'daily';
@@ -692,13 +789,13 @@
             const isDim = state.spotlightKey && kid !== state.spotlightKey;
             const st = kObj ? `background:${kObj.hex}; color:${keyColorText(kObj.hex)};` : '';
             cells += `<div class="day-cell ${isSel ? 'sel' : ''} ${isDim ? 'dim' : ''}" data-md="${dk}" style="${st}"
-              onmousedown="onDayDown(event,'${dk}')" onmouseenter="onDayEnter('${dk}')" ondblclick="openDaily(${m},${d})">
+              onmousedown="onDayDown(event,'${dk}')" onmouseenter="onDayEnter('${dk}')" ondblclick="openDaily(${m},${d},event)">
               ${d}${ts.length ? `<span class="absolute top-0.5 right-0.5 w-1 h-1 rounded-full" style="background:var(--gold);"></span>` : ''}
             </div>`;
           }
           return `
             <div class="sheet-card month-block rounded-xl flex flex-col min-h-0 overflow-hidden"
-                 onmouseenter="showMonthHover(${m}, this)" onmouseleave="hideMonthHover(false)">
+                 onmouseenter="showMonthHover(${m}, this)" onmouseleave="hideMonthHover(false)" ondblclick="openTab(${m})">
               <div class="q-head-${q} px-2 py-0.5 flex items-center justify-between shrink-0 cursor-pointer" onclick="openTab(${m})">
                 <span class="mono text-[11px] font-extrabold tracking-wider">${M_SHORT[m]}</span>
                 <span class="mono text-[9px] opacity-85">${tCount ? `${tCount} tasks` : M_FULL[m]}</span>
@@ -898,6 +995,7 @@
       let d = state.activeD + delta, m = state.activeM;
       if (d > daysInMonth(state.year, m)) { m = (m + 1) % 12; d = 1; }
       else if (d < 1) { m = (m + 11) % 12; d = daysInMonth(state.year, m); }
+      lastViewAnim = delta > 0 ? 'anim-slide-next' : 'anim-slide-prev';
       state.activeM = m; state.activeD = d;
       render();
     }
@@ -911,6 +1009,7 @@
     /* DAY DRAG SELECTION ON DASHBOARD */
     function onDayDown(e, dk) {
       if (e.button !== 0) return;
+      hideMonthHover(true);
       isDragging = true;
       dragAnchor = dk;
       if (selectedDays.has(dk) && selectedDays.size === 1) selectedDays.clear();
@@ -941,8 +1040,8 @@
       document.getElementById('sheet-tabs').innerHTML = tabs.map(t => {
         const active = state.tab === t.id;
         return `<button type="button" onclick="openTab(${typeof t.id === 'number' ? t.id : `'${t.id}'`})"
-          class="px-3 py-1 rounded-lg mono text-xs font-bold transition shrink-0"
-          style="${active ? 'background:var(--clay); color:#FFFFFF;' : 'color:var(--muted);'}">${t.label}</button>`;
+          class="px-3 py-1 rounded-lg mono text-xs font-bold transition-all duration-150 shrink-0 ${active ? 'tab-pill-active' : 'hover:opacity-100 opacity-75'}"
+          style="${active ? '' : 'color:var(--muted);'}">${t.label}</button>`;
       }).join('');
     }
 
@@ -951,9 +1050,11 @@
       const urlInp = document.getElementById('sheet-url-inp');
       if (urlInp && !urlInp.value && state.sheetId) urlInp.value = state.sheetId;
       const ws = document.getElementById('workspace');
-      if (state.tab === 'dashboard') ws.innerHTML = renderDashboard();
-      else if (state.tab === 'daily') ws.innerHTML = renderDaily();
-      else ws.innerHTML = renderMonth(state.tab);
+      const anim = lastViewAnim || '';
+      lastViewAnim = '';
+      if (state.tab === 'dashboard') ws.innerHTML = `<div class="h-full ${anim}">${renderDashboard()}</div>`;
+      else if (state.tab === 'daily') ws.innerHTML = `<div class="h-full ${anim}">${renderDaily()}</div>`;
+      else ws.innerHTML = `<div class="h-full ${anim}">${renderMonth(state.tab)}</div>`;
       renderTabs();
       renderColorTray();
     }
