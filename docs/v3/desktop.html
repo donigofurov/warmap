@@ -231,7 +231,6 @@
   </div>
 
   <!-- FLOATING COLOR TRAY (when 1+ days selected on Dashboard) -->
-  <div id="color-tray-scrim" class="hidden fixed inset-0 z-40" onclick="clearSelection()"></div>
   <div id="color-tray" class="hidden fixed bottom-12 left-1/2 -translate-x-1/2 z-50 glass rounded-2xl px-4 py-2.5 shadow-2xl flex items-center gap-2.5 max-w-[92vw] flex-wrap pop-in">
     <span id="tray-count" class="mono text-xs font-extrabold" style="color:#38BDF8;">1 day</span>
     <div id="tray-pills" class="flex items-center gap-1.5 flex-wrap"></div>
@@ -555,14 +554,11 @@
 
     function renderColorTray() {
       const tray = document.getElementById('color-tray');
-      const scrim = document.getElementById('color-tray-scrim');
       if (!selectedDays.size) {
         tray.classList.add('hidden');
-        scrim.classList.add('hidden');
         return;
       }
       tray.classList.remove('hidden');
-      scrim.classList.remove('hidden');
       document.getElementById('tray-count').textContent = `${selectedDays.size} ${selectedDays.size === 1 ? 'day' : 'days'} selected`;
       document.getElementById('tray-pills').innerHTML = state.keys.map(k => `
         <button type="button" onclick="paintSelected('${esc(k.kid)}')"
@@ -1006,10 +1002,25 @@
       if (slot) { slot.text = text; saveLocal(); render(); }
     }
 
-    /* DAY DRAG SELECTION ON DASHBOARD */
+    /* DAY DRAG SELECTION & DOUBLE-CLICK -> DAILY ON DASHBOARD */
+    let lastDayClickKey = null;
+    let lastDayClickMs = 0;
+
     function onDayDown(e, dk) {
       if (e.button !== 0) return;
+      e.stopPropagation();
       hideMonthHover(true);
+      const now = Date.now();
+      if (e.detail >= 2 || (lastDayClickKey === dk && now - lastDayClickMs < 360)) {
+        lastDayClickKey = null;
+        lastDayClickMs = 0;
+        isDragging = false;
+        const [m, d] = dk.split('-').map(Number);
+        openDaily(m, d, e);
+        return;
+      }
+      lastDayClickKey = dk;
+      lastDayClickMs = now;
       isDragging = true;
       dragAnchor = dk;
       if (selectedDays.has(dk) && selectedDays.size === 1) selectedDays.clear();
@@ -1017,6 +1028,11 @@
       renderColorTray();
       document.querySelectorAll('.day-cell').forEach(el => el.classList.toggle('sel', selectedDays.has(el.dataset.md)));
     }
+    document.addEventListener('mousedown', e => {
+      if (!selectedDays.size) return;
+      if (e.target.closest('#color-tray') || e.target.closest('.day-cell')) return;
+      clearSelection();
+    });
     function onDayEnter(dk) {
       if (!isDragging || !dragAnchor) return;
       const [m1, d1] = dragAnchor.split('-').map(Number);
