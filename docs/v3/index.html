@@ -4049,7 +4049,7 @@
         const tasks = getMonthTasks(m, d);
         if (tasks.length) dayGroups.push({ d, tasks });
       }
-      const objs = getMonthObjs(m);
+      const objs = monthObjectives[m] || [];
       const totalTasks = dayGroups.reduce((a, g) => a + g.tasks.length, 0);
 
       const objHtml = objs.length
