@@ -7,3 +7,4 @@ shared
 composeApp
 androidApp
 gradle
+server-rs/target

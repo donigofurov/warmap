@@ -25,7 +25,8 @@ iphone/
 .env
 .env.*
 
-# OS & Node
+# OS & Node & Rust
 node_modules/
+server-rs/target/
 .DS_Store
 Thumbs.db
