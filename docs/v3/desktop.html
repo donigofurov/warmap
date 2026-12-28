@@ -300,6 +300,7 @@
     function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function getTasks(m, d) { return state.monthTasks[`${m}-${d}`] || []; }
     function getObjs(m) { return state.monthObjectives[m] || []; }
+    const DISTRACTION_TAGS = ['Phone', 'Social', 'Context Switch', 'Meetings', 'Fatigue'];
     function getPaper(m, d) {
       const k = `${m}-${d}`;
       if (!state.dailyPapers[k]) {
@@ -311,7 +312,29 @@
         }
         state.dailyPapers[k] = { focus: 80, output: 85, slots };
       }
-      return state.dailyPapers[k];
+      const p = state.dailyPapers[k];
+      if (!Array.isArray(p.inventory) || p.inventory.length !== 3) {
+        p.inventory = [
+          { text: '', done: false },
+          { text: '', done: false },
+          { text: '', done: false }
+        ];
+      }
+      if (!Array.isArray(p.improvements) || p.improvements.length !== 3) {
+        p.improvements = ['', '', ''];
+      }
+      if (typeof p.distractions !== 'string') p.distractions = '';
+      if (!Array.isArray(p.distractionTags)) p.distractionTags = [];
+      return p;
+    }
+
+    function toggleDistractionTag(m, d, tag) {
+      const p = getPaper(m, d);
+      const idx = p.distractionTags.indexOf(tag);
+      if (idx >= 0) p.distractionTags.splice(idx, 1);
+      else p.distractionTags.push(tag);
+      saveLocal();
+      render();
     }
 
     function saveLocal() {
@@ -907,7 +930,7 @@
       `;
     }
 
-    /* RENDER DAILY 30-MIN TAB (with Priority Color Banner & Colored Task Chips matching Mobile) */
+    /* RENDER DAILY 30-MIN TAB (Priority Color Banner + Top 3 Inventory + Hours + Improve + Distractions) */
     function renderDaily() {
       const m = state.activeM, d = state.activeD;
       const paper = getPaper(m, d);
@@ -916,15 +939,18 @@
       const accentHex = kObj ? kObj.hex : 'var(--clay)';
       const badgeFg = kObj ? keyColorText(kObj.hex) : '#FFFFFF';
       const written = paper.slots.filter(s => s.text.trim());
+      const doneSlots = paper.slots.filter(s => s.done).length;
       const doneCnt = written.filter(s => s.done).length;
+      const loggedHours = (doneSlots * 0.5).toFixed(1);
       const pct = written.length ? Math.round((doneCnt / written.length) * 100) : 0;
       const mean = ((paper.focus + paper.output) / 2).toFixed(1);
       const dow = DOW_FULL[(monOffset(state.year, m) + d - 1) % 7];
+      const checkColor = kObj ? kObj.hex : '#D96B43';
 
       return `
         <div class="h-full flex gap-3 min-h-0">
-          <aside class="w-[290px] sheet-card rounded-2xl p-3 flex flex-col gap-2.5 min-h-0" style="${kObj ? `border-color:${kObj.hex}66;` : ''}">
-            <!-- Priority-Colored Day Banner (matches Mobile Daily) -->
+          <aside class="w-[310px] sheet-card rounded-2xl p-3 flex flex-col gap-2.5 min-h-0" style="${kObj ? `border-color:${kObj.hex}66;` : ''}">
+            <!-- Priority-Colored Day Banner -->
             <div class="rounded-xl p-2.5 flex flex-col gap-2 shrink-0"
                  style="background:${kObj ? `linear-gradient(135deg, ${kObj.hex}38 0%, var(--surface) 100%)` : 'var(--surface)'}; border:1px solid ${kObj ? `${kObj.hex}77` : 'var(--bd)'};">
               <div class="flex items-center justify-between gap-2">
@@ -951,7 +977,26 @@
               </div>
             </div>
 
-            <div class="mono text-[10px] uppercase" style="color:var(--muted);">Month Tasks for ${M_SHORT[m]} ${d}</div>
+            <!-- Top 3 Priorities (Productivity Inventory) -->
+            <div class="rounded-xl p-2.5 space-y-1.5 shrink-0" style="background:var(--surface); border:1px solid var(--bd);">
+              <div class="flex items-center justify-between">
+                <span class="mono text-[10px] font-extrabold uppercase tracking-wider" style="color:var(--gold);">Top 3 Priorities</span>
+                <span class="mono text-[9px]" style="color:var(--muted);">${paper.inventory.filter(x => x.done).length}/3</span>
+              </div>
+              ${paper.inventory.map((item, idx) => `
+                <div class="flex items-center gap-1.5">
+                  <span class="mono text-[10px] font-bold w-3 shrink-0" style="color:var(--muted);">${idx + 1}.</span>
+                  <input type="checkbox" ${item.done ? 'checked' : ''} onchange="getPaper(${m},${d}).inventory[${idx}].done=this.checked;saveLocal();render();" style="accent-color:${checkColor};" />
+                  <input type="text" value="${esc(item.text)}" placeholder="Non-negotiable #${idx + 1}..."
+                    onchange="getPaper(${m},${d}).inventory[${idx}].text=this.value;saveLocal();"
+                    class="flex-1 bg-transparent text-xs outline-none border-b border-dashed pb-0.5 ${item.done ? 'line-through opacity-50' : ''}"
+                    style="border-color:var(--bd); color:var(--fg);" />
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Month Tasks for this Day -->
+            <div class="mono text-[10px] uppercase shrink-0" style="color:var(--muted);">Month Tasks for ${M_SHORT[m]} ${d}</div>
             <div class="flex-1 overflow-y-auto no-scrollbar space-y-1.5">
               ${tasks.length ? tasks.map(t => `
                 <button type="button" onclick="placeTaskInFirstSlot('${esc(t.text)}')"
@@ -961,28 +1006,85 @@
                   <span class="truncate ${t.done ? 'line-through opacity-50' : ''}">${esc(t.text)}</span>
                 </button>`).join('') : `<div class="text-xs" style="color:var(--muted);">No Month tasks for this day.</div>`}
             </div>
-            <div class="grid grid-cols-3 gap-1.5 pt-2 border-t" style="border-color:var(--bd);">
-              <div class="p-2 rounded-xl text-center" style="background:var(--surface);"><div class="mono text-[9px]" style="color:var(--muted);">FOCUS</div><input type="number" min="0" max="100" value="${paper.focus}" onchange="getPaper(${m},${d}).focus=+this.value||0;saveLocal();render();" class="w-full text-center bg-transparent mono text-sm font-extrabold outline-none" /></div>
-              <div class="p-2 rounded-xl text-center" style="background:var(--surface);"><div class="mono text-[9px]" style="color:var(--muted);">OUTPUT</div><input type="number" min="0" max="100" value="${paper.output}" onchange="getPaper(${m},${d}).output=+this.value||0;saveLocal();render();" class="w-full text-center bg-transparent mono text-sm font-extrabold outline-none" /></div>
-              <div class="p-2 rounded-xl text-center" style="background:#D4AF37; color:#141416;"><div class="mono text-[9px] font-bold">MEAN</div><div class="mono text-sm font-extrabold">${mean}%</div></div>
+
+            <!-- 4-Tile Metrics Strip: HOURS · FOCUS · OUTPUT · MEAN -->
+            <div class="grid grid-cols-4 gap-1.5 pt-2 border-t shrink-0" style="border-color:var(--bd);">
+              <div class="p-1.5 rounded-xl text-center" style="background:var(--surface);" title="Auto-calculated from checked 30-min slots">
+                <div class="mono text-[8px]" style="color:var(--muted);">HOURS</div>
+                <div class="mono text-xs font-extrabold" style="color:${accentHex};">${loggedHours}h</div>
+              </div>
+              <div class="p-1.5 rounded-xl text-center" style="background:var(--surface);">
+                <div class="mono text-[8px]" style="color:var(--muted);">FOCUS</div>
+                <input type="number" min="0" max="100" value="${paper.focus}" onchange="getPaper(${m},${d}).focus=+this.value||0;saveLocal();render();" class="w-full text-center bg-transparent mono text-xs font-extrabold outline-none" />
+              </div>
+              <div class="p-1.5 rounded-xl text-center" style="background:var(--surface);">
+                <div class="mono text-[8px]" style="color:var(--muted);">OUTPUT</div>
+                <input type="number" min="0" max="100" value="${paper.output}" onchange="getPaper(${m},${d}).output=+this.value||0;saveLocal();render();" class="w-full text-center bg-transparent mono text-xs font-extrabold outline-none" />
+              </div>
+              <div class="p-1.5 rounded-xl text-center" style="background:#D4AF37; color:#141416;">
+                <div class="mono text-[8px] font-bold">MEAN</div>
+                <div class="mono text-xs font-extrabold">${mean}%</div>
+              </div>
             </div>
           </aside>
-          <section class="flex-1 sheet-card rounded-2xl p-3 flex flex-col min-h-0" style="${kObj ? `border-color:${kObj.hex}44;` : ''}">
-            <div class="flex items-center justify-between pb-2 border-b shrink-0" style="border-color:var(--bd);">
-              <span class="mono text-[11px] font-bold" style="color:var(--muted);">30-Minute Execution Log (06:00 – 21:30)</span>
-              ${kObj ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-bold"><span class="w-2.5 h-2.5 rounded-full" style="background:${kObj.hex};"></span>${esc(kObj.name)}</span>` : ''}
-            </div>
-            <div class="flex-1 overflow-y-auto no-scrollbar grid grid-cols-2 gap-x-4 gap-y-1 pt-2">
-              ${paper.slots.map((s, idx) => `
-                <div class="flex items-center gap-2 py-0.5 border-b" style="border-color:var(--bd);">
-                  <span class="mono text-[11px] w-11 shrink-0" style="color:var(--muted);">${s.time}</span>
-                  <input type="checkbox" ${s.done?'checked':''} onchange="getPaper(${m},${d}).slots[${idx}].done=this.checked;saveLocal();render();" style="accent-color:${kObj ? kObj.hex : '#D96B43'};" />
-                  <input type="text" value="${esc(s.text)}" placeholder="—" onchange="getPaper(${m},${d}).slots[${idx}].text=this.value;saveLocal();"
-                    class="flex-1 bg-transparent text-xs outline-none ${s.done?'line-through opacity-50':''}" style="color:var(--fg);" />
+
+          <!-- Right Column: 30-Minute Execution Log + Imperium Reflection Footer -->
+          <div class="flex-1 flex flex-col gap-2.5 min-h-0">
+            <section class="flex-1 sheet-card rounded-2xl p-3 flex flex-col min-h-0" style="${kObj ? `border-color:${kObj.hex}44;` : ''}">
+              <div class="flex items-center justify-between pb-2 border-b shrink-0" style="border-color:var(--bd);">
+                <span class="mono text-[11px] font-bold" style="color:var(--muted);">30-Minute Execution Log (06:00 – 21:30)</span>
+                <div class="flex items-center gap-3">
+                  <span class="mono text-[10px] font-bold" style="color:var(--muted);">${loggedHours}h logged</span>
+                  ${kObj ? `<span class="inline-flex items-center gap-1.5 text-[11px] font-bold"><span class="w-2.5 h-2.5 rounded-full" style="background:${kObj.hex};"></span>${esc(kObj.name)}</span>` : ''}
                 </div>
-              `).join('')}
+              </div>
+              <div class="flex-1 overflow-y-auto no-scrollbar grid grid-cols-2 gap-x-4 gap-y-1 pt-2">
+                ${paper.slots.map((s, idx) => `
+                  <div class="flex items-center gap-2 py-0.5 border-b" style="border-color:var(--bd);">
+                    <span class="mono text-[11px] w-11 shrink-0" style="color:var(--muted);">${s.time}</span>
+                    <input type="checkbox" ${s.done?'checked':''} onchange="getPaper(${m},${d}).slots[${idx}].done=this.checked;saveLocal();render();" style="accent-color:${checkColor};" />
+                    <input type="text" value="${esc(s.text)}" placeholder="—" onchange="getPaper(${m},${d}).slots[${idx}].text=this.value;saveLocal();"
+                      class="flex-1 bg-transparent text-xs outline-none ${s.done?'line-through opacity-50':''}" style="color:var(--fg);" />
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+
+            <!-- End-of-Day Reflection: How could I improve? + Distractions & Notes -->
+            <div class="grid grid-cols-2 gap-2.5 h-[136px] shrink-0">
+              <div class="sheet-card rounded-2xl p-2.5 flex flex-col gap-1.5 min-h-0">
+                <span class="mono text-[10px] font-extrabold uppercase tracking-wider" style="color:var(--gold);">How Could I Improve?</span>
+                <div class="flex-1 flex flex-col justify-between gap-1">
+                  ${paper.improvements.map((val, i) => `
+                    <div class="flex items-center gap-1.5">
+                      <span class="mono text-[10px] font-bold w-3.5 shrink-0" style="color:var(--muted);">${i + 1}.</span>
+                      <input type="text" value="${esc(val)}" placeholder="${i === 0 ? 'What slowed me down / fix for tomorrow...' : ''}"
+                        onchange="getPaper(${m},${d}).improvements[${i}]=this.value;saveLocal();"
+                        class="flex-1 bg-transparent text-xs outline-none border-b border-dashed pb-0.5"
+                        style="border-color:var(--bd); color:var(--fg);" />
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="sheet-card rounded-2xl p-2.5 flex flex-col gap-1.5 min-h-0">
+                <div class="flex items-center justify-between gap-1 shrink-0">
+                  <span class="mono text-[10px] font-extrabold uppercase tracking-wider" style="color:var(--clay);">Distractions & Notes</span>
+                  <div class="flex items-center gap-1 flex-wrap justify-end">
+                    ${DISTRACTION_TAGS.map(tag => {
+                      const active = paper.distractionTags.includes(tag);
+                      return `<button type="button" onclick="toggleDistractionTag(${m},${d},'${tag}')"
+                        class="px-1.5 py-0.5 rounded-full text-[9px] font-bold transition"
+                        style="${active ? `background:${accentHex}; color:${badgeFg};` : 'background:var(--surface); color:var(--muted); border:1px solid var(--bd);'}">${tag}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                <textarea class="flex-1 w-full bg-transparent text-xs outline-none resize-none"
+                  placeholder="Log what broke focus today or quick notes..."
+                  onchange="getPaper(${m},${d}).distractions=this.value;saveLocal();">${esc(paper.distractions)}</textarea>
+              </div>
             </div>
-          </section>
+          </div>
         </div>
       `;
     }
